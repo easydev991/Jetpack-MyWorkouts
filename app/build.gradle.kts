@@ -110,6 +110,10 @@ android {
 }
 
 dependencies {
+    // Домен переезжает в :shared (add-shared-module 3.2/3.3, пакеты сохранены —
+    // design D2): зависимость подключена заранее, чтобы переезд шёл без правок
+    // build-файлов :app.
+    implementation(project(":shared"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

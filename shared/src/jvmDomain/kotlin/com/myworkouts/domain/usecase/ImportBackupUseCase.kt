@@ -175,7 +175,7 @@ private data class EntryContentKey(
  * (категории, упражнения, записи) и id существующих сущностей к
  * односторонней архивации — категории и упражнения по одному правилу.
  */
-internal data class BackupMergeResult(
+data class BackupMergeResult(
     val categoriesToInsert: List<Category>,
     val exercisesToInsert: List<Exercise>,
     val entriesToInsert: List<BackupEntry>,
@@ -197,7 +197,7 @@ internal data class BackupMergeResult(
  * из этого же файла. «Плохие» элементы пропускаются без провала всего
  * импорта.
  */
-internal fun mergeBackup(
+fun mergeBackup(
     existingCategories: List<Category>,
     existingExercises: List<Exercise>,
     existingEntries: List<ExerciseEntry>,

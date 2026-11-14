@@ -56,6 +56,10 @@ iOS собирает только чистую часть. Альтернати�
 `implementation`-зависимость `:app` наружу не экспортируется.
 Альтернатива «новый пакет `com.myworkouts.shared.domain`» отклонена:
 сотни правок импортов ради нуля функциональной пользы.
+Факт (ревью): D2 допускает одно санкционированное владельцем исключение
+(эскалация воркфлоу 14.11.2026) — однострочная правка `RecordsScreen.kt`
+(локальный `val comment` вместо прямого smart cast: cross-module smart
+cast по свойству из `:shared` невозможен в Kotlin; поведение не менялось).
 
 **D3 — android-таргет `:shared` как библиотека.** Плагины
 `com.android.library` (AGP 9.5.1) + `org.jetbrains.kotlin.multiplatform`;
@@ -66,7 +70,10 @@ kotlin("jvm")-модуль» отклонена: не даёт iOS-таргет�
 
 **D4 — тесты: commonTest для DTO, golden остаются JVM.** В `commonTest`
 (`kotlin.test`) — round-trip и толерантный парсинг `BackupFileDto` (чистый,
-kotlinx-serialization multiplatform). Golden-тесты экспорта с эталонным
+kotlinx-serialization multiplatform). Факт (решение владельца 14.11.2026):
+commonTest-кейсы DTO переносятся на фазу 2 (парсер будет переписан),
+в этом change не выполняются — D4 фиксирует целевой дизайн, а не объём
+этого change'а. Golden-тесты экспорта с эталонным
 `org.json` остаются в `:app` (`org.json` — JVM-only, в этом его ценность
 независимого эталона); существующие JVM-тесты домена и статистики остаются
 в `app/src/test` — видят `:shared` через classpath, но только public API:
@@ -117,15 +124,22 @@ Makefile `guard_domain` не меняется (запускает тот же un
 index-based скан прямо фиксируется как решение вне фазы. Альтернатива
 «перенести guard в `:shared`» отклонена: JUnit 5 и тест-инфраструктура
 живут в `:app`.
+Факт (ревью): пункты 1–3 Migration Plan сведены обязательным сквошем
+воркфлоу в один коммит (257ce1a) — revert-гранулярность выше (скелет и
+guard+хук отдельно от переезда) фактически недостижима; при планировании
+фазы 2 отдельная гранулярность отката — либо отдельный change, либо
+прогон без сквоша. История не переписывается.
 
 **D6 — гейты покрывают `:shared`.** `make test` → unit-тесты обоих модулей:
-корневой `test` (покрывает `:app`) + явная `:shared:testDebugUnitTest`;
-bare `test` внутри `:shared` не гарантирован (KMP + android-таргет —
-фиксируется в верификации 1.1 через `:shared:tasks`, фолбэк — вариантные
-задачи). Отчёт `scripts/test_report.py` — вторым прогоном по
+корневой `test` (покрывает `:app`) + явная `:shared:testAndroidHostTest`
+(вариантной `testDebugUnitTest` single-variant KMP-плагин AGP 9 не создаёт
+— проверено dry-run в 1.1/1.3); bare `test` внутри `:shared` не
+гарантирован (KMP + android-таргет — фиксируется в верификации 1.1 через
+`:shared:tasks`, фолбэк — вариантные задачи). Отчёт `scripts/test_report.py` — вторым прогоном по
 `shared/build/test-results` (сейчас `run_tests` читает только
 `app/build/test-results` — Makefile:44-56); прогон подключается в
-задаче 4.1, вместе с первыми тестами `:shared`: до того тестов в
+задаче 4.1, вместе с первыми тестами `:shared` (4.1 отложена на фазу 2 —
+решением владельца 14.11.2026): до того тестов в
 модуле нет, на пустом Test-таске Gradle XML не пишет, а скрипт на
 каталоге без XML завершается exit 1 (scripts/test_report.py:16-19) —
 в 1.3 отчёт остаётся только по `app/build/test-results`.
@@ -190,7 +204,8 @@ globs detekt покрывают и `src/test`; фолбэк — per-source-set
    use-case'ами бэкапа не компилируется); `:app` удаляет файлы
    (зависимость от `:shared` уже стоит с задачи 1.2);
    `:screenshot-tests` — добавляет зависимость от `:shared`.
-4. commonTest для DTO; полный гейт: `make format && make lint && make
+4. commonTest для DTO — отложен на фазу 2 (решение владельца
+   14.11.2026, задача 4.1); полный гейт: `make format && make lint && make
    test` + `compileGithubDebugAndroidTestKotlin` +
    `:screenshot-tests:assemble` + полный `make android-test`
    (интеграционные тесты бэкапа и репозитория тянут переезженные

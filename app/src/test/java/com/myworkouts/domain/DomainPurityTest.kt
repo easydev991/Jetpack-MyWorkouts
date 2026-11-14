@@ -18,6 +18,10 @@ import java.io.File
  * Комментарии (включая KDoc) и содержимое строковых литералов вырезаются —
  * упоминания платформенных типов там легальны или ложноположительны.
  *
+ * Каталоги домена: оба набора `:shared` (`commonMain` + `jvmDomain`) и
+ * старые app-пути — опционально, пока существуют, до конца переезда
+ * домена в `:shared` (design D5, change add-shared-module).
+ *
  * Список запрещённых префиксов ниже должен оставаться синхронным
  * с правилом чистоты домена в `AGENTS.md`.
  */
@@ -25,14 +29,16 @@ class DomainPurityTest {
     @Test
     fun domain_does_not_depend_on_android_and_app_layers() {
         // Given
-        val domainDir = findDomainDir()
+        val domainDirs = findDomainDirs()
         // When
         val violations =
-            domainDir
-                .walkTopDown()
-                .filter { it.isFile && it.extension == "kt" }
-                .flatMap { file -> violationsIn(file, domainDir) }
-                .toList()
+            domainDirs
+                .flatMap { domainDir ->
+                    domainDir
+                        .walkTopDown()
+                        .filter { it.isFile && it.extension == "kt" }
+                        .flatMap { file -> violationsIn(file, domainDir) }
+                }.toList()
         // Then
         assertTrue(violations.isEmpty()) {
             "Домен протекает платформенными зависимостями: ${violations.size} нарушений\n" +
@@ -62,21 +68,40 @@ class DomainPurityTest {
                 "com.myworkouts.di."
             )
 
-        fun findDomainDir(): File {
+        /**
+         * Все СУЩЕСТВУЮЩИЕ каталоги-кандидаты `domain/` вверх от рабочего
+         * каталога: новые наборы `:shared` (commonMain + jvmDomain) и
+         * опциональные старые app-пути (app-относительный и легаси-
+         * относительный `src/main/...` для запуска воркера из `app/`).
+         * Ошибка — только если не найден ни один (design D5). Дедуп через
+         * LinkedHashSet: при запуске из `app/` один и тот же каталог
+         * находится дважды — по легаси- и app-пути.
+         */
+        fun findDomainDirs(): List<File> {
+            val candidates = LinkedHashSet<File>()
+            val relativePaths =
+                listOf(
+                    "shared/src/commonMain/kotlin/com/myworkouts/domain",
+                    "shared/src/jvmDomain/kotlin/com/myworkouts/domain",
+                    "app/src/main/java/com/myworkouts/domain",
+                    "src/main/java/com/myworkouts/domain"
+                )
             var dir: File? = File(System.getProperty("user.dir"))
             while (dir != null) {
-                File(dir, "src/main/java/com/myworkouts/domain")
-                    .takeIf { it.isDirectory }
-                    ?.let { return it }
-                File(dir, "app/src/main/java/com/myworkouts/domain")
-                    .takeIf { it.isDirectory }
-                    ?.let { return it }
+                relativePaths.forEach { relativePath ->
+                    File(dir, relativePath)
+                        .takeIf { it.isDirectory }
+                        ?.let { candidates.add(it) }
+                }
                 dir = dir.parentFile
             }
-            error(
-                "Каталог domain/ не найден вверх от " +
-                    System.getProperty("user.dir")
-            )
+            if (candidates.isEmpty()) {
+                error(
+                    "Каталог domain/ не найден вверх от " +
+                        System.getProperty("user.dir")
+                )
+            }
+            return candidates.toList()
         }
 
         fun violationsIn(

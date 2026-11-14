@@ -8,8 +8,7 @@ import java.time.LocalDate
  * домена публичные модели данных (`CategoryTotal`, `CategoryStatsResult`
  * в `ComputeCategoryStats.kt`): границы окна экспонирует публичный
  * `StatsUiState` (ui/state/OverviewUiState.kt), а публичное свойство
- * internal-типа не компилируется. Функции, работающие с окном,
- * остаются `internal`.
+ * internal-типа не компилируется.
  *
  * @property start Первый календарный день окна включительно
  * @property end Последний календарный день окна включительно
@@ -33,7 +32,7 @@ data class StatsWindow(
  * @param offset Смещение назад в окнах (0 — актуальное окно)
  * @return Окно периода с обеими границами включительно
  */
-internal fun StatsPeriod.window(
+fun StatsPeriod.window(
     today: LocalDate,
     offset: Int = 0
 ): StatsWindow =

@@ -20,12 +20,14 @@ fi
 
 # Guard чистоты домена: домен не тянет android/androidx и слои приложения —
 # проверка в DomainPurityTest (импорты + голые FQN). Запускается, только
-# когда коммит трогает domain/ (код или сам guard-тест): тест сканирует
-# рабочее дерево, а не индекс, поэтому постороннее WIP-нарушение не должно
-# блокировать чужие коммиты.
-# shortcut: застейдженное нарушение с исправленным деревом хук пропустит —
-# index-based скан не нужен до переезда домена в KMP-модуль (план, фаза 1).
-if git diff --cached --name-only | grep -qE '^app/src/(main|test)/java/com/myworkouts/domain/'; then
+# когда коммит трогает domain/ — app/src/(main|test)/java или
+# shared/src/(commonMain|jvmDomain)/kotlin (код или сам guard-тест): тест
+# сканирует рабочее дерево, а не индекс, поэтому постороннее WIP-нарушение
+# не должно блокировать чужие коммиты.
+# shortcut: хук по-прежнему сканирует рабочее дерево, а не индекс —
+# застейдженное нарушение при исправленном дереве хук пропустит;
+# index-based скан — осознанное решение вне фазы (design.md D5).
+if git diff --cached --name-only | grep -qE '^(app/src/(main|test)/java|shared/src/(commonMain|jvmDomain)/kotlin)/com/myworkouts/domain/'; then
     if ! make guard_domain; then
         echo "✗ Guard-прогон домена упал — реальная причина в выводе выше; отчёт: app/build/reports/tests/testGithubDebugUnitTest/index.html"
         echo "  Отчёт тестов перезаписан этим прогоном: для полного отчёта прогони make test."

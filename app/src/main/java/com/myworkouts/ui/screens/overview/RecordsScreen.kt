@@ -149,10 +149,13 @@ private fun RecordRow(record: ExerciseRecordData) {
                 // «бледное» название) — возвращаем стандартный цвет текста
                 color = MaterialTheme.colorScheme.onSurface
             )
-            if (!record.comment.isNullOrBlank()) {
+            // Локальная копия вместо smart cast: comment — свойство класса
+            // из :shared (переезд домена), cross-module smart cast невозможен
+            val comment = record.comment
+            if (!comment.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = record.comment,
+                    text = comment,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2

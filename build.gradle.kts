@@ -5,6 +5,10 @@ plugins {
     // резолв в модуле падает («plugin is already on the classpath with
     // an unknown version»).
     alias(libs.plugins.android.test) apply false
+    // KMP-плагины для :shared — объявлены здесь по той же причине, что и
+    // com.android.test выше: иначе резолв в модуле падает.
+    alias(libs.plugins.kotlin.multiplatform) apply false
+    alias(libs.plugins.android.kmp.library) apply false
     alias(libs.plugins.kotlin.compose) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.firebase.crashlytics) apply false

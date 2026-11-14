@@ -53,7 +53,10 @@ endef
 
 ## test: Запуск unit-тестов (JVM, без устройства) со статистикой в консоли
 test: _ensure_secrets
-	$(call run_tests,test,app/build/test-results)
+	# JVM unit-тест-задача :shared — testAndroidHostTest: single-variant
+	# KMP-плагин AGP 9 задачу testDebugUnitTest не создаёт (bare `test`
+	# внутри :shared тоже отсутствует)
+	$(call run_tests,test :shared:testAndroidHostTest,app/build/test-results)
 
 ## guard_domain: Guard-тест чистоты домена (DomainPurityTest) — вызывает pre-commit хук
 guard_domain: _ensure_secrets
@@ -177,7 +180,7 @@ scripts-test:
 ## lint: Запуск ktlint, detekt и markdownlint (проверка)
 lint:
 	./gradlew ktlintCheck
-	./gradlew app:detekt
+	./gradlew app:detekt :shared:detekt
 	@if command -v markdownlint >/dev/null 2>&1; then \
 		markdownlint "**/*.md"; \
 	else \
@@ -187,7 +190,7 @@ lint:
 ## format: Форматирование кода (ktlint + detekt с исправлениями) и Markdown-файлов
 format:
 	./gradlew ktlintFormat
-	./gradlew app:detekt -Pdetekt.autoCorrect=true
+	./gradlew app:detekt :shared:detekt -Pdetekt.autoCorrect=true
 	@if command -v markdownlint >/dev/null 2>&1; then \
 		markdownlint --fix "**/*.md"; \
 	else \
@@ -198,6 +201,9 @@ format:
 ## check: Полная проверка (сборка + тесты + линтер)
 check: build test
 	./gradlew ktlintCheck detekt
+	# Гейт iOS-компиляции :shared: guard и линтеры java.*-протечку в
+	# commonMain не ловят, без неё «iOS собирает домен» дрейфует до фазы 2
+	./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
 
 # Установка приложения
 ## install: Установка debug APK на устройство. Использование: make install FLAVOR=rustore (по умолчанию FLAVOR=github)

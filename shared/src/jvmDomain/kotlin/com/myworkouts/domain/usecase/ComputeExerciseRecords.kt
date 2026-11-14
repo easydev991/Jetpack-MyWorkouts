@@ -73,7 +73,7 @@ private fun bestDay(
  * максимумы — наиболее ранняя дата. Комментарий: записи-рекордсмена →
  * упражнения → `null`. Результат отсортирован по дате убыванием.
  */
-internal fun computeExerciseRecords(
+fun computeExerciseRecords(
     entries: List<EntryWithExercise>,
     mode: RecordsMode
 ): List<ExerciseRecordData> =

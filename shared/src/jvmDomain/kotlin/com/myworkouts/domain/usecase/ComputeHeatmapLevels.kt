@@ -36,7 +36,7 @@ data class HeatmapDayData(
  * Уровень = количество порогов [HEATMAP_THRESHOLDS], которые день проходит
  * (0 записей → 0; 1 → 1; 2 → 2; 3–4 → 3; >= 5 → 4).
  */
-internal fun computeHeatmapLevels(
+fun computeHeatmapLevels(
     entries: List<EntryWithExercise>,
     period: ActivityPeriod,
     today: LocalDate

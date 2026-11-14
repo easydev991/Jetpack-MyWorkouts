@@ -35,6 +35,9 @@ kotlin {
 dependencies {
     implementation(project(":app"))
     implementation(libs.androidx.junit)
+    // Домен переезжает в :shared (add-shared-module 3.2/3.3, пакеты сохранены —
+    // design D2); тест-модуль — второй потребитель домена.
+    implementation(project(":shared"))
     // AndroidJUnitRunner: не приходит транзитивно от androidx-junit /
     // ui-test-junit4 (проверено: в debugCompileClasspath только core+monitor).
     implementation(libs.androidx.test.runner)

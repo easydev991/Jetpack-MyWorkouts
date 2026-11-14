@@ -86,7 +86,7 @@ private val backupReadFormat = Json { ignoreUnknownKeys = true }
 /**
  * Результат разбора файла бэкапа: категории, каталог, записи и блок настроек.
  */
-internal data class BackupFileContent(
+public data class BackupFileContent(
     val categories: List<Category>,
     val exercises: List<Exercise>,
     val entries: List<BackupEntry>,
@@ -99,7 +99,7 @@ internal data class BackupFileContent(
  * isCustom категорий в файл не пишутся. Отступ 2, явные null — стабильная
  * форма файла; isArchived упражнений и пустой categories[] пишутся всегда.
  */
-internal fun buildBackupJson(
+public fun buildBackupJson(
     exercises: List<Exercise>,
     entries: List<ExerciseEntry>,
     settings: BackupSettings = BackupSettings.defaults(),
@@ -190,7 +190,7 @@ private fun buildSettingsJson(settings: BackupSettings): JsonObject =
  * отказа. Декомпозиция — по урокам JetpackDays (detekt `LongMethod`).
  */
 @Suppress("SwallowedException", "ThrowsCount")
-internal fun parseBackupJson(raw: String): BackupFileContent {
+public fun parseBackupJson(raw: String): BackupFileContent {
     val file =
         try {
             backupReadFormat.decodeFromString(BackupFileDto.serializer(), raw)

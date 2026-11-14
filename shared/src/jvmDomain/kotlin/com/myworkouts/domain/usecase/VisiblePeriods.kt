@@ -33,7 +33,7 @@ private const val ACTIVITY_YEAR_THRESHOLD_DAYS = 182L
  * периодов не меняются — только видимость; [earliest] = `null` (пустая БД,
  * защитный случай) — только «День». Порядок результата — порядок enum.
  */
-internal fun visibleStatsPeriods(
+fun visibleStatsPeriods(
     earliest: LocalDate?,
     today: LocalDate
 ): List<StatsPeriod> {
@@ -53,7 +53,7 @@ internal fun visibleStatsPeriods(
  * 182 дня. [earliest] = `null` (защитный случай) — только «Месяц».
  * Порядок результата — порядок enum.
  */
-internal fun visibleActivityPeriods(
+fun visibleActivityPeriods(
     earliest: LocalDate?,
     today: LocalDate
 ): List<ActivityPeriod> {

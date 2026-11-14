@@ -24,6 +24,7 @@
 /build
 captures/
 screenshot-tests/build/
+shared/build/
 .externalNativeBuild
 .cxx
 local.properties
@@ -179,3 +180,4 @@ __pycache__/
 fastlane/report.xml
 fastlane/Preview.html
 fastlane/test_output/
+.kotlin/

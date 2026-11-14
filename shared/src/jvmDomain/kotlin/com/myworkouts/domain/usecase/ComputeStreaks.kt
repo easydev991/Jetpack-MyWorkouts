@@ -29,7 +29,7 @@ data class StreakResult(
  * текущий: один проход по отсортированным distinct-датам. Пустые
  * данные — 0/0.
  */
-internal fun computeStreaks(
+fun computeStreaks(
     entries: List<EntryWithExercise>,
     today: LocalDate
 ): StreakResult {

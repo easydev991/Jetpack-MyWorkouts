@@ -21,10 +21,12 @@
   статистики с `java.time`, 2 use-case'а бэкапа с `java.io`) — в
   промежуточный JVM-набор, недоступный iOS-таргету (переезд в `commonMain`
   — фаза 2, `kotlinx-datetime`/`kotlinx-io`).
-- Тесты: новые commonTest-кейсы DTO бэкапа (`kotlin.test`, round-trip +
-  толерантный парсинг); golden-тесты экспорта (`org.json`) остаются JVM
-  (org.json не имеет iOS-артефакта); существующие JVM-тесты домена остаются
-  в `:app` (видят `:shared` через classpath).
+- Тесты: commonTest-кейсы DTO бэкапа (round-trip + толерантный парсинг) —
+  не в этой фазе, переносятся на фазу 2 (парсер бэкапа будет переписан;
+  прецедент — design D4 с golden-тестами); golden-тесты экспорта
+  (`org.json`) остаются JVM (org.json не имеет iOS-артефакта);
+  существующие JVM-тесты домена остаются в `:app` (видят `:shared` через
+  classpath).
 - Guard чистоты домена обновляется под новые пути: `DomainPurityTest`
   (`findDomainDir` — пути скана) и `.githooks/pre-commit` (regex доменных
   путей расширяется на `shared/src/(commonMain|jvmDomain)/.../domain/`);
@@ -70,10 +72,13 @@
   не меняется).
 - `Makefile` — `lint`/`format`: detekt для `:shared` в дополнение к
   `app:detekt` (корневого detekt-таска нет — плагин в корневом
-  `build.gradle.kts` объявлен `apply false`); `test`: задачи
-  `test :shared:testDebugUnitTest` в `run_tests` и второй прогон
-  `scripts/test_report.py` по `shared/build/test-results` (bare `test`
-  внутри `:shared` не гарантирован — KMP + android-таргет).
+  `build.gradle.kts` объявлен `apply false`); `test`: задача
+  `test :shared:testAndroidHostTest` в `run_tests` (вариантной
+  `testDebugUnitTest` single-variant KMP-плагин AGP 9 не создаёт —
+  проверено dry-run; bare `test` внутри `:shared` не гарантирован —
+  KMP + android-таргет); второй прогон `scripts/test_report.py` по
+  `shared/build/test-results` — не в этой фазе, вместе с commonTest-кейсами
+  DTO переносится на фазу 2.
 - `AGENTS.md` — структура проекта (раздел `:shared`).
 - Dependent: последующие openspec-change фаз 2–3 (`kotlinx-datetime`,
   `kotlinx-io`, Room KMP) переезжают в готовый `commonMain`.

@@ -141,6 +141,25 @@ detekt-предупреждения исправляются до заверше
 
 ## Project Structure
 
+`:shared/` — KMP-модуль домена (android + iosArm64/iosSimulatorArm64;
+change `add-shared-module`, фаза 1 iOS-порта). Source sets:
+- `commonMain/kotlin/…/domain/` — 25 KMP-чистых файлов (модели,
+  порт `WorkoutDataRepository`, `EntryValidator`, порты `CrashReporter`/
+  `ReviewFlowLauncher`, DTO бэкапа, периоды статистики)
+- `jvmDomain/kotlin/` — 8 `java.*`-файлов (6 статистики `java.time`,
+  2 use-case'а бэкапа `java.io`), `dependsOn(commonMain)`; iOS-таргету
+  недоступен — `androidMain` его наследует, `iosMain` собирает только
+  `commonMain` (переезд в `commonMain` на kotlinx-datetime/io — фаза 2)
+- `androidMain`/`iosMain` пока пусты
+
+Потребители — `:app` и `:screenshot-tests`; friend-модулей нет, поэтому
+internal декларации, вызываемые из app/тестов, должны быть public.
+Guard-пути: `DomainPurityTest` (`app/src/test`) сканирует
+`shared/src/{commonMain,jvmDomain}/kotlin/…/domain/` (старые app-пути
+опциональны — ошибка, только если не найден ни один каталог); pre-commit
+хук ловит доменные диффы и по shared-путям (regex
+`shared/src/(commonMain|jvmDomain)/kotlin`, `.githooks/pre-commit`).
+
 `:screenshot-tests/` — инструментальный модуль (`com.android.test`,
 `targetProjectPath = ":app"`, без своих flavors) для генерации
 скриншотов маркетплейса: `ScreenshotsTest` ставит demo-данные, снимает
@@ -170,18 +189,9 @@ detekt-предупреждения исправляются до заверше
   с relaxed) запрещены — не ловят синтаксические ошибки, только
   интеграционный тест через `MigrationTestHelper`
 - `data/preferences/AppSettingsDataStore.kt`
-- `data/repository/` — `RoomWorkoutDataRepository` (реализация порта)
-- `domain/repository/` — порт `WorkoutDataRepository`, `EntryValidator`
-  (+`EntryValidationException`/`EntryValidationError`),
-  `OperationalExceptions`
-- `domain/model/` — domain-модели (упражнения, записи, настройки,
-  `BackupEntry` и т.д.). Полный список — в каталоге.
-- `domain/usecase/` — use-cases: бэкап в JSON (`BackupFileDto.kt` — DTO
-  kotlinx-serialization + чистые сборка/парсинг файла), статистика
-  (streaks, heatmap, records, category stats), вычисление периодов
-  (включая enum'ы `StatsPeriod`/`ActivityPeriod`). Полный список — в
-  каталоге.
-- `domain/crash/` — порт `CrashReporter` (`logException`)
+- `data/repository/` — `RoomWorkoutDataRepository` (реализация порта
+  `WorkoutDataRepository` из `:shared`; домен — модели, use-case'ы,
+  порты — живёт в `:shared`, см. выше)
 - `analytics/` — событийная модель и провайдеры: sealed interface
   `AnalyticsEvent` (`ScreenView`/`UserAction`/`AppError`), enum'ы
   `AppScreen`/`UserActionType`/`AppErrorOperation`, интерфейс

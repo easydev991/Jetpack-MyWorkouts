@@ -47,7 +47,7 @@ data class CategoryStatsResult(
  * Календарный день записи (epoch millis → LocalDate), паттерн
  * `groupEntriesByDate` главного экрана.
  */
-internal fun entryDay(
+fun entryDay(
     entry: EntryWithExercise,
     zone: ZoneId
 ): LocalDate = Instant.ofEpochMilli(entry.date).atZone(zone).toLocalDate()
@@ -61,7 +61,7 @@ internal fun entryDay(
  * категории. Вырожденная нулевая база (строки не показываются) — 0.
  */
 @Suppress("MagicNumber") // 100.0 — перевод доли в процент (overview-periods-and-shares, design D6)
-internal fun percentOf(
+fun percentOf(
     totalSets: Int,
     baseSets: Int
 ): Int = if (baseSets <= 0) 0 else (totalSets * 100.0 / baseSets).roundToInt()
@@ -73,7 +73,7 @@ internal fun percentOf(
  * REPS-записи наравне. Актуальное окно периода — смещение 0
  * (add-stats-period-pager, design D2): делегирует [computeCategoryStatsWindows].
  */
-internal fun computeCategoryStats(
+fun computeCategoryStats(
     entries: List<EntryWithExercise>,
     period: StatsPeriod,
     today: LocalDate
@@ -96,7 +96,7 @@ internal fun computeCategoryStats(
  * [computeCategoryStats] до делегирования (общий хелпер
  * [aggregateCategoryStats]).
  */
-internal fun computeCategoryStatsWindows(
+fun computeCategoryStatsWindows(
     entries: List<EntryWithExercise>,
     period: StatsPeriod,
     today: LocalDate
