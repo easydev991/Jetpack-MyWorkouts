@@ -2,11 +2,16 @@ package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
 import com.myworkouts.domain.model.ExerciseMeasuredBy
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Unit-тесты [computeCategoryStatsWindows] (add-stats-period-pager, задачи
@@ -19,15 +24,14 @@ import java.time.ZoneId
  * системная.
  */
 class ComputeCategoryStatsWindowsTest {
-    private val today = LocalDate.of(2026, 9, 14)
+    private val today = LocalDate(2026, 9, 14)
 
     /** Epoch millis записи в полдень заданной даты (однозначный день). */
     private fun millis(date: LocalDate): Long =
         date
             .atTime(12, 0)
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+            .toInstant(TimeZone.currentSystemDefault())
+            .toEpochMilliseconds()
 
     // Тестовая фабрика: параметр на поле записи, дефолты покрывают типовой
     // случай — свёртывать в объект-параметр не стоит.
@@ -61,7 +65,7 @@ class ComputeCategoryStatsWindowsTest {
     @Test
     fun week_entry_today_minus_7_lands_in_offset_1_not_0() {
         // Given — запись today − 7: последний день предыдущего WEEK-окна
-        val entries = listOf(entry(id = 1L, date = millis(today.minusDays(7))))
+        val entries = listOf(entry(id = 1L, date = millis(today.minus(7, DateTimeUnit.DAY))))
 
         // When
         val result = computeCategoryStatsWindows(entries, StatsPeriod.WEEK, today)
@@ -78,8 +82,8 @@ class ComputeCategoryStatsWindowsTest {
         // Given — обе записи в окне смещения 1 (7 и 8 дней назад при WEEK)
         val entries =
             listOf(
-                entry(id = 1L, date = millis(today.minusDays(7))),
-                entry(id = 2L, date = millis(today.minusDays(8)), sets = 2)
+                entry(id = 1L, date = millis(today.minus(7, DateTimeUnit.DAY))),
+                entry(id = 2L, date = millis(today.minus(8, DateTimeUnit.DAY)), sets = 2)
             )
 
         // When
@@ -92,7 +96,7 @@ class ComputeCategoryStatsWindowsTest {
         val groups =
             checkNotNull(offset1.drillGroups["PULL"]) { "Drill-down PULL окна 1" }
         assertEquals(
-            listOf(today.minusDays(7), today.minusDays(8)),
+            listOf(today.minus(7, DateTimeUnit.DAY), today.minus(8, DateTimeUnit.DAY)),
             groups.map { it.date },
             "Даты drill-down внутри окна — убыванием"
         )
@@ -105,7 +109,7 @@ class ComputeCategoryStatsWindowsTest {
         val entries =
             listOf(
                 entry(id = 1L, date = millis(today)),
-                entry(id = 2L, date = millis(today.minusDays(14)))
+                entry(id = 2L, date = millis(today.minus(14, DateTimeUnit.DAY)))
             )
 
         // When
@@ -135,7 +139,7 @@ class ComputeCategoryStatsWindowsTest {
         val entries =
             listOf(
                 entry(id = 1L, date = millis(today)),
-                entry(id = 2L, date = millis(today.plusDays(1)), sets = 9)
+                entry(id = 2L, date = millis(today.plus(1, DateTimeUnit.DAY)), sets = 9)
             )
 
         // When
@@ -154,7 +158,7 @@ class ComputeCategoryStatsWindowsTest {
     @Test
     fun no_entries_on_or_before_today_single_empty_offset_0() {
         // Given — единственная запись датирована позже сегодня
-        val entries = listOf(entry(id = 1L, date = millis(today.plusDays(3))))
+        val entries = listOf(entry(id = 1L, date = millis(today.plus(3, DateTimeUnit.DAY))))
 
         // When
         val result = computeCategoryStatsWindows(entries, StatsPeriod.WEEK, today)
@@ -172,8 +176,8 @@ class ComputeCategoryStatsWindowsTest {
         // Given — MONTH: today − 29 в окне 0 (29 / 30 = 0), today − 30 в окне 1 (30 / 30 = 1)
         val entries =
             listOf(
-                entry(id = 1L, date = millis(today.minusDays(29))),
-                entry(id = 2L, date = millis(today.minusDays(30)))
+                entry(id = 1L, date = millis(today.minus(29, DateTimeUnit.DAY))),
+                entry(id = 2L, date = millis(today.minus(30, DateTimeUnit.DAY)))
             )
 
         // When
@@ -212,7 +216,7 @@ class ComputeCategoryStatsWindowsTest {
                     category = "CORE",
                     exerciseName = "Планка",
                     measuredBy = ExerciseMeasuredBy.TIME,
-                    date = millis(today.minusDays(2)),
+                    date = millis(today.minus(2, DateTimeUnit.DAY)),
                     sets = 2,
                     reps = null,
                     durationSec = 60
@@ -220,7 +224,7 @@ class ComputeCategoryStatsWindowsTest {
                 entry(
                     id = 3L,
                     exerciseName = "Австралийские подтягивания",
-                    date = millis(today.minusDays(8)),
+                    date = millis(today.minus(8, DateTimeUnit.DAY)),
                     sets = 2
                 )
             )
@@ -229,7 +233,7 @@ class ComputeCategoryStatsWindowsTest {
         val windows = computeCategoryStatsWindows(entries, StatsPeriod.WEEK, today)
 
         // Then — срез смещения 0 совпадает с текущим computeCategoryStats
-        // (тот же фильтр !day.isAfter(today), те же доли и сортировки)
+        // (тот же фильтр day > today, те же доли и сортировки)
         val expected = computeCategoryStats(entries, StatsPeriod.WEEK, today)
         assertEquals(expected, windows.getValue(0), "Окно 0 — результат computeCategoryStats")
         val offset1 = windows.getValue(1).categoryTotals.single()

@@ -17,8 +17,10 @@ import com.myworkouts.domain.repository.EntryValidator
 import com.myworkouts.domain.repository.WorkoutDataRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import java.io.InputStream
+import kotlinx.io.Source
+import kotlinx.io.readByteArray
 
 /**
  * Восстановление данных из файла резервной копии слиянием
@@ -26,7 +28,10 @@ import java.io.InputStream
  * opener-фабрика потока — параметр вызова, как в экспорте).
  *
  * Файл, открытый [openStream], читается целиком и парсится на
- * [Dispatchers.IO]; открытие и закрытие (`use`) — в одном блоке без
+ * [Dispatchers.IO] (на Native IO — публичное расширение, в actual
+ * объекте оно internal: явный импорт `kotlinx.coroutines.IO` обязателен,
+ * иначе iOS-компиляция резолвит внутренний член); открытие и закрытие
+ * (`use`) — в одном блоке без
  * точки отмены между ними, иначе отмена корутины в зазоре оставила бы
  * открытый SAF-поток до финализатора. Валидация до любой записи в БД
  * (битый файл не может изменить данные частично), мержит с текущими
@@ -58,7 +63,7 @@ class ImportBackupUseCase(
      * BackupException» требуют общий `catch` и несколько точек выхода.
      */
     @Suppress("ReturnCount", "TooGenericExceptionCaught")
-    suspend operator fun invoke(openStream: suspend () -> InputStream?): Result<BackupSettings?> {
+    suspend operator fun invoke(openStream: suspend () -> Source?): Result<BackupSettings?> {
         val raw =
             try {
                 withContext(Dispatchers.IO) {
@@ -67,7 +72,7 @@ class ImportBackupUseCase(
                             "Поток чтения недоступен",
                             BackupError.INVALID_FILE
                         )
-                    stream.use { it.readBytes().toString(Charsets.UTF_8) }
+                    stream.use { it.readByteArray().decodeToString() }
                 }
             } catch (e: CancellationException) {
                 // Отмена корутины — не ошибка: rethrow строго до
@@ -291,7 +296,12 @@ private fun newFileEntries(
                 durationSec = backupEntry.durationSec,
                 comment = backupEntry.comment,
                 createdAt = backupEntry.createdAt,
-                modifiedAt = System.currentTimeMillis()
+                // 0L, не System.currentTimeMillis(): файл живёт в commonMain
+                // (kotlinx-io, задача 2.2), а java.lang.System на iOS нет.
+                // Probe одноразовый и в БД не вставляется (вставку делает
+                // репозиторий, modifiedAt он проставляет сам), EntryValidator
+                // modifiedAt не читает — значение не влияет на поведение.
+                modifiedAt = 0L
             )
         if (EntryValidator.validate(probe, measuredBy).isFailure) {
             return@forEach

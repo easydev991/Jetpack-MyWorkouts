@@ -118,7 +118,6 @@ kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`) — навык
   `data`/`crash`/`analytics`/`ui`/`navigation`/`di`/`R`/`BuildConfig` —
   ловит guard-тест `DomainPurityTest`; при регрессии падение — карта
   работ.
-  `java.*` разрешён до миграции на `kotlinx-datetime`.
 
 ---
 
@@ -145,22 +144,20 @@ kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`) — навык
 
 `:shared/` — KMP-модуль домена (android + iosArm64/iosSimulatorArm64;
 change `add-shared-module`, фаза 1 iOS-порта). Source sets:
-- `commonMain/kotlin/…/domain/` — 25 KMP-чистых файлов (модели,
+commonMain/androidMain/iosMain/commonTest.
+- `commonMain/kotlin/…/domain/` — 33 KMP-чистых файла (модели,
   порт `WorkoutDataRepository`, `EntryValidator`, порты `CrashReporter`/
-  `ReviewFlowLauncher`, DTO бэкапа, периоды статистики)
-- `jvmDomain/kotlin/` — 8 `java.*`-файлов (6 статистики `java.time`,
-  2 use-case'а бэкапа `java.io`), `dependsOn(commonMain)`; iOS-таргету
-  недоступен — `androidMain` его наследует, `iosMain` собирает только
-  `commonMain` (переезд в `commonMain` на kotlinx-datetime/io — фаза 2)
-- `androidMain`/`iosMain` пока пусты
+  `ReviewFlowLauncher`, DTO бэкапа, периоды статистики, use-case'ы
+  бэкапа, статистика на kotlinx-datetime)
+- `androidMain`/`iosMain` создаются KGP при сборке и пока пустые
+  (каталогов на диске нет, git их не трекает); тесты домена — `commonTest`
 
 Потребители — `:app` и `:screenshot-tests`; friend-модулей нет, поэтому
 internal декларации, вызываемые из app/тестов, должны быть public.
 Guard-пути: `DomainPurityTest` (`app/src/test`) сканирует
-`shared/src/{commonMain,jvmDomain}/kotlin/…/domain/` (старые app-пути
-опциональны — ошибка, только если не найден ни один каталог); pre-commit
+`shared/src/commonMain/kotlin/…/domain/`; pre-commit
 хук ловит доменные диффы и по shared-путям (regex
-`shared/src/(commonMain|jvmDomain)/kotlin`, `.githooks/pre-commit`).
+`shared/src/commonMain/kotlin`, `.githooks/pre-commit`).
 
 `:screenshot-tests/` — инструментальный модуль (`com.android.test`,
 `targetProjectPath = ":app"`, без своих flavors) для генерации

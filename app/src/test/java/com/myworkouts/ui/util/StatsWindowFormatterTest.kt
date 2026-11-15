@@ -2,9 +2,9 @@ package com.myworkouts.ui.util
 
 import com.myworkouts.domain.usecase.StatsPeriod
 import com.myworkouts.domain.usecase.StatsWindow
+import kotlinx.datetime.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
 import java.util.Locale
 
 /**
@@ -34,8 +34,8 @@ class StatsWindowFormatterTest {
             "12.11.2026",
             label(
                 StatsPeriod.DAY,
-                LocalDate.of(2026, 11, 12),
-                LocalDate.of(2026, 11, 12),
+                LocalDate(2026, 11, 12),
+                LocalDate(2026, 11, 12),
                 Locale("ru"),
                 " – "
             )
@@ -49,8 +49,8 @@ class StatsWindowFormatterTest {
             "6 – 12 ноября",
             label(
                 StatsPeriod.WEEK,
-                LocalDate.of(2026, 11, 6),
-                LocalDate.of(2026, 11, 12),
+                LocalDate(2026, 11, 6),
+                LocalDate(2026, 11, 12),
                 Locale("ru"),
                 " – "
             )
@@ -63,8 +63,8 @@ class StatsWindowFormatterTest {
             "6 – 12 November",
             label(
                 StatsPeriod.WEEK,
-                LocalDate.of(2026, 11, 6),
-                LocalDate.of(2026, 11, 12),
+                LocalDate(2026, 11, 6),
+                LocalDate(2026, 11, 12),
                 Locale("en"),
                 " – "
             )
@@ -78,8 +78,8 @@ class StatsWindowFormatterTest {
             "29 октября – 4 ноября",
             label(
                 StatsPeriod.WEEK,
-                LocalDate.of(2025, 10, 29),
-                LocalDate.of(2025, 11, 4),
+                LocalDate(2025, 10, 29),
+                LocalDate(2025, 11, 4),
                 Locale("ru"),
                 " – "
             )
@@ -93,8 +93,8 @@ class StatsWindowFormatterTest {
             "29 октября – 4 ноября",
             label(
                 StatsPeriod.MONTH,
-                LocalDate.of(2025, 10, 29),
-                LocalDate.of(2025, 11, 4),
+                LocalDate(2025, 10, 29),
+                LocalDate(2025, 11, 4),
                 Locale("ru"),
                 " – "
             )
@@ -108,8 +108,8 @@ class StatsWindowFormatterTest {
             "13 ноября 2025 – 12 ноября 2026",
             label(
                 StatsPeriod.YEAR,
-                LocalDate.of(2025, 11, 13),
-                LocalDate.of(2026, 11, 12),
+                LocalDate(2025, 11, 13),
+                LocalDate(2026, 11, 12),
                 Locale("ru"),
                 " – "
             )
@@ -123,8 +123,8 @@ class StatsWindowFormatterTest {
             "2 января – 31 декабря",
             label(
                 StatsPeriod.YEAR,
-                LocalDate.of(2028, 1, 2),
-                LocalDate.of(2028, 12, 31),
+                LocalDate(2028, 1, 2),
+                LocalDate(2028, 12, 31),
                 Locale("ru"),
                 " – "
             )
@@ -138,8 +138,8 @@ class StatsWindowFormatterTest {
             "6 .. 12 ноября",
             label(
                 StatsPeriod.WEEK,
-                LocalDate.of(2026, 11, 6),
-                LocalDate.of(2026, 11, 12),
+                LocalDate(2026, 11, 6),
+                LocalDate(2026, 11, 12),
                 Locale("ru"),
                 " .. "
             )

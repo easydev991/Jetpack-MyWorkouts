@@ -9,7 +9,9 @@ import com.myworkouts.domain.usecase.RecordsMode
 import com.myworkouts.domain.usecase.StatsPeriod
 import com.myworkouts.domain.usecase.StatsWindow
 import com.myworkouts.domain.usecase.window
-import java.time.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /**
  * UiState вкладки «Статистика» экрана обзора (overview-screen, design
@@ -43,7 +45,8 @@ data class StatsUiState(
     val period: StatsPeriod = StatsPeriod.WEEK,
     val visiblePeriods: List<StatsPeriod> = StatsPeriod.entries.toList(),
     val windowOffset: Int = 0,
-    val window: StatsWindow = StatsPeriod.WEEK.window(LocalDate.now()),
+    val window: StatsWindow =
+        StatsPeriod.WEEK.window(Clock.System.todayIn(TimeZone.currentSystemDefault())),
     val selected: String? = null,
     val statsByOffset: Map<Int, CategoryStatsResult> = emptyMap(),
     val categoryColors: Map<String, Int> = emptyMap()

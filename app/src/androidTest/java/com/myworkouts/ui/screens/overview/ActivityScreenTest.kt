@@ -13,12 +13,18 @@ import com.myworkouts.domain.usecase.HeatmapDayData
 import com.myworkouts.ui.state.ActivityUiState
 import com.myworkouts.ui.state.StreakCardState
 import com.myworkouts.ui.theme.JetpackMyWorkoutsTheme
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import kotlin.time.Clock
 
 /**
  * Компонентные UI-тесты состояний секции серии [ActivityScreen] без
@@ -211,8 +217,8 @@ class ActivityScreenTest {
     @Test
     fun activity_when_entries_in_one_month_then_header_shows_single_month() {
         // Given — записи только в текущем месяце, виден один период
-        val today = LocalDate.now()
-        val heatmap = heatmapOf((0 until today.dayOfMonth).map { today.minusDays(it.toLong()) })
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val heatmap = heatmapOf((0 until today.dayOfMonth).map { today.minus(it, DateTimeUnit.DAY) })
         setContentMonthsHeader(heatmap = heatmap)
 
         // Then — заголовок одного месяца (без разделителя), пикера нет
@@ -227,11 +233,11 @@ class ActivityScreenTest {
     @Test
     fun activity_when_entries_in_two_months_then_header_joins_with_separator() {
         // Given — записи в текущем и в предыдущем месяце (ровно два месяца)
-        val today = LocalDate.now()
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         val heatmap =
             heatmapOf(
-                (0 until today.dayOfMonth).map { today.minusDays(it.toLong()) } +
-                    (0..5).map { today.withDayOfMonth(1).minusDays(it.toLong()) }
+                (0 until today.dayOfMonth).map { today.minus(it, DateTimeUnit.DAY) } +
+                    (0..5).map { LocalDate(today.year, today.monthNumber, 1).minus(it, DateTimeUnit.DAY) }
             )
         setContentMonthsHeader(heatmap = heatmap)
 
@@ -282,7 +288,7 @@ class ActivityScreenTest {
         return heatmap
             .asSequence()
             .filter { it.count > 0 }
-            .map { YearMonth.from(it.date) }
+            .map { YearMonth.from(it.date.toJavaLocalDate()) }
             .distinct()
             .sorted()
             .joinToString(separator = context.getString(R.string.overview_months_separator)) { month ->

@@ -2,11 +2,16 @@ package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
 import com.myworkouts.domain.model.ExerciseMeasuredBy
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Unit-тесты [computeCategoryStats] (overview-screen, tasks 2.1–2.2;
@@ -17,15 +22,14 @@ import java.time.ZoneId
  * `today` — параметром, зона системная (как на главном экране).
  */
 class ComputeCategoryStatsTest {
-    private val today = LocalDate.of(2026, 9, 14)
+    private val today = LocalDate(2026, 9, 14)
 
     /** Epoch millis записи в полдень заданной даты (однозначный день). */
     private fun millis(date: LocalDate): Long =
         date
             .atTime(12, 0)
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+            .toInstant(TimeZone.currentSystemDefault())
+            .toEpochMilliseconds()
 
     // Тестовая фабрика: параметр на поле записи, дефолты покрывают типовой
     // случай — свёртывать в объект-параметр не стоит.
@@ -59,7 +63,7 @@ class ComputeCategoryStatsTest {
     @Test
     fun day_period_excludes_yesterday_entries() {
         // Given — запись вчера, сегодня записей нет
-        val entries = listOf(entry(id = 1L, date = millis(today.minusDays(1))))
+        val entries = listOf(entry(id = 1L, date = millis(today.minus(1, DateTimeUnit.DAY))))
 
         // When
         val result = computeCategoryStats(entries, StatsPeriod.DAY, today)
@@ -75,10 +79,10 @@ class ComputeCategoryStatsTest {
         // для явной проверки in/out
         val entries =
             listOf(
-                entry(id = 1L, category = "PULL", date = millis(today.minusDays(7))),
-                entry(id = 2L, category = "PUSH", date = millis(today.minusDays(6))),
+                entry(id = 1L, category = "PULL", date = millis(today.minus(7, DateTimeUnit.DAY))),
+                entry(id = 2L, category = "PUSH", date = millis(today.minus(6, DateTimeUnit.DAY))),
                 entry(id = 3L, category = "LEGS", date = millis(today)),
-                entry(id = 4L, category = "CORE", date = millis(today.plusDays(1)))
+                entry(id = 4L, category = "CORE", date = millis(today.plus(1, DateTimeUnit.DAY)))
             )
 
         // When
@@ -94,8 +98,8 @@ class ComputeCategoryStatsTest {
         // Given — 15.08 (today − 30, вне), 16.08 (today − 29, ровно граница), today
         val entries =
             listOf(
-                entry(id = 1L, category = "PULL", date = millis(LocalDate.of(2026, 8, 15))),
-                entry(id = 2L, category = "PUSH", date = millis(LocalDate.of(2026, 8, 16))),
+                entry(id = 1L, category = "PULL", date = millis(LocalDate(2026, 8, 15))),
+                entry(id = 2L, category = "PUSH", date = millis(LocalDate(2026, 8, 16))),
                 entry(id = 3L, category = "LEGS", date = millis(today))
             )
 
@@ -112,8 +116,8 @@ class ComputeCategoryStatsTest {
         // Given — 14.09.2025 (today − 365, вне), 15.09.2025 (today − 364, граница), today
         val entries =
             listOf(
-                entry(id = 1L, category = "PULL", date = millis(LocalDate.of(2025, 9, 14))),
-                entry(id = 2L, category = "PUSH", date = millis(LocalDate.of(2025, 9, 15))),
+                entry(id = 1L, category = "PULL", date = millis(LocalDate(2025, 9, 14))),
+                entry(id = 2L, category = "PUSH", date = millis(LocalDate(2025, 9, 15))),
                 entry(id = 3L, category = "LEGS", date = millis(today))
             )
 
@@ -297,7 +301,7 @@ class ComputeCategoryStatsTest {
             listOf(
                 entry(
                     id = 11L,
-                    date = millis(today.minusDays(2)),
+                    date = millis(today.minus(2, DateTimeUnit.DAY)),
                     weightKg = 5.0,
                     comment = "сразу после сна"
                 ),

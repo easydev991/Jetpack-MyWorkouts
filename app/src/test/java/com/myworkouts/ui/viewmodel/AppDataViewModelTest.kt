@@ -47,6 +47,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.io.Sink
+import kotlinx.io.Source
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -57,8 +59,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.io.InputStream
-import java.io.OutputStream
 
 /**
  * Fake [WorkoutDataRepository] на `MutableStateFlow` для JVM-тестов
@@ -250,9 +250,9 @@ class AppDataViewModelTest {
         exportUseCase = mockk()
         importUseCase = mockk()
         coEvery {
-            exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> OutputStream?>())
+            exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> Sink?>())
         } returns Result.success(Unit)
-        coEvery { importUseCase.invoke(any<suspend () -> InputStream?>()) } returns Result.success(null)
+        coEvery { importUseCase.invoke(any<suspend () -> Source?>()) } returns Result.success(null)
     }
 
     @AfterEach
@@ -437,7 +437,7 @@ class AppDataViewModelTest {
             val repository = AppDataViewModelFakeRepository()
             val gate = CompletableDeferred<Unit>()
             coEvery {
-                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> OutputStream?>())
+                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> Sink?>())
             } coAnswers {
                 gate.await()
                 Result.success(Unit)
@@ -467,7 +467,7 @@ class AppDataViewModelTest {
                 "isBusy должен сбрасываться по завершении"
             )
             assertEquals(AppDataResult.EXPORTED, viewModel.uiState.value.result)
-            coVerify { exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> OutputStream?>()) }
+            coVerify { exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> Sink?>()) }
         }
 
     @Test
@@ -476,7 +476,7 @@ class AppDataViewModelTest {
             // Given — use-case вернул типизированную ошибку экспорта
             val failure = BackupException("SAF не отдал поток", BackupError.EXPORT)
             coEvery {
-                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> OutputStream?>())
+                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> Sink?>())
             } returns Result.failure(failure)
             val repository = AppDataViewModelFakeRepository()
             val viewModel = viewModel(repository)
@@ -505,7 +505,7 @@ class AppDataViewModelTest {
         runTest(testDispatcher) {
             // Given — use-case отверг файл копии
             val failure = BackupException("Файл не является JSON", BackupError.INVALID_FILE)
-            coEvery { importUseCase.invoke(any<suspend () -> InputStream?>()) } returns Result.failure(failure)
+            coEvery { importUseCase.invoke(any<suspend () -> Source?>()) } returns Result.failure(failure)
             val repository = AppDataViewModelFakeRepository()
             val viewModel = viewModel(repository)
             backgroundScope.launch { viewModel.uiState.collect {} }
@@ -533,7 +533,7 @@ class AppDataViewModelTest {
         runTest(testDispatcher) {
             // Given — файл валиден, но вставка в БД падает ошибкой «как есть»
             val failure = IllegalStateException("БД недоступна")
-            coEvery { importUseCase.invoke(any<suspend () -> InputStream?>()) } returns Result.failure(failure)
+            coEvery { importUseCase.invoke(any<suspend () -> Source?>()) } returns Result.failure(failure)
             val repository = AppDataViewModelFakeRepository()
             val viewModel = viewModel(repository)
             backgroundScope.launch { viewModel.uiState.collect {} }
@@ -572,7 +572,7 @@ class AppDataViewModelTest {
             // Then
             assertEquals(AppDataResult.RESTORED, viewModel.uiState.value.result)
             assertFalse(viewModel.uiState.value.isBusy)
-            coVerify { importUseCase.invoke(any<suspend () -> InputStream?>()) }
+            coVerify { importUseCase.invoke(any<suspend () -> Source?>()) }
         }
 
     // ---------- Настройки бэкапа применяются VM (design D8) ----------
@@ -586,7 +586,7 @@ class AppDataViewModelTest {
                     tabVisibility = mapOf(OverviewTab.ACTIVITY to false),
                     lastOverviewTab = OverviewTab.RECORDS
                 )
-            coEvery { importUseCase.invoke(any<suspend () -> InputStream?>()) } returns Result.success(settings)
+            coEvery { importUseCase.invoke(any<suspend () -> Source?>()) } returns Result.success(settings)
             val repository = AppDataViewModelFakeRepository()
             val viewModel = viewModel(repository)
             backgroundScope.launch { viewModel.uiState.collect {} }
@@ -605,7 +605,7 @@ class AppDataViewModelTest {
     fun restoreBackup_whenVersion1_thenDataStoreNotChanged() =
         runTest(testDispatcher) {
             // Given — бэкап v1: снапшот null, хранилище не трогается
-            coEvery { importUseCase.invoke(any<suspend () -> InputStream?>()) } returns Result.success(null)
+            coEvery { importUseCase.invoke(any<suspend () -> Source?>()) } returns Result.success(null)
             val repository = AppDataViewModelFakeRepository()
             val viewModel = viewModel(repository)
             backgroundScope.launch { viewModel.uiState.collect {} }
@@ -624,7 +624,7 @@ class AppDataViewModelTest {
     fun restoreBackup_whenImportFails_thenSettingsNotApplied() =
         runTest(testDispatcher) {
             // Given — вставка в БД проваливается
-            coEvery { importUseCase.invoke(any<suspend () -> InputStream?>()) } returns
+            coEvery { importUseCase.invoke(any<suspend () -> Source?>()) } returns
                 Result.failure(IllegalStateException("БД недоступна"))
             val repository = AppDataViewModelFakeRepository()
             val viewModel = viewModel(repository)
@@ -645,7 +645,7 @@ class AppDataViewModelTest {
         runTest(testDispatcher) {
             // Given — данные восстановлены в БД, но запись настроек в
             // DataStore падает (повреждённые preferences, диск полон)
-            coEvery { importUseCase.invoke(any<suspend () -> InputStream?>()) } returns
+            coEvery { importUseCase.invoke(any<suspend () -> Source?>()) } returns
                 Result.success(
                     BackupSettings(
                         tabVisibility = mapOf(OverviewTab.ACTIVITY to false),
@@ -676,7 +676,7 @@ class AppDataViewModelTest {
         runTest(testDispatcher) {
             // Given — use-case бросает вместо возврата Result.failure
             coEvery {
-                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> OutputStream?>())
+                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> Sink?>())
             } throws RuntimeException("Внутренний сбой")
             val repository = AppDataViewModelFakeRepository()
             val viewModel = viewModel(repository)
@@ -710,7 +710,7 @@ class AppDataViewModelTest {
             // Then
             assertEquals(AppDataResult.ERROR_EXPORT, viewModel.uiState.value.result)
             coVerify(exactly = 0) {
-                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> OutputStream?>())
+                exportUseCase.invoke(any<BackupSettings>(), any<suspend () -> Sink?>())
             }
         }
 

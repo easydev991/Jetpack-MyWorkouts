@@ -2,8 +2,8 @@ package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
 import com.myworkouts.domain.model.ExerciseMeasuredBy
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /**
  * Строка списка рекордов: лучший результат одного упражнения
@@ -36,7 +36,7 @@ private fun EntryWithExercise.setValue(): Int = reps ?: durationSec ?: 0
  */
 private fun bestDay(
     perExercise: List<EntryWithExercise>,
-    zone: ZoneId
+    zone: TimeZone
 ): Pair<Int, EntryWithExercise>? {
     data class DayTotal(
         val date: LocalDate,
@@ -88,12 +88,16 @@ fun computeExerciseRecords(
                 RecordsMode.PER_SET -> {
                     val positive = perExercise.filter { it.setValue() > 0 }
                     val maxValue = positive.maxOfOrNull { it.setValue() } ?: return@mapNotNull null
-                    best = positive.filter { it.setValue() == maxValue }.minBy { it.date }
+                    // Список непуст: maxValue — максимум этого же списка (иначе выход выше)
+                    best =
+                        checkNotNull(positive.filter { it.setValue() == maxValue }.minByOrNull { it.date }) {
+                            "максимум setValue найден в непустом списке"
+                        }
                     value = best.setValue()
                 }
                 RecordsMode.PER_DAY -> {
                     val (total, firstEntry) =
-                        bestDay(perExercise, ZoneId.systemDefault()) ?: return@mapNotNull null
+                        bestDay(perExercise, TimeZone.currentSystemDefault()) ?: return@mapNotNull null
                     best = firstEntry
                     value = total
                 }

@@ -1,6 +1,10 @@
 package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Named
@@ -8,8 +12,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.stream.Stream
 
 /**
@@ -18,15 +20,14 @@ import java.util.stream.Stream
  * сетки на понедельник, дни без записей.
  */
 class ComputeHeatmapLevelsTest {
-    private val today = LocalDate.of(2026, 9, 14)
+    private val today = LocalDate(2026, 9, 14)
 
     /** Epoch millis записи в полдень заданной даты (однозначный день). */
     private fun millis(date: LocalDate): Long =
         date
             .atTime(12, 0)
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+            .toInstant(TimeZone.currentSystemDefault())
+            .toEpochMilliseconds()
 
     private fun entry(
         id: Long,
@@ -97,9 +98,9 @@ class ComputeHeatmapLevelsTest {
         val levels = computeHeatmapLevels(emptyList(), ActivityPeriod.MONTH, today)
 
         // Then — первая ячейка: понедельник недели начала окна (10.08), пустая
-        assertEquals(LocalDate.of(2026, 8, 10), levels.first().date, "Сетка выровнена на понедельник")
+        assertEquals(LocalDate(2026, 8, 10), levels.first().date, "Сетка выровнена на понедельник")
         assertEquals(0, levels.first().level, "Ведущая ячейка пустая")
-        assertEquals(LocalDate.of(2026, 8, 16), levels[6].date, "Первый день окна — 7-я ячейка строки")
+        assertEquals(LocalDate(2026, 8, 16), levels[6].date, "Первый день окна — 7-я ячейка строки")
     }
 
     @Test
@@ -107,9 +108,9 @@ class ComputeHeatmapLevelsTest {
         // Given — записи в ведущей зоне (10–15.08) и в окне (16.08)
         val entries =
             listOf(
-                entry(1L, millis(LocalDate.of(2026, 8, 10))),
-                entry(2L, millis(LocalDate.of(2026, 8, 15))),
-                entry(3L, millis(LocalDate.of(2026, 8, 16)))
+                entry(1L, millis(LocalDate(2026, 8, 10))),
+                entry(2L, millis(LocalDate(2026, 8, 15))),
+                entry(3L, millis(LocalDate(2026, 8, 16)))
             )
 
         // When
@@ -118,7 +119,7 @@ class ComputeHeatmapLevelsTest {
         // Then — вне окна считаются нулями, первый день окна — записью
         assertEquals(0, levels.first().count, "Ведущие дни не в окне")
         val windowFirstDay =
-            checkNotNull(levels.lastOrNull { it.date == LocalDate.of(2026, 8, 16) }) {
+            checkNotNull(levels.lastOrNull { it.date == LocalDate(2026, 8, 16) }) {
                 "Первый день окна в сетке"
             }
         assertEquals(1, windowFirstDay.count, "Первый день окна считает записи")

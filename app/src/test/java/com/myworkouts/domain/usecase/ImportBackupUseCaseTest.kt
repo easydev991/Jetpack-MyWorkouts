@@ -15,6 +15,11 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.Buffer
+import kotlinx.io.RawSource
+import kotlinx.io.Source
+import kotlinx.io.buffered
+import kotlinx.io.writeString
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -25,14 +30,12 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.io.ByteArrayInputStream
-import java.io.InputStream
 
 /**
  * Unit-тесты восстановления из резервной копии (app-data-screen, design
  * Decisions 4–5): merge-алгоритм и ошибки файла проверяются на уровне
- * `invoke` — файл подаётся потоком из строки
- * (ByteArrayInputStream).
+ * `invoke` — файл подаётся Source'ом из строки
+ * (kotlinx.io Buffer).
  */
 class ImportBackupUseCaseTest {
     private val pullUps =
@@ -139,8 +142,8 @@ class ImportBackupUseCaseTest {
     private fun useCase(repository: WorkoutDataRepository): ImportBackupUseCase =
         ImportBackupUseCase(repository, NoopCrashReporter())
 
-    /** Открывает файл-строку потоком — opener-фабрика для `invoke`. */
-    private fun streamOf(fileContent: String): InputStream = ByteArrayInputStream(fileContent.toByteArray())
+    /** Открывает файл-строку Source'ом — opener-фабрика для `invoke`. */
+    private fun streamOf(fileContent: String): Source = Buffer().apply { writeString(fileContent) }
 
     @Test
     fun import_when_new_exercise_then_inserted_with_isCustom_true_and_zero_id() =
@@ -1191,13 +1194,20 @@ class ImportBackupUseCaseTest {
             // Given — чтение файла прерывается отменой корутины
             // (спека «Отмена корутины не является ошибкой»)
             val repository = repository()
-            // Анонимный поток вместо mockk: бросок CancellationException из
+            // Анонимный RawSource вместо mockk: бросок CancellationException из
             // read() на реальном IO-диспетчере + MockK-прокси роняет
-            // тест-воркер OOM (coroutine-debug probes)
+            // тест-воркер OOM (coroutine-debug probes). Source — sealed,
+            // в нём нет анонимной реализации — RawSource заворачивается
+            // в buffered(), как это делает VM для SAF-стримов (задача 2.3).
             val stream =
-                object : InputStream() {
-                    override fun read(): Int = throw CancellationException("Операция отменена")
-                }
+                object : RawSource {
+                    override fun readAtMostTo(
+                        sink: Buffer,
+                        byteCount: Long
+                    ): Long = throw CancellationException("Операция отменена")
+
+                    override fun close() {}
+                }.buffered()
             val useCase = ImportBackupUseCase(repository, NoopCrashReporter())
 
             // When / Then — CancellationException прокидывается дальше,

@@ -14,15 +14,16 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.Buffer
+import kotlinx.io.Sink
+import kotlinx.io.readByteArray
 import org.json.JSONObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.OutputStream
 
 /**
  * Unit-тесты формата экспорта (app-data-screen, design Decisions 2–3):
@@ -430,13 +431,13 @@ class ExportBackupUseCaseTest {
             coEvery { repository.getAllExercises() } returns Result.success(listOf(pullUps))
             coEvery { repository.getAllEntries() } returns Result.success(listOf(repsEntry))
             coEvery { repository.getAllCategories() } returns Result.success(emptyList())
-            val stream = mockk<OutputStream>()
-            every { stream.write(any<ByteArray>()) } throws IOException("Диск переполнен")
-            every { stream.close() } returns Unit
+            val sink = mockk<Sink>()
+            every { sink.write(any<ByteArray>(), any(), any()) } throws IOException("Диск переполнен")
+            every { sink.close() } returns Unit
             val useCase = ExportBackupUseCase(repository, NoopCrashReporter())
 
             // When
-            val result = useCase(BackupSettings.defaults()) { stream }
+            val result = useCase(BackupSettings.defaults()) { sink }
 
             // Then
             val exception = result.exceptionOrNull()
@@ -456,14 +457,14 @@ class ExportBackupUseCaseTest {
             coEvery { repository.getAllExercises() } returns Result.success(listOf(pullUps))
             coEvery { repository.getAllEntries() } returns Result.success(listOf(repsEntry))
             coEvery { repository.getAllCategories() } returns Result.success(emptyList())
-            val stream = mockk<OutputStream>()
-            every { stream.write(any<ByteArray>()) } throws CancellationException("Операция отменена")
-            every { stream.close() } returns Unit
+            val sink = mockk<Sink>()
+            every { sink.write(any<ByteArray>(), any(), any()) } throws CancellationException("Операция отменена")
+            every { sink.close() } returns Unit
             val useCase = ExportBackupUseCase(repository, NoopCrashReporter())
 
             // When / Then — CancellationException прокидывается дальше,
             // не превращаясь в Result.failure
-            assertThrows<CancellationException> { useCase(BackupSettings.defaults()) { stream } }
+            assertThrows<CancellationException> { useCase(BackupSettings.defaults()) { sink } }
         }
 
     @Test
@@ -474,7 +475,7 @@ class ExportBackupUseCaseTest {
             coEvery { repository.getAllExercises() } returns Result.success(listOf(pullUps))
             coEvery { repository.getAllEntries() } returns Result.success(listOf(repsEntry))
             coEvery { repository.getAllCategories() } returns Result.success(emptyList())
-            val output = ByteArrayOutputStream()
+            val output = Buffer()
             val settings =
                 BackupSettings(
                     tabVisibility = OverviewTab.entries.associateWith { true },
@@ -487,7 +488,7 @@ class ExportBackupUseCaseTest {
 
             // Then — в поток записаны байты JSON бэкапа
             assertTrue(result.isSuccess, "Экспорт успешен")
-            val json = JSONObject(output.toString("UTF-8"))
+            val json = JSONObject(output.readByteArray().decodeToString())
             assertEquals(1, json.getInt("version"), "Версия формата — 1")
             assertEquals(1, json.getJSONArray("exercises").length(), "Упражнение в файле")
             assertEquals(1, json.getJSONArray("entries").length(), "Запись в файле")

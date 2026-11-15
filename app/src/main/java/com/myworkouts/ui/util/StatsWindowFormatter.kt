@@ -6,6 +6,8 @@ import androidx.compose.ui.res.stringResource
 import com.myworkouts.R
 import com.myworkouts.domain.usecase.StatsPeriod
 import com.myworkouts.domain.usecase.StatsWindow
+import kotlinx.datetime.toJavaLocalDate
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -40,20 +42,24 @@ internal fun formatStatsWindowLabel(
     locale: Locale,
     separator: String
 ): String {
+    // Границы окна — kotlinx-типы домена (design D3); форматная поверхность
+    // файла остаётся на java.time — конвертация kotlinx → java на границе вызова.
+    val start: LocalDate = window.start.toJavaLocalDate()
+    val end: LocalDate = window.end.toJavaLocalDate()
     if (period == StatsPeriod.DAY) {
-        return window.start.format(DateTimeFormatter.ofPattern("dd.MM.yyyy", locale))
+        return start.format(DateTimeFormatter.ofPattern("dd.MM.yyyy", locale))
     }
-    val yearsDiffer = window.start.year != window.end.year
-    val startYear = if (yearsDiffer) " ${window.start.year}" else ""
-    val endYear = if (yearsDiffer) " ${window.end.year}" else ""
-    val start =
-        if (window.start.month == window.end.month && !yearsDiffer) {
-            window.start.dayOfMonth.toString()
+    val yearsDiffer = start.year != end.year
+    val startYear = if (yearsDiffer) " ${start.year}" else ""
+    val endYear = if (yearsDiffer) " ${end.year}" else ""
+    val startLabel =
+        if (start.month == end.month && !yearsDiffer) {
+            start.dayOfMonth.toString()
         } else {
-            "${window.start.dayOfMonth} ${window.start.month.getDisplayName(TextStyle.FULL, locale)}$startYear"
+            "${start.dayOfMonth} ${start.month.getDisplayName(TextStyle.FULL, locale)}$startYear"
         }
-    val end = "${window.end.dayOfMonth} ${window.end.month.getDisplayName(TextStyle.FULL, locale)}$endYear"
-    return start + separator + end
+    val endLabel = "${end.dayOfMonth} ${end.month.getDisplayName(TextStyle.FULL, locale)}$endYear"
+    return startLabel + separator + endLabel
 }
 
 /**

@@ -1,11 +1,12 @@
 package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
+import kotlin.time.Instant
 
 /** Доля категории в донате: сумма подходов её записей за период. */
 data class CategoryTotal(
@@ -45,12 +46,14 @@ data class CategoryStatsResult(
 
 /**
  * Календарный день записи (epoch millis → LocalDate), паттерн
- * `groupEntriesByDate` главного экрана.
+ * `groupEntriesByDate` главного экрана. [Instant] — `kotlin.time.Instant`:
+ * тайпалиас `kotlinx.datetime.Instant` в 0.7.1 deprecated (в 0.8.0 удалён),
+ * extensions kotlinx-datetime объявлены на актуальном типе (design D3).
  */
 fun entryDay(
     entry: EntryWithExercise,
-    zone: ZoneId
-): LocalDate = Instant.ofEpochMilli(entry.date).atZone(zone).toLocalDate()
+    zone: TimeZone
+): LocalDate = Instant.fromEpochMilliseconds(entry.date).toLocalDateTime(zone).date
 
 /**
  * Процент строки легенды от базы её уровня (overview-periods-and-shares,
@@ -85,7 +88,7 @@ fun computeCategoryStats(
  * прошлого, поэтому запись с отставанием `k` календарных дней от сегодня
  * принадлежит ровно одному окну — смещению `k / [StatsPeriod.days]`
  * (целочисленное деление). Записи с датой позже сегодня отбрасываются до
- * раскладки — как фильтр `!day.isAfter(today)`: иначе отрицательное
+ * раскладки — как фильтр `day > today`: иначе отрицательное
  * отставание («завтра») при делении дало бы смещение 0 и попало бы в
  * актуальное окно. Ключи карты — все смещения `0..maxOffset` включительно
  * (`maxOffset` — максимальное смещение среди записей ≤ today): окно без
@@ -101,12 +104,12 @@ fun computeCategoryStatsWindows(
     period: StatsPeriod,
     today: LocalDate
 ): Map<Int, CategoryStatsResult> {
-    val zone = ZoneId.systemDefault()
+    val zone = TimeZone.currentSystemDefault()
     val buckets = mutableMapOf<Int, MutableList<EntryWithExercise>>()
     for (entry in entries) {
         val day = entryDay(entry, zone)
-        if (day.isAfter(today)) continue
-        val offset = ChronoUnit.DAYS.between(day, today).toInt() / period.days
+        if (day > today) continue
+        val offset = day.daysUntil(today) / period.days
         buckets.getOrPut(offset) { mutableListOf() }.add(entry)
     }
     val maxOffset = buckets.keys.maxOrNull() ?: 0
@@ -123,7 +126,7 @@ fun computeCategoryStatsWindows(
  */
 private fun aggregateCategoryStats(
     entries: List<EntryWithExercise>,
-    zone: ZoneId
+    zone: TimeZone
 ): CategoryStatsResult {
     val categoryTotals =
         entries

@@ -5,8 +5,9 @@ import com.myworkouts.domain.model.BackupSettings
 import com.myworkouts.domain.repository.WorkoutDataRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import java.io.OutputStream
+import kotlinx.io.Sink
 
 /**
  * Экспорт всех данных приложения в поток резервной копии
@@ -20,7 +21,10 @@ import java.io.OutputStream
  * функцией [buildBackupJson] и только затем открывается файл — через
  * [openStream]: при сбое снимка или сборки документ не открывается,
  * а значит и не обнуляется провайдером. Запись идёт на
- * [Dispatchers.IO]; поток закрывается здесь (`use`).
+ * [Dispatchers.IO] (на Native IO — публичное расширение, в actual
+ * объекте оно internal: явный импорт `kotlinx.coroutines.IO` обязателен,
+ * иначе iOS-компиляция резолвит внутренний член); поток закрывается
+ * здесь (`use`).
  *
  * Ошибки репозитория проходят в `Result.failure` как есть (design
  * Decision 3); недоступность потока, ошибки сборки и записи файла
@@ -49,7 +53,7 @@ class ExportBackupUseCase(
     @Suppress("ReturnCount", "TooGenericExceptionCaught")
     suspend operator fun invoke(
         settings: BackupSettings,
-        openStream: suspend () -> OutputStream?
+        openStream: suspend () -> Sink?
     ): Result<Unit> =
         withContext(Dispatchers.IO) {
             val exercises =
@@ -70,7 +74,7 @@ class ExportBackupUseCase(
                     openStream() ?: return@withContext Result.failure(
                         BackupException("Поток записи недоступен", BackupError.EXPORT)
                     )
-                stream.use { it.write(json.toByteArray()) }
+                stream.use { it.write(json.encodeToByteArray()) }
                 Result.success(Unit)
             } catch (e: CancellationException) {
                 // Отмена корутины — не ошибка: rethrow строго до логирования

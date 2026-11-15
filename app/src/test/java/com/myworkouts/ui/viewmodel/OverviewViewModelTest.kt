@@ -29,12 +29,15 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.time.Clock
 
 /**
  * Unit-тесты для [OverviewViewModel] (overview-screen, §4.3):
@@ -691,7 +694,7 @@ class OverviewViewModelTest {
             val stats = viewModel.uiState.value.stats
             assertEquals(1, stats.windowOffset, "Смещение окна применено к состоянию")
             assertEquals(
-                StatsPeriod.WEEK.window(LocalDate.now(), 1),
+                StatsPeriod.WEEK.window(Clock.System.todayIn(TimeZone.currentSystemDefault()), 1),
                 stats.window,
                 "Границы окна — окно недели со смещением 1"
             )

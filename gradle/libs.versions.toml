@@ -13,6 +13,8 @@ coroutines = "1.11.0"
 mockk = "1.14.12"
 orgJson = "20260814"
 kotlinxSerialization = "1.13.0"
+kotlinxIo = "0.9.3"
+kotlinxDatetime = "0.8.0"
 activityCompose = "1.13.0"
 navigationCompose = "2.10.2"
 kotlin = "2.4.21"
@@ -54,6 +56,8 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+kotlinx-io-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-io-core", version.ref = "kotlinxIo" }
+kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
 org-json = { group = "org.json", name = "json", version.ref = "orgJson" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }

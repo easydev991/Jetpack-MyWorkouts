@@ -1,10 +1,14 @@
 package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.minus
+import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Unit-тесты [computeStreaks] (overview-screen, tasks 2.5–2.6, design
@@ -13,15 +17,14 @@ import java.time.ZoneId
  * записью, системная зона.
  */
 class ComputeStreaksTest {
-    private val today = LocalDate.of(2026, 9, 14)
+    private val today = LocalDate(2026, 9, 14)
 
     /** Epoch millis записи в полдень заданной даты (однозначный день). */
     private fun millis(date: LocalDate): Long =
         date
             .atTime(12, 0)
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+            .toInstant(TimeZone.currentSystemDefault())
+            .toEpochMilliseconds()
 
     private fun entry(
         id: Long,
@@ -45,8 +48,8 @@ class ComputeStreaksTest {
         val entries =
             listOf(
                 entry(1L, millis(today)),
-                entry(2L, millis(today.minusDays(1))),
-                entry(3L, millis(today.minusDays(2)))
+                entry(2L, millis(today.minus(1, DateTimeUnit.DAY))),
+                entry(3L, millis(today.minus(2, DateTimeUnit.DAY)))
             )
 
         // When
@@ -62,8 +65,8 @@ class ComputeStreaksTest {
         // Given — последняя тренировка вчера, сегодня ещё нет
         val entries =
             listOf(
-                entry(1L, millis(today.minusDays(1))),
-                entry(2L, millis(today.minusDays(2)))
+                entry(1L, millis(today.minus(1, DateTimeUnit.DAY))),
+                entry(2L, millis(today.minus(2, DateTimeUnit.DAY)))
             )
 
         // When
@@ -79,8 +82,8 @@ class ComputeStreaksTest {
         // Given — пропущен вчерашний день, последняя тренировка позавчера
         val entries =
             listOf(
-                entry(1L, millis(today.minusDays(2))),
-                entry(2L, millis(today.minusDays(3)))
+                entry(1L, millis(today.minus(2, DateTimeUnit.DAY))),
+                entry(2L, millis(today.minus(3, DateTimeUnit.DAY)))
             )
 
         // When
@@ -97,9 +100,9 @@ class ComputeStreaksTest {
         val entries =
             listOf(
                 entry(1L, millis(today)),
-                entry(2L, millis(today.minusDays(7))),
-                entry(3L, millis(today.minusDays(8))),
-                entry(4L, millis(today.minusDays(9)))
+                entry(2L, millis(today.minus(7, DateTimeUnit.DAY))),
+                entry(3L, millis(today.minus(8, DateTimeUnit.DAY))),
+                entry(4L, millis(today.minus(9, DateTimeUnit.DAY)))
             )
 
         // When
@@ -129,7 +132,7 @@ class ComputeStreaksTest {
             listOf(
                 entry(1L, millis(today)),
                 entry(2L, millis(today)),
-                entry(3L, millis(today.minusDays(1)))
+                entry(3L, millis(today.minus(1, DateTimeUnit.DAY)))
             )
 
         // When
@@ -157,8 +160,8 @@ class ComputeStreaksTest {
         // Given — последняя тренировка вчера, сегодня записей нет
         val entries =
             listOf(
-                entry(1L, millis(today.minusDays(1))),
-                entry(2L, millis(today.minusDays(2)))
+                entry(1L, millis(today.minus(1, DateTimeUnit.DAY))),
+                entry(2L, millis(today.minus(2, DateTimeUnit.DAY)))
             )
 
         // When
@@ -171,7 +174,7 @@ class ComputeStreaksTest {
     @Test
     fun worked_out_today_when_streak_broken_then_false() {
         // Given — последняя тренировка два дня назад, серия прервана
-        val entries = listOf(entry(1L, millis(today.minusDays(2))))
+        val entries = listOf(entry(1L, millis(today.minus(2, DateTimeUnit.DAY))))
 
         // When
         val result = computeStreaks(entries, today)

@@ -2,11 +2,15 @@ package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
 import com.myworkouts.domain.model.ExerciseMeasuredBy
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * Unit-тесты [computeExerciseRecords] (overview-screen, tasks 2.3–2.4,
@@ -14,17 +18,16 @@ import java.time.ZoneId
  * дате, приоритет комментария, смешение TIME и REPS.
  */
 class ComputeExerciseRecordsTest {
-    private val monday = LocalDate.of(2026, 9, 14)
-    private val tuesday = monday.plusDays(1)
-    private val wednesday = monday.plusDays(2)
+    private val monday = LocalDate(2026, 9, 14)
+    private val tuesday = monday.plus(1, DateTimeUnit.DAY)
+    private val wednesday = monday.plus(2, DateTimeUnit.DAY)
 
     /** Epoch millis записи в полдень заданной даты (однозначный день). */
     private fun millis(date: LocalDate): Long =
         date
             .atTime(12, 0)
-            .atZone(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
+            .toInstant(TimeZone.currentSystemDefault())
+            .toEpochMilliseconds()
 
     // Тестовая фабрика: параметр на поле записи, дефолты покрывают типовой
     // случай — свёртывать в объект-параметр не стоит.

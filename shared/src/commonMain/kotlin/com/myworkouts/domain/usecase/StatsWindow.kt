@@ -1,6 +1,8 @@
 package com.myworkouts.domain.usecase
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
 /**
  * Окно периода статистики в календарных днях (add-stats-period-pager,
@@ -24,8 +26,8 @@ data class StatsWindow(
  * `[today − (offset+1)·days + 1, today − offset·days]`. Смещение 0 —
  * актуальное окно, заканчивающееся сегодня включительно; смещение 1 —
  * предыдущее окно той же длины [StatsPeriod.days]. Границы — календарные
- * дни (`LocalDate.minusDays`), зона в расчёте не участвует.
- * Extension-функция объявлена в собственном файле — членом enum
+ * дни (`LocalDate.minus(value, DateTimeUnit.DAY)`), зона в расчёте не
+ * участвует. Extension-функция объявлена в собственном файле — членом enum
  * `StatsPeriod` она не является.
  *
  * @param today Календарный день, от которого отсчитываются окна
@@ -37,6 +39,6 @@ fun StatsPeriod.window(
     offset: Int = 0
 ): StatsWindow =
     StatsWindow(
-        start = today.minusDays((offset + 1).toLong() * days - 1),
-        end = today.minusDays(offset.toLong() * days)
+        start = today.minus((offset + 1).toLong() * days - 1, DateTimeUnit.DAY),
+        end = today.minus(offset.toLong() * days, DateTimeUnit.DAY)
     )

@@ -18,9 +18,8 @@ import java.io.File
  * Комментарии (включая KDoc) и содержимое строковых литералов вырезаются —
  * упоминания платформенных типов там легальны или ложноположительны.
  *
- * Каталоги домена: оба набора `:shared` (`commonMain` + `jvmDomain`) и
- * старые app-пути — опционально, пока существуют, до конца переезда
- * домена в `:shared` (design D5, change add-shared-module).
+ * Каталог домена: `commonMain` `:shared` — переезд домена в `:shared`
+ * завершён (change move-domain-to-common-main, design D5).
  *
  * Список запрещённых префиксов ниже должен оставаться синхронным
  * с правилом чистоты домена в `AGENTS.md`.
@@ -69,30 +68,18 @@ class DomainPurityTest {
             )
 
         /**
-         * Все СУЩЕСТВУЮЩИЕ каталоги-кандидаты `domain/` вверх от рабочего
-         * каталога: новые наборы `:shared` (commonMain + jvmDomain) и
-         * опциональные старые app-пути (app-относительный и легаси-
-         * относительный `src/main/...` для запуска воркера из `app/`).
-         * Ошибка — только если не найден ни один (design D5). Дедуп через
-         * LinkedHashSet: при запуске из `app/` один и тот же каталог
-         * находится дважды — по легаси- и app-пути.
+         * Каталог домена `domain/` вверх от рабочего каталога: shared-путь
+         * commonMain; walk-up нужен, когда тесты запускаются воркером из
+         * `app/` (cwd не корень репо). Ошибка — если каталог не найден.
          */
         fun findDomainDirs(): List<File> {
             val candidates = LinkedHashSet<File>()
-            val relativePaths =
-                listOf(
-                    "shared/src/commonMain/kotlin/com/myworkouts/domain",
-                    "shared/src/jvmDomain/kotlin/com/myworkouts/domain",
-                    "app/src/main/java/com/myworkouts/domain",
-                    "src/main/java/com/myworkouts/domain"
-                )
+            val relativePath = "shared/src/commonMain/kotlin/com/myworkouts/domain"
             var dir: File? = File(System.getProperty("user.dir"))
             while (dir != null) {
-                relativePaths.forEach { relativePath ->
-                    File(dir, relativePath)
-                        .takeIf { it.isDirectory }
-                        ?.let { candidates.add(it) }
-                }
+                File(dir, relativePath)
+                    .takeIf { it.isDirectory }
+                    ?.let { candidates.add(it) }
                 dir = dir.parentFile
             }
             if (candidates.isEmpty()) {

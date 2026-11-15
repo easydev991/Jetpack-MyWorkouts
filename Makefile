@@ -53,10 +53,14 @@ endef
 
 ## test: Запуск unit-тестов (JVM, без устройства) со статистикой в консоли
 test: _ensure_secrets
+	# Два вызова run_tests — по одному на модуль: отчёт всегда
+	# соответствует своему прогону, падение shared-тестов печатает
+	# shared-отчёт. Первый вызов покрывает :app (bare `test` = :app);
 	# JVM unit-тест-задача :shared — testAndroidHostTest: single-variant
 	# KMP-плагин AGP 9 задачу testDebugUnitTest не создаёт (bare `test`
-	# внутри :shared тоже отсутствует)
-	$(call run_tests,test :shared:testAndroidHostTest,app/build/test-results)
+	# внутри :shared тоже отсутствует) — второй вызов только :shared
+	$(call run_tests,test,app/build/test-results)
+	$(call run_tests,:shared:testAndroidHostTest,shared/build/test-results)
 
 ## guard_domain: Guard-тест чистоты домена (DomainPurityTest) — вызывает pre-commit хук
 guard_domain: _ensure_secrets

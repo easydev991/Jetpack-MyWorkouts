@@ -1,8 +1,11 @@
 package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /**
  * Серия тренировок (overview-screen, design Decision 5).
@@ -33,7 +36,7 @@ fun computeStreaks(
     entries: List<EntryWithExercise>,
     today: LocalDate
 ): StreakResult {
-    val zone = ZoneId.systemDefault()
+    val zone = TimeZone.currentSystemDefault()
     val daySet = entries.map { entryDay(it, zone) }.toHashSet()
     if (daySet.isEmpty()) {
         return StreakResult(currentStreak = 0, recordStreak = 0)
@@ -45,12 +48,12 @@ fun computeStreaks(
         var length = 0
         while (day in daySet) {
             length++
-            day = day.minusDays(1)
+            day = day.minus(1, DateTimeUnit.DAY)
         }
         return length
     }
 
-    val yesterday = today.minusDays(1)
+    val yesterday = today.minus(1, DateTimeUnit.DAY)
     val currentStreak =
         when {
             today in daySet -> runEndingAt(today)
@@ -63,7 +66,7 @@ fun computeStreaks(
     var run = 0
     days.forEachIndexed { index, day ->
         run =
-            if (index > 0 && day == days[index - 1].plusDays(1)) {
+            if (index > 0 && day == days[index - 1].plus(1, DateTimeUnit.DAY)) {
                 run + 1
             } else {
                 1

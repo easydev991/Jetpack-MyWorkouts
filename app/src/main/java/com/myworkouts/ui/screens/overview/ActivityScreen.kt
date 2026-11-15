@@ -63,14 +63,19 @@ import com.myworkouts.ui.theme.JetpackMyWorkoutsTheme
 import com.myworkouts.ui.theme.StreakOrangeEnd
 import com.myworkouts.ui.theme.StreakOrangeStart
 import com.myworkouts.ui.util.labelResId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
 import java.time.DayOfWeek
-import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.sin
+import kotlin.time.Clock
 
 /*
  * Вкладка «Активность» экрана обзора (overview-screen, макет
@@ -182,7 +187,7 @@ private fun MonthsHeader(heatmap: List<HeatmapDayData>) {
     val header =
         heatmap
             .filter { it.count > 0 }
-            .map { YearMonth.from(it.date) }
+            .map { YearMonth.from(it.date.toJavaLocalDate()) }
             // heatmap строится по возрастанию дат — distinct() сохраняет порядок
             .distinct()
             .joinToString(separator = stringResource(R.string.overview_months_separator)) { month ->
@@ -616,10 +621,12 @@ internal fun ActivityNoDataPreview() {
 
 /** Хитмап для [ActivityStreakEmptyPreview]: одна активная ячейка на всё окно. */
 private fun singleTrainingHeatmap(): List<HeatmapDayData> {
-    val today = LocalDate.now()
+    // Даты ячеек — kotlinx-типы домена (design D3); java.time-поверхность
+    // файла (YearMonth/DayOfWeek) конвертирует kotlinx → java на границе.
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     val center = ActivityPeriod.MONTH.days / 2
     return List(ActivityPeriod.MONTH.days) { index ->
-        val date = today.minusDays((ActivityPeriod.MONTH.days - 1 - index).toLong())
+        val date = today.minus(ActivityPeriod.MONTH.days - 1 - index, DateTimeUnit.DAY)
         if (index == center) {
             HeatmapDayData(date = date, count = 1, level = 1)
         } else {
@@ -687,12 +694,12 @@ internal fun ActivityMonthsHeaderPreview() {
  */
 @Suppress("MagicNumber")
 internal fun demoHeatmap(period: ActivityPeriod): List<HeatmapDayData> {
-    val today = LocalDate.now()
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     return List(period.days) { index ->
         val level =
             floor(abs(sin(index * 0.7 + 1.3)) * 5).toInt().coerceIn(0, 4)
         HeatmapDayData(
-            date = today.minusDays((period.days - 1 - index).toLong()),
+            date = today.minus(period.days - 1 - index, DateTimeUnit.DAY),
             count = level,
             level = level
         )

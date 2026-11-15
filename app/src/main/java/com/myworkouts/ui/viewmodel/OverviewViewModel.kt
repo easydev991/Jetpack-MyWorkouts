@@ -35,8 +35,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /**
  * Пользовательские состояния вкладок обзора (overview-screen, design D9;
@@ -100,7 +102,7 @@ class OverviewViewModel(
     private val userState = MutableStateFlow(OverviewUserState())
 
     /** Сегодняшний день расчётов (системная зона — см. [combine]). */
-    private val today: LocalDate = LocalDate.now()
+    private val today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
     /**
      * Имя категории → `colorArgb` (custom-categories design Decision 10):
@@ -138,7 +140,7 @@ class OverviewViewModel(
             // Самая ранняя тренировка — минимальный календарный день записей
             // (overview-periods-and-shares, design D2); проход minOf по уже
             // загруженному списку, без новых DAO-запросов.
-            val earliest = entries.minOfOrNull { entryDay(it, ZoneId.systemDefault()) }
+            val earliest = entries.minOfOrNull { entryDay(it, TimeZone.currentSystemDefault()) }
             val visibleStats = visibleStatsPeriods(earliest, today)
             val visibleActivity = visibleActivityPeriods(earliest, today)
             val statsPeriod =

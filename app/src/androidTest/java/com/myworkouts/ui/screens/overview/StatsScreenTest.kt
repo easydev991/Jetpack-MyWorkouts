@@ -39,12 +39,17 @@ import com.myworkouts.domain.usecase.window
 import com.myworkouts.ui.state.StatsUiState
 import com.myworkouts.ui.theme.JetpackMyWorkoutsTheme
 import com.myworkouts.ui.util.formatStatsWindowLabel
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.todayIn
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
 import java.util.Locale
+import kotlin.time.Clock
 
 /**
  * Компонентные UI-тесты для [StatsScreen] без ViewModel (overview-screen,
@@ -116,7 +121,7 @@ class StatsScreenTest {
         offset: Int
     ): String =
         formatStatsWindowLabel(
-            window = period.window(LocalDate.now(), offset),
+            window = period.window(Clock.System.todayIn(TimeZone.currentSystemDefault()), offset),
             period = period,
             locale = screenLocale,
             separator = windowLabelSeparator
@@ -173,7 +178,7 @@ class StatsScreenTest {
                                             durationSec = durationSec,
                                             weightKg = null,
                                             comment = null,
-                                            date = date.toEpochDay() * 86_400_000L
+                                            date = date.toEpochDays() * 86_400_000L
                                         )
                                     )
                             )
@@ -186,7 +191,7 @@ class StatsScreenTest {
         StatsUiState(
             period = StatsPeriod.WEEK,
             windowOffset = 0,
-            window = StatsPeriod.WEEK.window(LocalDate.now(), 0),
+            window = StatsPeriod.WEEK.window(Clock.System.todayIn(TimeZone.currentSystemDefault()), 0),
             selected = selected,
             statsByOffset =
                 mapOf(
@@ -200,7 +205,7 @@ class StatsScreenTest {
                             entrySets = 1,
                             reps = 15,
                             durationSec = null,
-                            date = LocalDate.now()
+                            date = Clock.System.todayIn(TimeZone.currentSystemDefault())
                         )
                 ),
             categoryColors = categoryColors
@@ -211,7 +216,7 @@ class StatsScreenTest {
         StatsUiState(
             period = StatsPeriod.WEEK,
             windowOffset = 0,
-            window = StatsPeriod.WEEK.window(LocalDate.now(), 0),
+            window = StatsPeriod.WEEK.window(Clock.System.todayIn(TimeZone.currentSystemDefault()), 0),
             selected = selected,
             statsByOffset =
                 mapOf(
@@ -225,7 +230,7 @@ class StatsScreenTest {
                             entrySets = 2,
                             reps = null,
                             durationSec = 1800,
-                            date = LocalDate.now()
+                            date = Clock.System.todayIn(TimeZone.currentSystemDefault())
                         )
                 ),
             categoryColors = categoryColors
@@ -241,7 +246,7 @@ class StatsScreenTest {
         pastIsEmpty: Boolean = false,
         selected: String? = null
     ): StatsUiState {
-        val today = LocalDate.now()
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         val currentWindow =
             singleCategoryWeekResult(
                 category = "PUSH",
@@ -267,7 +272,7 @@ class StatsScreenTest {
                     entrySets = 1,
                     reps = 15,
                     durationSec = null,
-                    date = today.minusDays(8)
+                    date = today.minus(8, DateTimeUnit.DAY)
                 )
             }
         return StatsUiState(
@@ -288,7 +293,7 @@ class StatsScreenTest {
      * [windowOffset] — смещение состояния (state.window — границы этого окна).
      */
     private fun threeWindowState(windowOffset: Int = 0): StatsUiState {
-        val today = LocalDate.now()
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         return StatsUiState(
             period = StatsPeriod.WEEK,
             windowOffset = windowOffset,
@@ -318,7 +323,7 @@ class StatsScreenTest {
                             entrySets = 2,
                             reps = null,
                             durationSec = 1800,
-                            date = today.minusDays(8)
+                            date = today.minus(8, DateTimeUnit.DAY)
                         ),
                     2 to
                         singleCategoryWeekResult(
@@ -330,7 +335,7 @@ class StatsScreenTest {
                             entrySets = 1,
                             reps = 15,
                             durationSec = null,
-                            date = today.minusDays(15)
+                            date = today.minus(15, DateTimeUnit.DAY)
                         )
                 ),
             categoryColors = categoryColors
@@ -368,7 +373,7 @@ class StatsScreenTest {
                                 current.copy(
                                     period = period,
                                     windowOffset = 0,
-                                    window = period.window(LocalDate.now(), 0),
+                                    window = period.window(Clock.System.todayIn(TimeZone.currentSystemDefault()), 0),
                                     selected = null
                                 )
                         },
@@ -379,7 +384,11 @@ class StatsScreenTest {
                             current =
                                 current.copy(
                                     windowOffset = offset,
-                                    window = current.period.window(LocalDate.now(), offset),
+                                    window =
+                                        current.period.window(
+                                            Clock.System.todayIn(TimeZone.currentSystemDefault()),
+                                            offset
+                                        ),
                                     selected = null
                                 )
                         }

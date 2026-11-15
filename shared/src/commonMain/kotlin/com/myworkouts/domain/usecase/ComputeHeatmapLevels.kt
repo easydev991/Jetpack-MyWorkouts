@@ -1,8 +1,12 @@
 package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.EntryWithExercise
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 
 /**
  * Пороги уровней хитмапа по числу записей дня (overview-screen, design
@@ -41,17 +45,17 @@ fun computeHeatmapLevels(
     period: ActivityPeriod,
     today: LocalDate
 ): List<HeatmapDayData> {
-    val zone = ZoneId.systemDefault()
-    val windowStart = today.minusDays((period.days - 1).toLong())
-    val gridStart = windowStart.minusDays((windowStart.dayOfWeek.value - 1).toLong())
+    val zone = TimeZone.currentSystemDefault()
+    val windowStart = today.minus((period.days - 1).toLong(), DateTimeUnit.DAY)
+    val gridStart = windowStart.minus((windowStart.dayOfWeek.isoDayNumber - 1).toLong(), DateTimeUnit.DAY)
     val counts =
         entries
             .groupingBy { entryDay(it, zone) }
             .eachCount()
-    return generateSequence(gridStart) { it.plusDays(1) }
-        .takeWhile { !it.isAfter(today) }
+    return generateSequence(gridStart) { it.plus(1, DateTimeUnit.DAY) }
+        .takeWhile { it <= today }
         .map { day ->
-            val count = if (day.isBefore(windowStart)) 0 else counts[day] ?: 0
+            val count = if (day < windowStart) 0 else counts[day] ?: 0
             HeatmapDayData(date = day, count = count, level = HEATMAP_THRESHOLDS.count { count >= it })
         }.toList()
 }

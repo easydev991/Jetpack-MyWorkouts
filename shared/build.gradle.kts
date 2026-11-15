@@ -1,5 +1,3 @@
-import org.gradle.api.tasks.testing.Test
-
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     // Android-таргет через KMP-плагин AGP: с AGP 9.0 com.android.library
@@ -34,21 +32,25 @@ kotlin {
 
     sourceSets {
         val commonMain by getting
-        // Промежуточный JVM-набор для java.*-хвоста домена (design D1):
-        // androidMain его наследует, iosMain — нет (собирает только commonMain).
-        // shortcut: здесь живёт java.*-хвост домена — 6 файлов статистики
-        // (java.time) и 2 use-case'а бэкапа (java.io); в фазе 2 переезжает
-        // в commonMain на kotlinx-datetime/kotlinx-io.
-        val jvmDomain by creating {
-            dependsOn(commonMain)
-        }
-        val androidMain by getting {
-            dependsOn(jvmDomain)
-        }
+        val androidMain by getting
 
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
+            // Раннее подключение (задача 1.4): сигнатуры бэкап-стримов п.2
+            // компилируются сразу; в :app задача 2.3 подключит свою
+            implementation(libs.kotlinx.io.core)
+            // Раннее подключение (задача 3.1): сигнатуры статистики 3.2
+            // компилируются сразу на kotlinx-типах; в :app задача 3.1
+            // подключит свою (implementation наружу не экспортируется)
+            implementation(libs.kotlinx.datetime)
+        }
+
+        val commonTest by getting
+        // kotlin("test") — общая для таргетов; версия следует за Kotlin-плагином,
+        // запись каталога не нужна (kotlin-test в libs.versions.toml отсутствует)
+        commonTest.dependencies {
+            implementation(kotlin("test"))
         }
     }
 }
@@ -69,21 +71,12 @@ detekt {
     buildUponDefaultConfig = true
     allRules = false
     // KMP-раскладка не покрыта дефолтными globs detekt (src/main/java и т.п.),
-    // задаём каталоги всех наборов явно; commonTest появится только в 4.1 —
-    // отсутствующий каталог детектится как NO-SOURCE и таск скипается (design D6).
+    // задаём каталоги всех наборов явно, включая commonTest (задача 1.2 —
+    // до появления каталога таск скипается как NO-SOURCE, design D6).
     source.setFrom(
         "src/commonMain/kotlin",
-        "src/jvmDomain/kotlin",
         "src/androidMain/kotlin",
         "src/iosMain/kotlin",
         "src/commonTest/kotlin"
     )
-}
-
-tasks.withType<Test> {
-    // Пока нет ни одного теста (commonTest — 4.1), пустой :shared:testAndroidHostTest
-    // не должен валить make test — паттерн app/build.gradle.kts.
-    // shortcut: :shared пока без тестов (commonTest = задача 4.1, отложена
-    // на фазу 2 решением владельца), снять флаг при добавлении commonTest.
-    failOnNoDiscoveredTests = false
 }

@@ -1,11 +1,13 @@
 package com.myworkouts.domain.usecase
 
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Named
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.MethodSource
-import java.time.LocalDate
 import java.util.stream.Stream
 
 /**
@@ -17,7 +19,7 @@ import java.util.stream.Stream
  */
 class VisiblePeriodsTest {
     /** Фиксированный «сегодня» — без зависимости от системных часов. */
-    private val today: LocalDate = LocalDate.of(2026, 9, 26)
+    private val today: LocalDate = LocalDate(2026, 9, 26)
 
     companion object {
         /** `@MethodSource` требует static. */
@@ -113,7 +115,7 @@ class VisiblePeriodsTest {
         expected: List<StatsPeriod>
     ) {
         // When — earliest = «сегодня» минус daysAgo (null — записей нет)
-        val periods = visibleStatsPeriods(earliest = daysAgo?.let(today::minusDays), today = today)
+        val periods = visibleStatsPeriods(earliest = daysAgo?.let({ today.minus(it, DateTimeUnit.DAY) }), today = today)
 
         // Then — периоды в порядке enum, границы порогов включены
         assertEquals(expected, periods, "Видимость stats-периодов по глубине истории")
@@ -126,7 +128,8 @@ class VisiblePeriodsTest {
         expected: List<ActivityPeriod>
     ) {
         // When — earliest = «сегодня» минус daysAgo (null — записей нет)
-        val periods = visibleActivityPeriods(earliest = daysAgo?.let(today::minusDays), today = today)
+        val periods =
+            visibleActivityPeriods(earliest = daysAgo?.let({ today.minus(it, DateTimeUnit.DAY) }), today = today)
 
         // Then — периоды в порядке enum, границы порогов включены
         assertEquals(expected, periods, "Видимость activity-периодов по глубине истории")

@@ -35,6 +35,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.io.asSink
+import kotlinx.io.asSource
+import kotlinx.io.buffered
 import java.io.Closeable
 import java.io.IOException
 
@@ -192,6 +195,8 @@ class AppDataViewModel(
                 )
             exportUseCase(settings) {
                 openStream(uri, context.contentResolver::openOutputStream)
+                    ?.asSink()
+                    ?.buffered()
             }.fold(
                 onSuccess = { AppDataResult.EXPORTED },
                 onFailure = {
@@ -227,6 +232,8 @@ class AppDataViewModel(
             val result =
                 importUseCase {
                     openStream(uri, context.contentResolver::openInputStream)
+                        ?.asSource()
+                        ?.buffered()
                 }
             result.fold(
                 onSuccess = { settings ->

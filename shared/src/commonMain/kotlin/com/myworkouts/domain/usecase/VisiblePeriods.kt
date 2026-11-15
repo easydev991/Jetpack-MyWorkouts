@@ -1,6 +1,8 @@
 package com.myworkouts.domain.usecase
 
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
 // Пороги видимости периодов в днях от «сегодня» (overview-periods-and-shares,
 // design D1; канон значений — дельта спеки overview-screen). Пороги намеренно
@@ -40,9 +42,9 @@ fun visibleStatsPeriods(
     if (earliest == null) return listOf(StatsPeriod.DAY)
     return listOfNotNull(
         StatsPeriod.DAY,
-        StatsPeriod.WEEK.takeIf { earliest <= today.minusDays(STATS_WEEK_THRESHOLD_DAYS) },
-        StatsPeriod.MONTH.takeIf { earliest <= today.minusDays(STATS_MONTH_THRESHOLD_DAYS) },
-        StatsPeriod.YEAR.takeIf { earliest <= today.minusDays(STATS_YEAR_THRESHOLD_DAYS) }
+        StatsPeriod.WEEK.takeIf { earliest <= today.minus(STATS_WEEK_THRESHOLD_DAYS, DateTimeUnit.DAY) },
+        StatsPeriod.MONTH.takeIf { earliest <= today.minus(STATS_MONTH_THRESHOLD_DAYS, DateTimeUnit.DAY) },
+        StatsPeriod.YEAR.takeIf { earliest <= today.minus(STATS_YEAR_THRESHOLD_DAYS, DateTimeUnit.DAY) }
     )
 }
 
@@ -60,8 +62,14 @@ fun visibleActivityPeriods(
     if (earliest == null) return listOf(ActivityPeriod.MONTH)
     return listOfNotNull(
         ActivityPeriod.MONTH,
-        ActivityPeriod.QUARTER.takeIf { earliest <= today.minusDays(ACTIVITY_QUARTER_THRESHOLD_DAYS) },
-        ActivityPeriod.HALFYEAR.takeIf { earliest <= today.minusDays(ACTIVITY_HALFYEAR_THRESHOLD_DAYS) },
-        ActivityPeriod.YEAR.takeIf { earliest <= today.minusDays(ACTIVITY_YEAR_THRESHOLD_DAYS) }
+        ActivityPeriod.QUARTER.takeIf {
+            earliest <= today.minus(ACTIVITY_QUARTER_THRESHOLD_DAYS, DateTimeUnit.DAY)
+        },
+        ActivityPeriod.HALFYEAR.takeIf {
+            earliest <= today.minus(ACTIVITY_HALFYEAR_THRESHOLD_DAYS, DateTimeUnit.DAY)
+        },
+        ActivityPeriod.YEAR.takeIf {
+            earliest <= today.minus(ACTIVITY_YEAR_THRESHOLD_DAYS, DateTimeUnit.DAY)
+        }
     )
 }

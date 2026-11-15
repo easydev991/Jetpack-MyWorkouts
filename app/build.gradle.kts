@@ -129,6 +129,14 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    // Сигнатуры бэкап-стримов :shared — kotlinx.io Sink/Source (задача 2.3):
+    // implementation-зависимость :shared наружу не экспортируется, VM оборачивает
+    // SAF-стримы asSink()/asSource() сам; симметрично kotlinx-datetime (задача 3.1)
+    implementation(libs.kotlinx.io.core)
+    // Сигнатуры статистики :shared — kotlinx LocalDate/Instant/TimeZone (задача 3.1):
+    // implementation-зависимость :shared наружу не экспортируется, конвертации
+    // на границе вызова (design D3) :app делает сам; симметрично kotlinx-io-core (задача 2.3)
+    implementation(libs.kotlinx.datetime)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
@@ -192,8 +200,9 @@ ksp {
 
 tasks.withType<Test> {
     useJUnitPlatform()
-    // ponytail: при пустом test source set (сейчас тестов нет после удаления RootScreenViewModelTest)
-    // не валить сборку — allowOnNoTests/failOnNoDiscoveredTests=false.
+    // Страховка: пустой набор обнаруженных тестов (вариант без тестов или
+    // фильтр без совпадений) не должен красить сборку; в :app тесты
+    // присутствуют — флаг срабатывает только в вырожденных прогонах.
     failOnNoDiscoveredTests = false
 }
 

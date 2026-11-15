@@ -90,7 +90,13 @@ import com.myworkouts.ui.util.formatWeightKg
 import com.myworkouts.ui.util.labelResId
 import com.myworkouts.ui.util.sectionDateLabelResource
 import com.myworkouts.ui.util.statsWindowLabelResource
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /*
  * Вкладка «Статистика» экрана обзора (overview-screen, макеты
@@ -293,7 +299,7 @@ private fun StatsPortraitPage(
     val page = statsOf(state, pageOffset)
     val selected = if (pageOffset == state.windowOffset) state.selected else null
     val showDrill = page.drillGroups.isNotEmpty() && selected != null
-    val today = remember { LocalDate.now() }
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -444,7 +450,7 @@ private fun StatsLandscapePage(
                 )
                 DrillEntriesLazyList(
                     groups = page.drillGroups[selected].orEmpty(),
-                    today = remember { LocalDate.now() },
+                    today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -815,10 +821,10 @@ private fun LazyListScope.drillItems(
     today: LocalDate
 ) {
     groups.forEach { group ->
-        item(key = "hdr-${group.date.toEpochDay()}") {
+        item(key = "hdr-${group.date.toEpochDays()}") {
             SectionHeader(
                 title =
-                    sectionDateLabelResource(group.date, today)
+                    sectionDateLabelResource(group.date.toJavaLocalDate(), today.toJavaLocalDate())
                         ?: stringResource(R.string.entry_section_today)
             )
         }
@@ -963,8 +969,11 @@ private fun shade(
 /** Миллисекунды в сутках — перевод дат демо-записей drill-down. */
 private const val PREVIEW_DAY_MILLIS = 86_400_000L
 
+/** Сегодняшний день демо-данных превью (системная зона). */
+private val demoToday = Clock.System.todayIn(TimeZone.currentSystemDefault())
+
 /** Миллисекунды «вчера» для демо-записи в группе вчерашнего дня. */
-private val previewYesterdayMillis = (LocalDate.now().toEpochDay() - 1) * PREVIEW_DAY_MILLIS
+private val previewYesterdayMillis = (demoToday.toEpochDays() - 1) * PREVIEW_DAY_MILLIS
 
 /** Демо-цвета категорий: `colorArgb` стандартного набора (Decision 10). */
 private val demoCategoryColors: Map<String, Int> =
@@ -1002,7 +1011,7 @@ private val demoDrillGroups =
         "PUSH" to
             listOf(
                 DrillDateGroup(
-                    date = LocalDate.now(),
+                    date = demoToday,
                     entries =
                         listOf(
                             previewEntry(
@@ -1015,7 +1024,7 @@ private val demoDrillGroups =
                         )
                 ),
                 DrillDateGroup(
-                    date = LocalDate.now().minusDays(1),
+                    date = demoToday.minus(1, DateTimeUnit.DAY),
                     entries =
                         listOf(
                             previewEntry(
@@ -1031,7 +1040,7 @@ private val demoDrillGroups =
         "PULL" to
             listOf(
                 DrillDateGroup(
-                    date = LocalDate.now(),
+                    date = demoToday,
                     entries =
                         listOf(
                             previewEntry(
@@ -1047,7 +1056,7 @@ private val demoDrillGroups =
         "CORE" to
             listOf(
                 DrillDateGroup(
-                    date = LocalDate.now(),
+                    date = demoToday,
                     entries =
                         listOf(
                             previewEntry(
@@ -1070,7 +1079,7 @@ private val demoDrillGroups =
         "CARDIO" to
             listOf(
                 DrillDateGroup(
-                    date = LocalDate.now(),
+                    date = demoToday,
                     entries =
                         listOf(
                             previewEntry(
@@ -1116,7 +1125,7 @@ private fun previewEntry(
         durationSec = durationSec,
         weightKg = null,
         comment = null,
-        date = LocalDate.now().toEpochDay() * PREVIEW_DAY_MILLIS
+        date = demoToday.toEpochDays() * PREVIEW_DAY_MILLIS
     )
 
 /**
@@ -1136,7 +1145,7 @@ internal fun demoStatsState(
     visiblePeriods: List<StatsPeriod> = StatsPeriod.entries.toList(),
     windowOffset: Int = 0
 ): StatsUiState {
-    val today = LocalDate.now()
+    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     return StatsUiState(
         period = period,
         visiblePeriods = visiblePeriods,
