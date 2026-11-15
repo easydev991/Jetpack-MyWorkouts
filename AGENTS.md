@@ -53,7 +53,9 @@ detekt-предупреждения исправляются до заверше
 `.opencode/rules/test-execution.md`.
 Правила прогонов, отчёты и gotcha — `.opencode/rules/test-execution.md`
 (один прогон → один отчёт); руководства — навыки `kotlin-testing` (unit)
-и `kotlin-ui-testing` (androidTest).
+и `kotlin-ui-testing` (androidTest), для commonTest/`:shared` (KMP:
+kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`) — навык
+`kmp-testing` (`.agents/skills/kmp-testing`).
 
 `make screenshots{,-ru,-en}` — скриншоты для маркетплейса: модуль
 `:screenshot-tests` пишет PNG в app-specific external storage, make

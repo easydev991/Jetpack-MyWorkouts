@@ -31,7 +31,9 @@ make memory-check   # только LeakCanary-тест (нужен эмулят�
 ```
 
 - **Точечный прогон** в разработке — класс затронутого экрана. JVM:
-  `./gradlew testDebugUnitTest --tests "<FQN>"`. androidTest: `--tests` с
+  `./gradlew testGithubDebugUnitTest --tests "<FQN>"` (голое
+  `testDebugUnitTest` — «Ambiguous task name»; `FLAVOR=rustore` →
+  `testRustoreDebugUnitTest`). androidTest: `--tests` с
   `connectedDebugAndroidTest` НЕ работает — только runner-arguments:
   `./gradlew :app:connectedGithubDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='<FQN>'`
   (метод — через `#`). Полный синтаксис фильтров — `references/running-tests.md`
@@ -57,3 +59,5 @@ make memory-check   # только LeakCanary-тест (нужен эмулят�
 
 - `kotlin-testing/SKILL.md` — JVM unit-тесты, Fake-репозитории, MockK.
 - `kotlin-ui-testing/SKILL.md` — androidTest, Compose Testing, Room in-memory.
+- `kmp-testing/SKILL.md` (`.agents/skills/`) — commonTest `:shared`,
+  kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`.

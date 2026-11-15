@@ -115,6 +115,9 @@ description: >
 
 ## Routing map (читай нужный reference быстро)
 
+- commonTest `:shared` (kotlin.test, `testAndroidHostTest`/
+  `iosSimulatorArm64Test`, Kotlin/Native gotchas) — это другой слой:
+  см. навык `kmp-testing` (`.agents/skills/kmp-testing`)
 - Анатомия теста, именование, Given/When/Then →
   `references/fundamentals.md`
 - MockK: `every`, `coEvery`, `verify`, `coVerify`, `relaxed`, `slot`,
