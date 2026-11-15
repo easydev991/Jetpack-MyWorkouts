@@ -25,12 +25,12 @@ import androidx.room.Room
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
 import com.myworkouts.analytics.NoopAnalyticsProvider
 import com.myworkouts.crash.NoopCrashReporter
 import com.myworkouts.data.db.WorkoutDatabase
 import com.myworkouts.data.preferences.AppSettingsDataStore
-import com.myworkouts.data.preferences.ReviewCountersDataStore
 import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.model.EntryField
 import com.myworkouts.domain.model.Exercise
@@ -1051,7 +1051,7 @@ class EntryCreateScreenTest {
     @After
     fun tearDown() {
         runBlocking {
-            AppSettingsDataStore.create(context).setFieldVisible(EntryField.WEIGHT, true)
+            (context.applicationContext as MyWorkoutsApplication).dataStore.setFieldVisible(EntryField.WEIGHT, true)
         }
         prefillDatabase?.close()
         prefillDatabase = null
@@ -1160,7 +1160,7 @@ class EntryCreateScreenTest {
                 dataStore = dataStore,
                 analyticsProvider = NoopAnalyticsProvider(),
                 isReviewEnabled = false,
-                reviewCountersDataStore = ReviewCountersDataStore.create(context),
+                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
                 reviewSessionHolder = ReviewSessionHolder(),
                 reviewMilestoneDecider = ReviewMilestoneDecider(),
                 crashReporter = NoopCrashReporter()
@@ -1219,7 +1219,7 @@ class EntryCreateScreenTest {
         // без веса → вес из записи позавчера (25.0)
         val repository = setupPrefillRepository()
         seedHistory(repository)
-        val dataStore = AppSettingsDataStore.create(context)
+        val dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore
         runBlocking { dataStore.setFieldVisible(EntryField.WEIGHT, true) }
         setPrefillContent(repository, dataStore)
 
@@ -1238,7 +1238,7 @@ class EntryCreateScreenTest {
         // Given — «Планка»: единственная запись с длительностью 90 секунд
         val repository = setupPrefillRepository()
         seedHistory(repository)
-        val dataStore = AppSettingsDataStore.create(context)
+        val dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore
         runBlocking { dataStore.setFieldVisible(EntryField.WEIGHT, true) }
         setPrefillContent(repository, dataStore)
 
@@ -1261,7 +1261,7 @@ class EntryCreateScreenTest {
         // Given — «Отжимания» без единой записи
         val repository = setupPrefillRepository()
         seedHistory(repository)
-        val dataStore = AppSettingsDataStore.create(context)
+        val dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore
         runBlocking { dataStore.setFieldVisible(EntryField.WEIGHT, true) }
         setPrefillContent(repository, dataStore)
 
@@ -1287,7 +1287,7 @@ class EntryCreateScreenTest {
         // Given — поле веса скрыто настройкой; история «Жима» — 3 из 4 с весом
         val repository = setupPrefillRepository()
         seedHistory(repository)
-        val dataStore = AppSettingsDataStore.create(context)
+        val dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore
         runBlocking { dataStore.setFieldVisible(EntryField.WEIGHT, false) }
         var backClicked = false
         setPrefillContent(repository, dataStore) { backClicked = true }

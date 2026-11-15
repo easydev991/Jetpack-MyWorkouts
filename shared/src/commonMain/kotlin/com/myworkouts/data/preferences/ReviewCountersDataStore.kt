@@ -1,13 +1,14 @@
 package com.myworkouts.data.preferences
 
-import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.myworkouts.data.db.PlatformContext
 import com.myworkouts.domain.model.ReviewCounters
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -30,10 +31,10 @@ private val PENDING_MILESTONE_KEY = intPreferencesKey("pending_milestone")
  * `review_counters`, не расширение [AppSettingsDataStore]:
  * пользовательские настройки UI и служебные счётчики не смешиваются.
  *
- * @param dataStore Базовый [DataStore] для `review_counters` (singleton
- *   per file — обеспечивается `preferencesDataStore` делегатом в
- *   [Companion.create] для production; в тестах инжектится через
- *   `PreferenceDataStoreFactory.create(produceFile = ...)`).
+ * @param dataStore Базовый [DataStore] для `review_counters` (гарантия
+ *   «один инстанс на файл» — за composition root: process-singleton
+ *   `MyWorkoutsApplication`, см. [Companion.create]; в тестах инжектится
+ *   через конструктор с `PreferenceDataStoreFactory.create(produceFile = ...)`).
  *
  * @implNote Хранит 3 ключа (created_entries_count/passed_milestones/
  *   pending_milestone). Имя файла review_counters НЕ менять (миграция
@@ -123,20 +124,27 @@ class ReviewCountersDataStore(
             "Review-флоу: сбой хранилища счётчиков"
 
         /**
-         * Singleton-per-file [DataStore] в файле `review_counters` —
-         * повторные обращения возвращают один и тот же инстанс (иначе
-         * DataStore бросил бы `IllegalStateException`).
+         * Создаёт [ReviewCountersDataStore] поверх [PlatformContext] с
+         * правильным именем файла (`review_counters`) и KMP-фабрикой
+         * `PreferenceDataStoreFactory.createWithPath` (задача 3.1, design D5).
+         *
+         * Гарантия «один инстанс на файл» переехала с delegate-карты
+         * `preferencesDataStore` на composition root: повторный [create] на
+         * тот же файл бросит `IllegalStateException` из DataStore —
+         * MyWorkoutsApplication держит process-singleton через `lazy`.
+         * Для тестов — прямой конструктор с
+         * `PreferenceDataStoreFactory.create(produceFile = ...)`
+         * (нужен temp-файл).
          */
-        private val Context.reviewCountersDataStoreSingleton: DataStore<Preferences>
-            by preferencesDataStore(name = "review_counters")
-
-        /**
-         * Создаёт [ReviewCountersDataStore] поверх [Context] с правильным
-         * именем файла. Для тестов — прямой конструктор с
-         * `PreferenceDataStoreFactory.create(produceFile = ...)`,
-         * минуя singleton-делегат (нужен temp-файл).
-         */
-        fun create(context: Context): ReviewCountersDataStore =
-            ReviewCountersDataStore(context.reviewCountersDataStoreSingleton)
+        fun create(
+            context: PlatformContext,
+            scope: CoroutineScope
+        ): ReviewCountersDataStore =
+            ReviewCountersDataStore(
+                PreferenceDataStoreFactory.createWithPath(
+                    scope = scope,
+                    produceFile = { preferencesDataStorePath(context, "review_counters") }
+                )
+            )
     }
 }

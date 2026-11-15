@@ -28,3 +28,8 @@ trim_trailing_whitespace = false
 
 [app/src/main/**/*.kt]
 ktlint_standard_filename = disabled
+
+# Генераты KSP/Room (_Impl) не проходят style-правила и не должны
+# переписываться format'ом — ktlint на build/** отключён полностью
+[{**/build/**}]
+ktlint_standard = disabled

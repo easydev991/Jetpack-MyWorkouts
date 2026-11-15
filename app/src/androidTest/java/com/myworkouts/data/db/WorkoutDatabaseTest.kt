@@ -54,7 +54,7 @@ class WorkoutDatabaseTest {
         // не затирая файл данных приложения на устройстве
         val ctx = ruContext()
         database =
-            WorkoutDatabase.createInMemory(
+            WorkoutDatabaseFactory.createInMemory(
                 context = ctx,
                 standardExercises = standardExercises(ctx)
             )
@@ -274,7 +274,7 @@ class WorkoutDatabaseTest {
             database.close()
             val ctx = ruContext()
             database =
-                WorkoutDatabase.createInMemory(
+                WorkoutDatabaseFactory.createInMemory(
                     context = ctx,
                     standardExercises = standardExercises(ctx)
                 )
@@ -344,7 +344,7 @@ class WorkoutDatabaseTest {
         val ctx = ruContext()
 
         // Given — файловая БД на production-имени DATABASE_NAME:
-        // WorkoutDatabase.create(...) открывает DATABASE_NAME и не принимает
+        // WorkoutDatabaseFactory.create(...) открывает DATABASE_NAME и не принимает
         // имени в параметрах, изолированное имя тесту недоступно. Гигиена —
         // удаление файла в tearDown. Plain-схема создаётся сразу в v3 (без
         // seed-callback), в неё вставляется пользовательская строка, затем
@@ -368,7 +368,7 @@ class WorkoutDatabaseTest {
         // при первом открытии (build() базу не открывает, инстанс присваиваем
         // полю — tearDown закроет его)
         database =
-            WorkoutDatabase.create(
+            WorkoutDatabaseFactory.create(
                 context = ctx,
                 standardExercises = standardExercises(ctx)
             )

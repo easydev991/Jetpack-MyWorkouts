@@ -1,6 +1,9 @@
 package com.myworkouts.data.repository
 
-import androidx.room.withTransaction
+import androidx.room.TransactionScope
+import androidx.room.Transactor
+import androidx.room.immediateTransaction
+import androidx.room.useWriterConnection
 import com.myworkouts.data.db.CategoryDao
 import com.myworkouts.data.db.CategoryEntity
 import com.myworkouts.data.db.ExerciseDao
@@ -73,20 +76,34 @@ class RoomWorkoutDataRepositoryCategoryTest {
     }
 
     /**
-     * Подмена `withTransaction` (custom-categories, design Decision 1/4:
-     * rename и delete выполняются в транзакции): блок выполняется
-     * напрямую. Блок ищется по типу `Function1` — позиция аргументов
-     * suspend-расширения в MockK (receiver/continuation) не важна.
+     * Подмена общей Room-KMP транзакции (move-data 4.1: `useWriterConnection`
+     * + `Transactor.immediateTransaction` в commonMain — `withTransaction`
+     * в Room 2.8.5 только androidMain): оба блока выполняются напрямую —
+     * реальная БД на JVM не поднимается. Блоки ищутся по типу `Function2` —
+     * позиция receiver/continuation suspend-расширения в MockK не важна.
      */
     @Suppress("UNCHECKED_CAST")
     private fun mockRoomTransaction() {
-        mockkStatic("androidx.room.RoomDatabaseKt")
-        coEvery { database.withTransaction(any<suspend () -> Any?>()) } coAnswers {
+        val transactor = mockk<Transactor>(relaxed = true)
+        mockkStatic("androidx.room.TransactorKt")
+        coEvery {
+            transactor.immediateTransaction(any<suspend TransactionScope<Any?>.() -> Any?>())
+        } coAnswers {
             val block =
-                checkNotNull(args.filterIsInstance<Function1<*, *>>().firstOrNull()) {
+                checkNotNull(args.filterIsInstance<Function2<*, *, *>>().firstOrNull()) {
                     "Ожидался suspend-блок транзакции"
                 }
-            (block as suspend () -> Any?).invoke()
+            (block as suspend TransactionScope<Any?>.() -> Any?).invoke(mockk(relaxed = true))
+        }
+        mockkStatic("androidx.room.RoomDatabaseKt")
+        coEvery {
+            database.useWriterConnection(any<suspend (Transactor) -> Any?>())
+        } coAnswers {
+            val block =
+                checkNotNull(args.filterIsInstance<Function2<*, *, *>>().firstOrNull()) {
+                    "Ожидался suspend-блок транзакции"
+                }
+            (block as suspend (Transactor) -> Any?).invoke(transactor)
         }
     }
 
@@ -172,7 +189,7 @@ class RoomWorkoutDataRepositoryCategoryTest {
             // Then: обе таблицы обновлены внутри одной транзакции; UPDATE
             // упражнений без фильтра архива накрывает активные и архивные
             assertTrue(result.isSuccess, "Уникальное новое имя обновляется")
-            coVerify(exactly = 1) { database.withTransaction(any<suspend () -> Unit>()) }
+            coVerify(exactly = 1) { database.useWriterConnection(any<suspend (Transactor) -> Any?>()) }
             coVerify(exactly = 1) { categoryDao.updateNameAndColor(5L, "Спина и поясница", testColor) }
             coVerify(exactly = 1) { exerciseDao.updateCategoryName("Спина", "Спина и поясница") }
         }

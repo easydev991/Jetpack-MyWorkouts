@@ -11,10 +11,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
 import com.myworkouts.analytics.NoopAnalyticsProvider
 import com.myworkouts.crash.NoopCrashReporter
-import com.myworkouts.data.preferences.AppSettingsDataStore
 import com.myworkouts.domain.model.BackupEntry
 import com.myworkouts.domain.model.Category
 import com.myworkouts.domain.model.EntryListItem
@@ -192,7 +192,7 @@ class ExercisesDeleteFlowTest {
                             factory =
                                 ExercisesViewModel.factory(
                                     repository,
-                                    AppSettingsDataStore.create(context),
+                                    (context.applicationContext as MyWorkoutsApplication).dataStore,
                                     NoopAnalyticsProvider(),
                                     NoopCrashReporter()
                                 )
@@ -408,7 +408,7 @@ class ExercisesErrorSnackbarTest(
                             factory =
                                 ExercisesViewModel.factory(
                                     fake,
-                                    AppSettingsDataStore.create(context),
+                                    (context.applicationContext as MyWorkoutsApplication).dataStore,
                                     NoopAnalyticsProvider(),
                                     NoopCrashReporter()
                                 )
@@ -650,7 +650,7 @@ class ExercisesPreCheckSnackbarTest {
                             factory =
                                 ExercisesViewModel.factory(
                                     fake,
-                                    AppSettingsDataStore.create(context),
+                                    (context.applicationContext as MyWorkoutsApplication).dataStore,
                                     NoopAnalyticsProvider(),
                                     NoopCrashReporter()
                                 )

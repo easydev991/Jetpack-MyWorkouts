@@ -27,6 +27,10 @@ composeBom = "2026.09.00"
 detekt = "1.23.8"
 ktlint = "14.2.0"
 room = "2.8.5"
+# Нативный SQLite для iosMain :shared (design D2). 2.7.1: выше train'а Room 2.8.5
+# (2.6.x), но bundled-драйвер нужен только iosMain — совместимость проверена
+# :shared:compileKotlinIosSimulatorArm64 (потребитель единственный, android/JVM не используют)
+sqlite = "2.7.1"
 firebaseBom = "35.2.0"
 googleServices = "4.6.0"
 firebaseCrashlyticsGradle = "3.0.8"
@@ -73,9 +77,9 @@ androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-te
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
-androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 androidx-room-testing = { group = "androidx.room", name = "room-testing", version.ref = "room" }
+androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }
 firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }

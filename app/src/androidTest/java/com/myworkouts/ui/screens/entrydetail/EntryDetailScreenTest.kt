@@ -21,13 +21,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
 import com.myworkouts.SubscriptionTimeoutRule
 import com.myworkouts.analytics.NoopAnalyticsProvider
 import com.myworkouts.crash.NoopCrashReporter
 import com.myworkouts.data.db.WorkoutDatabase
-import com.myworkouts.data.preferences.AppSettingsDataStore
-import com.myworkouts.data.preferences.ReviewCountersDataStore
 import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.model.EntryListItem
 import com.myworkouts.domain.model.Exercise
@@ -260,9 +259,11 @@ class EntryDetailScreenTest {
         composeTestRule.setContent {
             JetpackMyWorkoutsTheme {
                 RootScreen(
-                    dataStore = AppSettingsDataStore.create(context),
+                    dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore,
                     repository = repository,
-                    reviewCountersDataStore = ReviewCountersDataStore.create(context),
+                    reviewCountersDataStore =
+                        (context.applicationContext as MyWorkoutsApplication)
+                            .reviewCountersDataStore,
                     reviewFlowLauncher = ReviewFlowLauncherFactory.create(context),
                     reviewSessionHolder = ReviewSessionHolder(),
                     analyticsProvider = NoopAnalyticsProvider(),

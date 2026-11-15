@@ -18,12 +18,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
 import com.myworkouts.analytics.NoopAnalyticsProvider
 import com.myworkouts.crash.NoopCrashReporter
 import com.myworkouts.data.db.WorkoutDatabase
-import com.myworkouts.data.preferences.AppSettingsDataStore
-import com.myworkouts.data.preferences.ReviewCountersDataStore
 import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.model.Exercise
 import com.myworkouts.domain.model.ExerciseEntry
@@ -257,10 +256,10 @@ class EntryEditArchivedExerciseTest {
                 repository = repository,
                 nowProvider = { System.currentTimeMillis() },
                 entryId = entryId,
-                dataStore = AppSettingsDataStore.create(context),
+                dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore,
                 analyticsProvider = NoopAnalyticsProvider(),
                 isReviewEnabled = false,
-                reviewCountersDataStore = ReviewCountersDataStore.create(context),
+                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
                 reviewSessionHolder = ReviewSessionHolder(),
                 reviewMilestoneDecider = ReviewMilestoneDecider(),
                 crashReporter = NoopCrashReporter()
@@ -321,10 +320,10 @@ class EntryEditArchivedExerciseTest {
                 repository = repository,
                 nowProvider = { System.currentTimeMillis() },
                 entryId = entryId,
-                dataStore = AppSettingsDataStore.create(context),
+                dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore,
                 analyticsProvider = NoopAnalyticsProvider(),
                 isReviewEnabled = false,
-                reviewCountersDataStore = ReviewCountersDataStore.create(context),
+                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
                 reviewSessionHolder = ReviewSessionHolder(),
                 reviewMilestoneDecider = ReviewMilestoneDecider(),
                 crashReporter = NoopCrashReporter()

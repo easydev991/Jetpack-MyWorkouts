@@ -21,8 +21,10 @@ DataStore → `RoomWorkoutDataRepository`. Фабрика `WorkoutDatabase`
 Room 2.8.5 уже в каталоге (в `:app`); для `:shared` подключаются
 `room-runtime` (commonMain), `room-compiler` через KSP на android- и
 iOS-таргетах и `androidx.sqlite:sqlite-bundled` в `iosMain` (нативный
-SQLite, зашитый в бинарник). `withTransaction` в Room 2.7+ — общий API
-room-runtime (room-ktx остаётся Android-артефактом совместимости; после
+SQLite, зашитый в бинарник). Транзакции — общий API room-runtime:
+`useWriterConnection` + `Transactor.immediateTransaction`
+(extension `RoomDatabase.withTransaction` — только androidMain;
+room-ktx остаётся Android-артефактом совместимости; после
 переезда `:app` от room-ktx отказывается, если явных пользователей
 не осталось). Версия Room не бампается — 2.8.5 KMP-ready и проверена
 на Android. Новая каталог-запись здесь одна —
@@ -30,10 +32,13 @@ room-runtime (room-ktx остаётся Android-артефактом совме�
 (`gradle/libs.versions.toml:75–78`) — только подключаются в
 `:shared` (задача 1.1).
 
-Ключевая верификация `withTransaction`, FK-исключений,
+Ключевая верификация транзакций — общего API `useWriterConnection` +
+`Transactor.immediateTransaction` (extension `RoomDatabase.withTransaction`
+— только androidMain, см. выше), FK-исключений,
 `RoomDatabase.Callback`, `Migration`-оверлоадов и
 `RoomDatabaseConstructor` в KMP builder'е — ранний спайк в задаче
-инфраструктуры: компиляция общего `androidx.room.withTransaction`,
+инфраструктуры: компиляция общего `useWriterConnection` +
+`immediateTransaction`,
 catch `androidx.sqlite.SQLiteException`, `addCallback` с
 `RoomDatabase.Callback` и `Migration.migrate` на
 `SQLiteConnection`-оверлоадах (см. D3), `@ConstructedBy` +
@@ -124,7 +129,7 @@ drawable-маппинг не уезжает из `:app`, единого комп
 `AppSettingsDataStore` (339 LOC) и `ReviewCountersDataStore` (142 LOC)
 переезжают в `commonMain`: ключи, логика `edit`/flow — без изменений;
 android-делегат `preferencesDataStore` (singleton по Context) заменяется
-на `PreferenceDataStoreFactory.create(scope, produceFile)` — `produceFile`
+на `PreferenceDataStoreFactory.createWithPath(scope, produceFile)` — `produceFile`
 (путь к файлу настроек) — expect/actual над тем же `PlatformContext`
 (D3): `androidMain` — `File(context.filesDir,
 "datastore/<name>.preferences_pb")` — тот же путь, что даёт делегат

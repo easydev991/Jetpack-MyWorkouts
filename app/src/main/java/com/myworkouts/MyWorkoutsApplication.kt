@@ -2,6 +2,7 @@ package com.myworkouts
 
 import android.app.Application
 import com.myworkouts.data.db.WorkoutDatabase
+import com.myworkouts.data.db.WorkoutDatabaseFactory
 import com.myworkouts.data.db.standardExercises
 import com.myworkouts.data.preferences.AppSettingsDataStore
 import com.myworkouts.data.preferences.ReviewCountersDataStore
@@ -9,6 +10,9 @@ import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.review.ReviewFlowLauncher
 import com.myworkouts.review.ReviewFlowLauncherFactory
 import com.myworkouts.ui.review.ReviewSessionHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Композиционный корень manual DI (fix-entry-list-live-update, design.md
@@ -27,11 +31,24 @@ class MyWorkoutsApplication : Application() {
     private val standardList by lazy { standardExercises(this) }
 
     /**
+     * Application-lifetime scope для DataStore (задача 3.1, design D5):
+     * KMP-фабрика `createWithPath` сажает reader/writer-корутины DataStore
+     * на переданный scope. SupervisorJob — сбой одной записи не роняет
+     * соседние; Dispatchers.IO — дисковый ввод-вывод. Живёт столько же,
+     * сколько процесс — DataStore не остаётся без scope.
+     */
+    private val dataStoreScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
      * Настройки оформления. Переносится вместе с БД: пересоздание DataStore
      * на том же файле при пересоздании Activity — риск нескольких активных
-     * инстансов на один файл (design.md Decision 1).
+     * инстансов на один файл (design.md Decision 1). После переезда в
+     * commonMain (задача 3.1) гарантия «один инстанс на файл» — здесь,
+     * в composition root: повторный create на тот же файл бросит
+     * `IllegalStateException` (delegate-гарантия `preferencesDataStore`
+     * исчезла), `lazy` держит process-singleton.
      */
-    val dataStore: AppSettingsDataStore by lazy { AppSettingsDataStore.create(this) }
+    val dataStore: AppSettingsDataStore by lazy { AppSettingsDataStore.create(this, dataStoreScope) }
 
     /**
      * Хранилище счётчиков review-майлстоунов (add-rustore-in-app-review,
@@ -40,9 +57,12 @@ class MyWorkoutsApplication : Application() {
      * настройки UI и служебные счётчики не смешиваются. Process-singleton
      * по образцу [dataStore]/[repository]: сброс из флоу полного удаления
      * данных (задача 3.3) и wiring review-флоу (этапы 6.x/7.x) обязаны
-     * попадать в один инстанс на файл (singleton-делегат `preferencesDataStore`).
+     * попадать в один инстанс на файл (composition root `lazy`, задача 3.1 —
+     * delegate-гарантия `preferencesDataStore` исчезла).
      */
-    val reviewCountersDataStore: ReviewCountersDataStore by lazy { ReviewCountersDataStore.create(this) }
+    val reviewCountersDataStore: ReviewCountersDataStore by lazy {
+        ReviewCountersDataStore.create(this, dataStoreScope)
+    }
 
     /**
      * Лаунчер review-флоу (add-rustore-in-app-review, design D1): flavor-фабрика
@@ -63,7 +83,7 @@ class MyWorkoutsApplication : Application() {
     val reviewSessionHolder: ReviewSessionHolder by lazy { ReviewSessionHolder() }
 
     /** БД приложения с prepopulate стандартного набора. */
-    private val database: WorkoutDatabase by lazy { WorkoutDatabase.create(this, standardList) }
+    private val database: WorkoutDatabase by lazy { WorkoutDatabaseFactory.create(this, standardList) }
 
     /** Репозиторий над [database]. */
     val repository: RoomWorkoutDataRepository by lazy { RoomWorkoutDataRepository(database, standardList) }

@@ -15,7 +15,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.myworkouts.MainActivity
 import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
-import com.myworkouts.data.preferences.AppSettingsDataStore
 import com.myworkouts.domain.model.ExerciseEntry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -58,7 +57,7 @@ class MemoryLeakRegressionTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     // process-singleton: тонкая обёртка над одним и тем же DataStore
-    private val settings = AppSettingsDataStore.create(context)
+    private val settings = (context.applicationContext as MyWorkoutsApplication).dataStore
 
     private val tabTexts =
         listOf(

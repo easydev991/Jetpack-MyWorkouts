@@ -2,7 +2,7 @@
 
 ## 1. Room KMP-инфраструктура и стандартный набор :shared (design D2/D3/D4)
 
-- [ ] 1.1 Зависимости в `gradle/libs.versions.toml` и
+- [x] 1.1 Зависимости в `gradle/libs.versions.toml` и
   `shared/build.gradle.kts`: `room-runtime` в `commonMain.dependencies`;
   `ksp(libs.androidx.room.compiler)` на android- и iOS-таргетах (плагин
   `alias(libs.plugins.ksp)` применён только в `:app`,
@@ -17,7 +17,7 @@
   app/build.gradle.kts). Верификация: `./gradlew :shared:testAndroidHostTest`
   и `:shared:compileKotlinIosSimulatorArm64` зелёные (без кода —
   только граф зависимостей).
-- [ ] 1.2 Спайк design D2 (не коммитится — результат фиксируется в
+- [x] 1.2 Спайк design D2 (не коммитится — результат фиксируется в
   задаче 2.1): временный общий файл с `withTransaction {}`,
   `catch (e: androidx.sqlite.SQLiteException)`, `addCallback` c
   `RoomDatabase.Callback`, `Migration.migrate` на
@@ -34,14 +34,14 @@
   на JVM-хосте неисполнимо — android.jar заглушки, design D7).
   Fallback при несовпадении — трансляция в `androidMain`, пометка в
   design D6; fallback для Callback — prepopulate `count==0` (design D3).
-- [ ] 1.3 JVM-тест шаблона стандартных упражнений (TDD, design D4):
+- [x] 1.3 JVM-тест шаблона стандартных упражнений (TDD, design D4):
   `app/src/test` — контракт «13 записей, без дублей, категории из
   `standardCategories`, TIME — бег/планка/скакалка» против
   commonMain-шаблона (ключи имён без локализации); в том же тесте —
   контракт иконок: каждый `iconNumber` шаблона присутствует в
   `ExerciseIcons.byNumber` (design D4 — единый источник через
   контракт-тест, не перенос констант); навык `kotlin-testing`.
-- [ ] 1.4 Переезд `StandardExercise`/`StandardCategory`/`standardCategories`
+- [x] 1.4 Переезд `StandardExercise`/`StandardCategory`/`standardCategories`
   в commonMain (чистые data-классы — как есть); шаблон набора (ключи имён,
   категории, `measuredBy`, `iconNumber`) — commonMain;
   `androidMain standardExercises(context)` — резолв ключей по имени через
@@ -50,13 +50,13 @@
   фиксируется при первом запуске); `iosMain` — en-словарь ключ → название
   (design D4).
   Тест 1.3 зелёный после переезда.
-- [ ] 1.5 Верификация секции: `make test` зелёный; точечный
+- [x] 1.5 Верификация секции: `make test` зелёный; точечный
   `./gradlew :shared:compileKotlinIosSimulatorArm64` зелёный
   (оба таргета — финальный гейт 5.2, design D8).
 
 ## 2. Room-слой и фабрика БД в commonMain (design D3/D4)
 
-- [ ] 2.1 Переезд entities, DAOs, `Mappers` и `WorkoutDatabase` в
+- [x] 2.1 Переезд entities, DAOs, `Mappers` и `WorkoutDatabase` в
   `shared/src/commonMain/.../data/db/` (аннотации Room KMP-ready 2.8.5;
   импорты только androidx.room/androidx.sqlite/kotlinx/domain —
   ориентир, а не детектор: критерий чистоты — сама iOS-компиляция
@@ -86,7 +86,7 @@
   `:app` → вызов платформенной фабрики из `androidMain` (composition
   root `MyWorkoutsApplication` — точечная правка); адаптация фикстур —
   task 2.2.
-- [ ] 2.2 androidTest-фикстуры `:app` (`WorkoutDatabaseTest`,
+- [x] 2.2 androidTest-фикстуры `:app` (`WorkoutDatabaseTest`,
   `MigrationTest`, DAO-тесты) — правки только на фабричные вызовы
   (контракты тестов не меняются); `MigrationTestHelper` остаётся
   androidTest. Историю схем перенести до перенаправления ассетов:
@@ -98,12 +98,12 @@
   `app/schemas`, app/build.gradle.kts:107–109) — иначе
   `MigrationTestHelper` не найдёт экспортированный JSON. Навык
   `kotlin-ui-testing` (Room createInMemory-gotcha).
-- [ ] 2.3 Верификация: `make test` зелёный; точечные androidTest DAO/БД
+- [x] 2.3 Верификация: `make test` зелёный; точечные androidTest DAO/БД
   классов на эмуляторе; `:shared:compileKotlinIosSimulatorArm64` зелёный.
 
 ## 3. DataStore KMP (design D5)
 
-- [ ] 3.1 `AppSettingsDataStore` и `ReviewCountersDataStore` → commonMain:
+- [x] 3.1 `AppSettingsDataStore` и `ReviewCountersDataStore` → commonMain:
   ключи и логика `edit`/flow без изменений; `PreferenceDataStoreFactory.create`
   вместо android-делегата `preferencesDataStore`; `expect`-путь файла
   настроек над `PlatformContext` (design D3; `androidMain` —
@@ -122,7 +122,7 @@
   (app/build.gradle.kts:130) понизить до `testImplementation`, если
   адаптированные JVM-тесты (3.2) сохранят datastore-типы, либо удалить
   (симметрично зачистке Room в 4.1).
-- [ ] 3.2 Вызыватели `:app` — фабричный вызов с Context/scope из
+- [x] 3.2 Вызыватели `:app` — фабричный вызов с Context/scope из
   composition root; JVM-тесты `AppDataViewModelTest` — matcher-ы на
   DataStore не меняются (VM-сторона не переезжает). Судьба JVM-тестов,
   строящих переезжаемые хранилища напрямую (`rg -ln "androidx.datastore"
@@ -136,13 +136,14 @@
   `PlatformContext`); при необходимости адаптировать шов (сохранить
   инъекцию базового DataStore в конструкторе) или перенести/переписать
   тесты; при затрагивании — TDD-порядок по AGENTS.md.
-- [ ] 3.3 Верификация: `make test` зелёный; точечный androidTest
+- [x] 3.3 Верификация: `make test` зелёный; точечный androidTest
   `AppDataScreenTest`; `:shared:compileKotlinIosSimulatorArm64` зелёный.
 
 ## 4. Репозиторий в commonMain (design D6)
 
-- [ ] 4.1 `RoomWorkoutDataRepository` → commonMain целиком: контракт
-  порта без изменений; 4 сайта `withTransaction` на общий API (D2);
+- [x] 4.1 `RoomWorkoutDataRepository` → commonMain целиком: контракт
+  порта без изменений; 4 сайта `withTransaction` на общий API
+  `useWriterConnection` + `Transactor.immediateTransaction` (D2);
   4 сайта `System.currentTimeMillis()` → платформо-нейтральный источник
   времени — `kotlin.time.Clock` (stdlib, design D6);
   `recoverCatching` в `deleteExercise` — catch
@@ -156,27 +157,27 @@
   `ksp { arg("room.schemaLocation", …) }` (app/build.gradle.kts:197–199 —
   после переезда Room-классов в `:shared` в `:app` не остаётся
   Room-аннотаций, а экспорт схем уходит в `:shared`, задача 1.1).
-- [ ] 4.2 androidTest репозитория (`RoomWorkoutDataRepositoryTest`,
+- [x] 4.2 androidTest репозитория (`RoomWorkoutDataRepositoryTest`,
   `...DataManagementTest`) — правки только на импорты/фабрику;
   контракты тестов не меняются.
-- [ ] 4.3 Верификация: `make test` зелёный; точечные androidTest
+- [x] 4.3 Верификация: `make test` зелёный; точечные androidTest
   репозитория; `:shared:compileKotlinIosSimulatorArm64` зелёный
   (весь data-слой собирается на iOS; оба таргета — финальный гейт
   5.2, design D8).
 
 ## 5. Финализация
 
-- [ ] 5.1 Полный гейт: `make format && make lint && make check`
+- [x] 5.1 Полный гейт: `make format && make lint && make check`
   (`check` = `build` + `test` + линтеры + iOS-компиляция обоих
   таргетов, Makefile:205-210 — design D8);
   `compileGithubDebugAndroidTestKotlin`; `./gradlew
   :screenshot-tests:assemble`; полный `make android-test` (навык
   `kotlin-ui-testing`; правила прогонов — `.opencode/rules/test-execution.md`).
-- [ ] 5.2 iOS-гейт data-слоя (явное перечисление iOS-компиляции,
+- [x] 5.2 iOS-гейт data-слоя (явное перечисление iOS-компиляции,
   уже входящей в `make check` шага 5.1): `./gradlew
   :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64`
   — домен + данные без `android.*` собираются на обоих таргетах.
-- [ ] 5.3 Документация: `AGENTS.md` — Project Structure (data-слой в
+- [x] 5.3 Документация: `AGENTS.md` — Project Structure (data-слой в
   `:shared`, состав `data/db`/`data/preferences`/`data/repository`),
   Quirks/Conventions при затрагивании; статус фазы 3 в
   `.zcode/plans/kmp-ios-port.md`. Верификация: `markdownlint` зелёный.

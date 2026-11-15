@@ -19,7 +19,7 @@ import com.myworkouts.domain.model.ExerciseMeasuredBy
  * с `IllegalArgumentException` — тихая подстановка хуже падения,
  * испорченные данные должны быть видны сразу.
  */
-internal fun ExerciseEntity.toDomain(): Exercise =
+fun ExerciseEntity.toDomain(): Exercise =
     Exercise(
         id = id,
         name = name,
@@ -32,7 +32,7 @@ internal fun ExerciseEntity.toDomain(): Exercise =
         iconNumber = iconNumber
     )
 
-internal fun Exercise.toEntity(): ExerciseEntity =
+fun Exercise.toEntity(): ExerciseEntity =
     ExerciseEntity(
         id = id,
         name = name,
@@ -45,7 +45,7 @@ internal fun Exercise.toEntity(): ExerciseEntity =
         iconNumber = iconNumber
     )
 
-internal fun ExerciseEntryEntity.toDomain(): ExerciseEntry =
+fun ExerciseEntryEntity.toDomain(): ExerciseEntry =
     ExerciseEntry(
         id = id,
         exerciseId = exerciseId,
@@ -60,7 +60,7 @@ internal fun ExerciseEntryEntity.toDomain(): ExerciseEntry =
         modifiedAt = modifiedAt
     )
 
-internal fun ExerciseEntry.toEntity(): ExerciseEntryEntity =
+fun ExerciseEntry.toEntity(): ExerciseEntryEntity =
     ExerciseEntryEntity(
         id = id,
         exerciseId = exerciseId,
@@ -80,7 +80,7 @@ internal fun ExerciseEntry.toEntity(): ExerciseEntryEntity =
  * spec «Домен-модель Category»). Все поля — прямое отображение, без
  * преобразований: имя — ключ как есть.
  */
-internal fun CategoryEntity.toDomain(): Category =
+fun CategoryEntity.toDomain(): Category =
     Category(
         id = id,
         name = name,
@@ -94,7 +94,7 @@ internal fun CategoryEntity.toDomain(): Category =
  * доменной модели (в бэкапе поля нет): момент вставки передаёт вызывающий
  * (импорт — моментом импорта, prepopulate/пересев — моментом набора).
  */
-internal fun Category.toEntity(createdAt: Long): CategoryEntity =
+fun Category.toEntity(createdAt: Long): CategoryEntity =
     CategoryEntity(
         id = id,
         name = name,
@@ -112,7 +112,7 @@ internal fun Category.toEntity(createdAt: Long): CategoryEntity =
  * копии SQL живут рядом в [ExerciseEntryDao] и не дрейфуют (design
  * Decision 1; построчный вариант — workout-entry-detail-screen, Decision 2).
  */
-internal fun EntryListItemWithExerciseEntity.toListItem(): EntryListItem =
+fun EntryListItemWithExerciseEntity.toListItem(): EntryListItem =
     EntryListItem(
         id = id,
         exerciseName = exerciseName,
@@ -132,7 +132,7 @@ internal fun EntryListItemWithExerciseEntity.toListItem(): EntryListItem =
  * переводится `valueOf`-ом без fallback — тот же контракт, что в
  * [toDomain]: испорченные данные падают громко, тихая подстановка хуже.
  */
-internal fun EntryListItemWithExerciseEntity.toEntryWithExercise(): EntryWithExercise =
+fun EntryListItemWithExerciseEntity.toEntryWithExercise(): EntryWithExercise =
     EntryWithExercise(
         id = id,
         exerciseId = exerciseId,

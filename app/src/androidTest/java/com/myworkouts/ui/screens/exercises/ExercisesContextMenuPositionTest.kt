@@ -18,12 +18,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
 import com.myworkouts.analytics.NoopAnalyticsProvider
 import com.myworkouts.crash.NoopCrashReporter
 import com.myworkouts.data.db.StandardExercise
 import com.myworkouts.data.db.WorkoutDatabase
-import com.myworkouts.data.preferences.AppSettingsDataStore
+import com.myworkouts.data.db.WorkoutDatabaseFactory
 import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.ui.theme.JetpackMyWorkoutsTheme
 import com.myworkouts.ui.viewmodel.ExercisesViewModel
@@ -95,7 +96,7 @@ class ExercisesContextMenuPositionTest {
         // вешает seed-callback с prepopulate стандартного набора — иначе
         // каталог пуст и тесту не на чем открывать меню.
         database =
-            WorkoutDatabase.createInMemory(
+            WorkoutDatabaseFactory.createInMemory(
                 ApplicationProvider.getApplicationContext(),
                 standardExercises
             )
@@ -133,7 +134,7 @@ class ExercisesContextMenuPositionTest {
                                 factory =
                                     ExercisesViewModel.factory(
                                         repository,
-                                        AppSettingsDataStore.create(context),
+                                        (context.applicationContext as MyWorkoutsApplication).dataStore,
                                         NoopAnalyticsProvider(),
                                         NoopCrashReporter()
                                     )

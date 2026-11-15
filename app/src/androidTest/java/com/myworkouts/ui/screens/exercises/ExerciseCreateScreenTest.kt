@@ -32,6 +32,7 @@ import com.myworkouts.R
 import com.myworkouts.analytics.NoopAnalyticsProvider
 import com.myworkouts.data.db.StandardExercise
 import com.myworkouts.data.db.WorkoutDatabase
+import com.myworkouts.data.db.WorkoutDatabaseFactory
 import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.model.BackupEntry
 import com.myworkouts.domain.model.Category
@@ -926,7 +927,7 @@ class ExerciseCreateScreenTest {
      * наполнен так же, как у пользователя. */
     private fun roundTripRepository(): Pair<WorkoutDatabase, RoomWorkoutDataRepository> {
         val database =
-            WorkoutDatabase.createInMemory(
+            WorkoutDatabaseFactory.createInMemory(
                 ApplicationProvider.getApplicationContext(),
                 standardExercises =
                     listOf(

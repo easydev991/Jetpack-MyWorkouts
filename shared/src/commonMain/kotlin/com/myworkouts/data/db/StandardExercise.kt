@@ -8,7 +8,7 @@ import com.myworkouts.domain.model.ExerciseMeasuredBy
  *
  * Название уже разрешено из строкового ресурса — callback создания БД
  * не имеет доступа к `Context` (design.md Decision 4), поэтому
- * [WorkoutDatabase.create] принимает готовый список и замыкает его
+ * [WorkoutDatabaseFactory.create] принимает готовый список и замыкает его
  * в callback. Без отдельного «resolved»-варианта: локализация фиксируется
  * строкой, прочитанной из ресурсов текущей локали приложения в момент
  * первого запуска (см. Risks в design.md).

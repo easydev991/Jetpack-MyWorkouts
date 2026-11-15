@@ -5,6 +5,8 @@ plugins {
     // вместо верхнеуровневого android {} (design D3 — с поправкой на AGP 9,
     // https://kotlinlang.org/docs/multiplatform/multiplatform-project-agp-9-migration.html).
     alias(libs.plugins.android.kmp.library)
+    // Room KSP2: процессор запускается на android- и iOS-таргетах (задача 1.1, design D2)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
@@ -44,6 +46,28 @@ kotlin {
             // компилируются сразу на kotlinx-типах; в :app задача 3.1
             // подключит свою (implementation наружу не экспортируется)
             implementation(libs.kotlinx.datetime)
+            // Room 2.8.5 — общий KMP API (withTransaction, Callback, Migration
+            // на SQLiteConnection-оверлоадах); room-ktx — Android-артефакт
+            // совместимости, :shared не нужен (задача 1.1, design D2)
+            implementation(libs.androidx.room.runtime)
+            // DataStore preferences 1.3.0 — KMP-фабрика createWithPath
+            // (okio.Path) в commonMain; android-делегат preferencesDataStore
+            // заменён expect/actual-путём над PlatformContext (задача 3.1,
+            // design D5); okio подтягивается транзитивно datastore-core
+            implementation(libs.androidx.datastore.preferences)
+        }
+
+        // Промежуточный iosMain создаёт default hierarchy template — после
+        // оценки скрипта (на момент конфигурации наборы iosArm64Main/
+        // iosSimulatorArm64Main без промежуточного iosMain), поэтому прямые
+        // dependsOn-рёбра и `by getting` здесь не работают. Нативный SQLite,
+        // зашитый в бинарник iOS (design D2) — драйвер по умолчанию для
+        // expect/actual-фабрики (задача 2.1); на android FrameworkSQLite,
+        // артефакт не нужен
+        matching { it.name == "iosMain" }.configureEach {
+            dependencies {
+                implementation(libs.androidx.sqlite.bundled)
+            }
         }
 
         val commonTest by getting
@@ -55,6 +79,21 @@ kotlin {
     }
 }
 
+// Room-процессор на обоих таргетах: корневые ksp-конфигурации — конвенция
+// KSP+KMP (задача 1.1, design D2). Схемы Room экспортируются в shared/schemas
+// (@Database в :shared с переезда Room-классов, задача 2.1).
+// Конвенция AGENTS.md: первая Migration коммитится в паре с MigrationTest
+// (MigrationTestHelper читает JSON отсюда — см. перенос ассетов в задаче 2.2).
+dependencies {
+    add("kspAndroid", libs.androidx.room.compiler)
+    add("kspIosArm64", libs.androidx.room.compiler)
+    add("kspIosSimulatorArm64", libs.androidx.room.compiler)
+}
+
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // Правило имени файла (ktlint standard:filename) отключено для всего
 // модуля: файлы домена именованы по операции (ComputeStreaks.kt и т.п.),
 // а не по единственному классу — тот же прецедент, что секция
@@ -64,6 +103,13 @@ kotlin {
 // nested-файл в каталоге набора тоже не подхватывается.
 ktlint {
     additionalEditorconfig = mapOf("ktlint_standard_filename" to "disabled")
+    // Генераты Room KSP (_Impl) в build/generated не проходят style-правила
+    // ktlint и переписывались бы format'ом: KMP-раскладка exposes
+    // build/generated в srcDirs source set'а (:app-раскладка для ktlint
+    // их не видит). Линтится только рукописный код.
+    filter {
+        exclude { entry -> entry.file.path.contains("build/generated") }
+    }
 }
 
 detekt {

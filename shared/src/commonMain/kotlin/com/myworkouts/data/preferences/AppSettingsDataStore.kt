@@ -1,16 +1,17 @@
 package com.myworkouts.data.preferences
 
-import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import com.myworkouts.data.db.PlatformContext
 import com.myworkouts.domain.model.AppTheme
 import com.myworkouts.domain.model.BackupSettings
 import com.myworkouts.domain.model.EntryField
 import com.myworkouts.domain.model.OverviewTab
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -38,10 +39,10 @@ private val LAST_OVERVIEW_TAB_KEY = stringPreferencesKey("last_overview_tab")
 /**
  * Реализация DataStore для настроек оформления приложения.
  *
- * @param dataStore Базовый [DataStore] для `appearance_prefs` (singleton
- *   per file — обеспечивается `preferencesDataStore` делегатом в
- *   [Companion.create] для production; в тестах инжектится через
- *   `PreferenceDataStoreFactory.create(produceFile = ...)`).
+ * @param dataStore Базовый [DataStore] для `appearance_prefs` (гарантия
+ *   «один инстанс на файл» — за composition root: process-singleton
+ *   `MyWorkoutsApplication`, см. [Companion.create]; в тестах инжектится
+ *   через конструктор с `PreferenceDataStoreFactory.create(produceFile = ...)`).
  *
  * @implNote class, не MyWorkoutsApplication (одна зависимость — лишняя
  * сущность). Хранит 5 ключей (theme/use_dynamic_colors/show_exercises_tab/
@@ -321,19 +322,27 @@ class AppSettingsDataStore(
             booleanPreferencesKey("show_overview_${tab.name.lowercase()}_tab")
 
         /**
-         * Singleton-per-file [DataStore] в файле `appearance_prefs` —
-         * повторные обращения возвращают один и тот же инстанс (иначе
-         * DataStore бросил бы `IllegalStateException`).
+         * Создаёт [AppSettingsDataStore] поверх [PlatformContext] с правильным
+         * именем файла (`appearance_prefs`) и KMP-фабрикой
+         * `PreferenceDataStoreFactory.createWithPath` (задача 3.1, design D5).
+         *
+         * Гарантия «один инстанс на файл» переехала с delegate-карты
+         * `preferencesDataStore` на composition root: повторный [create] на
+         * тот же файл бросит `IllegalStateException` из DataStore —
+         * MyWorkoutsApplication держит process-singleton через `lazy`.
+         * Для тестов — прямой конструктор с
+         * `PreferenceDataStoreFactory.create(produceFile = ...)`
+         * (нужен temp-файл).
          */
-        private val Context.preferencesDataStoreSingleton: DataStore<Preferences>
-            by preferencesDataStore(name = "appearance_prefs")
-
-        /**
-         * Создаёт [AppSettingsDataStore] поверх [Context] с правильным
-         * именем файла. Для тестов — прямой конструктор с
-         * `PreferenceDataStoreFactory.create(produceFile = ...)`,
-         * минуя singleton-делегат (нужен temp-файл).
-         */
-        fun create(context: Context): AppSettingsDataStore = AppSettingsDataStore(context.preferencesDataStoreSingleton)
+        fun create(
+            context: PlatformContext,
+            scope: CoroutineScope
+        ): AppSettingsDataStore =
+            AppSettingsDataStore(
+                PreferenceDataStoreFactory.createWithPath(
+                    scope = scope,
+                    produceFile = { preferencesDataStorePath(context, "appearance_prefs") }
+                )
+            )
     }
 }

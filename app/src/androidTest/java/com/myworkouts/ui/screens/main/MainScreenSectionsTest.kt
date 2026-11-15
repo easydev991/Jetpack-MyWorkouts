@@ -21,10 +21,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.core.os.LocaleListCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
 import com.myworkouts.analytics.NoopAnalyticsProvider
 import com.myworkouts.crash.NoopCrashReporter
-import com.myworkouts.data.preferences.ReviewCountersDataStore
 import com.myworkouts.domain.model.BackupEntry
 import com.myworkouts.domain.model.Category
 import com.myworkouts.domain.model.EntryListItem
@@ -98,7 +98,7 @@ class MainScreenSectionsTest {
                 analyticsProvider = NoopAnalyticsProvider(),
                 crashReporter = NoopCrashReporter(),
                 isReviewEnabled = false,
-                reviewCountersDataStore = ReviewCountersDataStore.create(context),
+                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
                 reviewFlowLauncher = ReviewFlowLauncherFactory.create(context),
                 reviewSessionHolder = ReviewSessionHolder()
             )
@@ -355,7 +355,7 @@ class MainScreenSectionsTest {
                 analyticsProvider = NoopAnalyticsProvider(),
                 crashReporter = NoopCrashReporter(),
                 isReviewEnabled = false,
-                reviewCountersDataStore = ReviewCountersDataStore.create(context),
+                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
                 reviewFlowLauncher = ReviewFlowLauncherFactory.create(context),
                 reviewSessionHolder = ReviewSessionHolder()
             )
@@ -412,7 +412,7 @@ class MainScreenSectionsTest {
                 analyticsProvider = NoopAnalyticsProvider(),
                 crashReporter = NoopCrashReporter(),
                 isReviewEnabled = false,
-                reviewCountersDataStore = ReviewCountersDataStore.create(context),
+                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
                 reviewFlowLauncher = ReviewFlowLauncherFactory.create(context),
                 reviewSessionHolder = ReviewSessionHolder()
             )

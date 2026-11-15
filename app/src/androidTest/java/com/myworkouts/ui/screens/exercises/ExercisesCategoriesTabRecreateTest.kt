@@ -11,8 +11,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.myworkouts.MainActivity
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
-import com.myworkouts.data.preferences.AppSettingsDataStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +43,7 @@ class ExercisesCategoriesTabRecreateTest {
 
     @Test
     fun selectedTab_whenActivityRecreated_thenPersistsInViewModel() {
-        val dataStore = AppSettingsDataStore.create(context)
+        val dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore
         runBlocking { dataStore.setShowExercisesTab(true) }
         try {
             // Given — нижняя навигация показывает вкладку «Упражнения»

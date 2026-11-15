@@ -108,7 +108,8 @@ kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`) — навык
   (Crashlytics, Analytics) разрешена: SDK ставится как зависимость,
   провайдер выбирается в `MainActivity` по `BuildConfig.DEBUG`
   (Noop в debug, Firebase в release), пакеты `analytics/` и `crash/`
-  живут рядом с `data/` и `domain/` и не считаются фича-сетью.
+  живут в `:app` (`crash/` реализует порт `CrashReporter` из `:shared`)
+  и не считаются фича-сетью.
   RuStore Review SDK (in-app review) — второе разрешённое исключение:
   сеть живёт внутри приложения RuStore (нативная форма оценки), свой
   сетевой стек в приложение не добавляется; SDK подключается только
@@ -142,15 +143,49 @@ kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`) — навык
 
 ## Project Structure
 
-`:shared/` — KMP-модуль домена (android + iosArm64/iosSimulatorArm64;
-change `add-shared-module`, фаза 1 iOS-порта). Source sets:
-commonMain/androidMain/iosMain/commonTest.
+`:shared/` — KMP-модуль домена и data-слоя (android +
+iosArm64/iosSimulatorArm64; changes `add-shared-module` (фаза 1) и
+`move-data-to-common-main` (фаза 3) iOS-порта). Source sets:
+commonMain/androidMain/iosMain/commonTest — 53 файла в commonMain:
+33 в `domain/` + 20 в `data/`.
 - `commonMain/kotlin/…/domain/` — 33 KMP-чистых файла (модели,
   порт `WorkoutDataRepository`, `EntryValidator`, порты `CrashReporter`/
   `ReviewFlowLauncher`, DTO бэкапа, периоды статистики, use-case'ы
   бэкапа, статистика на kotlinx-datetime)
-- `androidMain`/`iosMain` создаются KGP при сборке и пока пустые
-  (каталогов на диске нет, git их не трекает); тесты домена — `commonTest`
+- `commonMain/kotlin/…/data/db/` — Room KMP: entities, DAOs, `Mappers`,
+  `WorkoutDatabase` (`@ConstructedBy` + expect-конструктор,
+  `version = 4`, миграция 3→4 на SQLiteConnection-оверлоадах), expect
+  `workoutDatabaseBuilder(...)` и фабрика `WorkoutDatabaseFactory`
+  (`create`/`createInMemory` — вход composition root и androidTest
+  фикстур), стандартный набор упражнений (шаблон — commonMain,
+  локальный резолв — actual). Смена схемы — bump `version` + коммит
+  экспортированного JSON из `shared/schemas/` (KSP-аргумент
+  `room.schemaLocation` — `shared/build.gradle.kts`; androidTest-ассеты
+  `:app` редиректнуты на этот каталог) + `Migration` в
+  `addMigrations(...)` (без подходящей миграции Room при открытии
+  бросает `IllegalStateException`); prepopulate стандартного набора —
+  при первом создании БД (тот же список используется и в
+  `deleteAllData`). Правила миграций: `Migration` коммитится в паре с
+  `MigrationTest` (androidTest, `MigrationTestHelper`, зависимость
+  `room-testing` подключена) — миграция без теста не принимается;
+  простые изменения (колонка/таблица/индекс без перестройки данных) —
+  предпочитать `@AutoMigration`; мок-юнит-тесты SQL миграций
+  (`verify { execSQL }` с relaxed) запрещены — не ловят синтаксические
+  ошибки, только интеграционный тест через `MigrationTestHelper`
+- `commonMain/kotlin/…/data/preferences/` — `AppSettingsDataStore` и
+  `ReviewCountersDataStore` на `PreferenceDataStoreFactory`; expect-путь
+  файла — `DataStorePath` (androidMain — путь android-делегата
+  `preferencesDataStoreFile`, иначе настройки существующих
+  пользователей сбросятся; iosMain — NSDocumentDirectory)
+- `commonMain/kotlin/…/data/repository/` — `RoomWorkoutDataRepository`
+  (реализация порта `WorkoutDataRepository`; транзакции и время —
+  общий KMP-API, дискриминация SQLite-констрейнтов — expect/actual
+  `ConstraintViolation`)
+- `androidMain`/`iosMain` — actual-фабрики по 5 файлов на платформу:
+  `WorkoutDatabaseBuilder` (`Room.databaseBuilder` /
+  `BundledSQLiteDriver`), `PlatformContext`, `StandardExercises`,
+  `DataStorePath`, `ConstraintViolation`; тесты — `commonTest`
+  (kotlin.test, `BackupFileDtoTest`)
 
 Потребители — `:app` и `:screenshot-tests`; friend-модулей нет, поэтому
 internal декларации, вызываемые из app/тестов, должны быть public.
@@ -172,25 +207,10 @@ Guard-пути: `DomainPurityTest` (`app/src/test`) сканирует
 - `MyWorkoutsApplication.kt` — композиционный корень manual DI
   (process-singleton `AppSettingsDataStore`, `WorkoutDatabase`,
   `RoomWorkoutDataRepository`)
-- `data/db/` — Room: entities, DAOs, `Mappers`, `WorkoutDatabase`,
-  стандартные упражнения. Смена схемы — bump `version` + коммит
-  экспортированного JSON из `app/schemas/` + `Migration` в
-  `addMigrations(...)` (без подходящей миграции Room при открытии
-  бросает `IllegalStateException`); prepopulate стандартного набора —
-  при первом создании БД (тот же список используется и в `deleteAllData`).
-  Правила миграций: пока миграций не было (v1→v3 — bump вместо
-  миграции), `androidx.room:room-testing` не подключён. Первая
-  `Migration` коммитится в паре с `MigrationTest` (androidTest,
-  `MigrationTestHelper` + добавление зависимости `room-testing`) —
-  миграция без теста не принимается; простые изменения (колонка/
-  таблица/индекс без перестройки данных) — предпочитать
-  `@AutoMigration`; мок-юнит-тесты SQL миграций (`verify { execSQL }`
-  с relaxed) запрещены — не ловят синтаксические ошибки, только
-  интеграционный тест через `MigrationTestHelper`
-- `data/preferences/AppSettingsDataStore.kt`
-- `data/repository/` — `RoomWorkoutDataRepository` (реализация порта
-  `WorkoutDataRepository` из `:shared`; домен — модели, use-case'ы,
-  порты — живёт в `:shared`, см. выше)
+- `data/repository/CategoryColorGenerator.kt` — генерация цвета
+  категории (hue-кольцо); осталась в `:app` — `android.graphics.Color`
+  недоступен в commonMain `:shared`. Остальной data-слой (Room, DataStore,
+  `RoomWorkoutDataRepository`) переехал в `:shared`, см. выше
 - `analytics/` — событийная модель и провайдеры: sealed interface
   `AnalyticsEvent` (`ScreenView`/`UserAction`/`AppError`), enum'ы
   `AppScreen`/`UserActionType`/`AppErrorOperation`, интерфейс

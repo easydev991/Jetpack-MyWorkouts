@@ -53,10 +53,12 @@ class ExerciseEntryDaoProjectionSyncTest {
         fun findDaoSource(): File {
             var dir: File? = File(System.getProperty("user.dir"))
             while (dir != null) {
-                File(dir, "src/main/java/com/myworkouts/data/db/ExerciseEntryDao.kt")
+                // DAO переехал в commonMain :shared (move-data 2.1) — путь
+                // :shared-модуля плюс корень репо (зависит от точки запуска)
+                File(dir, "src/commonMain/kotlin/com/myworkouts/data/db/ExerciseEntryDao.kt")
                     .takeIf { it.isFile }
                     ?.let { return it }
-                File(dir, "app/src/main/java/com/myworkouts/data/db/ExerciseEntryDao.kt")
+                File(dir, "shared/src/commonMain/kotlin/com/myworkouts/data/db/ExerciseEntryDao.kt")
                     .takeIf { it.isFile }
                     ?.let { return it }
                 dir = dir.parentFile

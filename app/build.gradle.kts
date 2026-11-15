@@ -8,7 +8,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
-    alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
@@ -101,11 +100,12 @@ android {
         buildConfig = true
     }
 
-    // Схемы Room из app/schemas — в assets androidTest: без них
-    // MigrationTestHelper не найдёт JSON для createDatabase/runMigrationsAndValidate
-    // (custom-categories, задача 1.3)
+    // Схемы Room переехали в shared/schemas (move-data 2.2: Room-классы в
+    // commonMain, KSP :shared экспортирует JSON туда) — каталог в assets
+    // androidTest: без них MigrationTestHelper не найдёт JSON для
+    // createDatabase/runMigrationsAndValidate (custom-categories, задача 1.3)
     sourceSets {
-        getByName("androidTest").assets.directories += "$projectDir/schemas"
+        getByName("androidTest").assets.directories += "$rootDir/shared/schemas"
     }
 }
 
@@ -127,7 +127,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
-    implementation(libs.androidx.datastore.preferences)
+    // DataStore переехал в commonMain :shared (задача 3.1): в main-класспасе
+    // app datastore-типов больше нет; остаётся только для JVM-тестов
+    // (4 теста строят DataStore через PreferenceDataStoreFactory)
+    testImplementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
     // Сигнатуры бэкап-стримов :shared — kotlinx.io Sink/Source (задача 2.3):
     // implementation-зависимость :shared наружу не экспортируется, VM оборачивает
@@ -138,13 +141,15 @@ dependencies {
     // на границе вызова (design D3) :app делает сам; симметрично kotlinx-io-core (задача 2.3)
     implementation(libs.kotlinx.datetime)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
+    // Room-runtime в рантайме :app не нужен — его тянет :shared своей
+    // implementation-зависимостью (move-data 4.1); в :app остаётся только для
+    // тестов: JVM-тест репозитория импортирует room-API (заглушка
+    // useWriterConnection), androidTest строит БД через androidx.room.Room
+    testImplementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
-    ksp(libs.androidx.room.compiler)
     // SDK RuStore Review — только flavor rustore (design D7): github-вариант
     // компилируется без SDK; артефакт идёт с flavor-репозитория из
     // settings.gradle.kts (FAIL_ON_PROJECT_REPOS запрещает репозиторий здесь).
@@ -166,6 +171,7 @@ dependencies {
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.room.runtime)
     androidTestImplementation(libs.androidx.room.testing)
     // JUnit-правило LeakCanary: валит тест при подтверждённых утечках (make memory-check)
     androidTestImplementation(libs.leakcanary.android.instrumentation)
@@ -189,13 +195,6 @@ detekt {
     config.setFrom(files("../config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
     allRules = false
-}
-
-// ponytail: schema export в app/schemas — экспортированная JSON-схема v1 нужна
-// для будущих миграций (workouts в v2). Стоит ноль усилий сейчас, без неё
-// миграция v1→v2 не тестопригодна (Room MigrationTestHelper требует json).
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 tasks.withType<Test> {
