@@ -181,3 +181,9 @@ fastlane/report.xml
 fastlane/Preview.html
 fastlane/test_output/
 .kotlin/
+
+# Xcode (SwiftUI-MyWorkouts, iOS-конверт)
+xcuserdata/
+.DS_Store
+buildServer.json
+SwiftUI-MyWorkouts/GoogleService-Info.plist
