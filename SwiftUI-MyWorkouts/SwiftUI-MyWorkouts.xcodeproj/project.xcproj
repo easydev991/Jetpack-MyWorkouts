@@ -8,12 +8,25 @@
     "development": "en",
     "supported": [
       "Base",
+      "ru",
     ],
   },
+  "packages": [
+    {
+      "kind": "remote",
+      "repository": "https://github.com/firebase/firebase-ios-sdk.git",
+      "version": {
+        "version": "13.2.0",
+      },
+    },
+  ],
   "files": [
-    { "kind": "folder", "path": "SwiftUI-MyWorkouts", "target-membership": [ "SwiftUI-MyWorkouts" ] },
+    { "kind": "folder", "path": "SwiftUI-MyWorkouts", "target-membership": [ "SwiftUI-MyWorkouts" ], "membership-exceptions": [ { "target": "SwiftUI-MyWorkouts", "exclusions": [ "SupportingFiles/Info.plist" ] } ] },
     { "kind": "folder", "path": "SwiftUI-MyWorkoutsTests", "target-membership": [ "SwiftUI-MyWorkoutsTests" ] },
     { "kind": "folder", "path": "SwiftUI-MyWorkoutsUITests", "target-membership": [ "SwiftUI-MyWorkoutsUITests" ] },
+    { "kind": "folder", "path": "../shared/build/XCFrameworks/$(CONFIGURATION)" },
+    { "path": "../shared/build/XCFrameworks/$(CONFIGURATION)/SharedKit.xcframework", "target-membership": [ "SwiftUI-MyWorkouts/frameworks" ] },
+    { "path": "GoogleService-Info.plist", "target-membership": [ "SwiftUI-MyWorkouts/resources" ] },
     {
       "kind": "group",
       "name": "Products",
@@ -30,10 +43,25 @@
       "id": "67EAB61B30AB83D5000AB1A4",
       "product": "Products/SwiftUI-MyWorkouts.app",
       "product-type": "application",
+      "dependencies": [
+        { "kind": "package", "package": "firebase-ios-sdk", "product-name": "FirebaseAnalytics" },
+        { "kind": "package", "package": "firebase-ios-sdk", "product-name": "FirebaseCrashlytics" },
+      ],
       "build-phases": [
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "firebase-ios-sdk",
+          "product-name": "FirebaseAnalytics",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "firebase-ios-sdk",
+          "product-name": "FirebaseCrashlytics",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
@@ -43,10 +71,12 @@
         "DEVELOPMENT_TEAM": "3PHS45582J",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "SwiftUI-MyWorkouts/SupportingFiles/Info.plist",
+        "INFOPLIST_KEY_CFBundleDisplayName": "My workouts",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.healthcare-fitness",
         "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
-        "INFOPLIST_KEY_UILaunchScreen_Generation": "YES",
+        "INFOPLIST_KEY_UILaunchStoryboardName": "LaunchScreen.storyboard",
         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad": "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
         "INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone": "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight",
         "IPHONEOS_DEPLOYMENT_TARGET": "17",

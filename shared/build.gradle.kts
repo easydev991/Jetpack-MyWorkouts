@@ -1,3 +1,6 @@
+import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     // Android-таргет через KMP-плагин AGP: с AGP 9.0 com.android.library
@@ -11,6 +14,13 @@ plugins {
     alias(libs.plugins.ktlint)
     alias(libs.plugins.detekt)
 }
+
+// Фабрика XCFramework регистрирует только assembleSharedKitXCFramework
+// (+Debug/Release); в KGP 2.4 имя assembleXCFramework из доки не существует,
+// а без алиаса становится неоднозначным (сопоставление по аббревиатурам).
+// Алиас сохраняет задокументированную точку вызова change'а
+// (design D1/D2, задача 1.2)
+val sharedKit = XCFramework("SharedKit")
 
 kotlin {
     androidLibrary {
@@ -30,6 +40,30 @@ kotlin {
     iosArm64()
     iosSimulatorArm64()
 
+    // SharedKit — статический фреймворк для SwiftUI-приложения
+    // (assembleXCFramework → shared/build/XCFrameworks/<конфигурация>,
+    // design D1, задача 1.2). export: типы зависимостей в публичном API
+    // :shared попадают в ObjC-заголовок только при явном export и только
+    // для api-зависимостей — LocalDate/TimeZone статистики и Source/Sink
+    // бэкапа нужны вызовам из Swift (6.1/6.3/6.4)
+    targets.withType<KotlinNativeTarget>().configureEach {
+        binaries.framework {
+            baseName = "SharedKit"
+            isStatic = true
+            sharedKit.add(this)
+            export(libs.kotlinx.datetime)
+            export(libs.kotlinx.io.core)
+            // export (design D1, ios-convert задача 2.3): фабрики
+            // CoroutineScope/SupervisorJob/Dispatchers — scope DataStore
+            // собирается в composition root Swift-приложения
+            export(libs.kotlinx.coroutines.core)
+            // export (design D1, ios-convert задача 2.4): SQLiteException —
+            // базовый класс операционных исключений репозитория, нужен
+            // тестам дискриминации констрейнтов из Swift
+            export(libs.androidx.sqlite)
+        }
+    }
+
     jvmToolchain(17)
 
     sourceSets {
@@ -38,14 +72,16 @@ kotlin {
 
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
-            implementation(libs.kotlinx.coroutines.core)
-            // Раннее подключение (задача 1.4): сигнатуры бэкап-стримов п.2
-            // компилируются сразу; в :app задача 2.3 подключит свою
-            implementation(libs.kotlinx.io.core)
-            // Раннее подключение (задача 3.1): сигнатуры статистики 3.2
-            // компилируются сразу на kotlinx-типах; в :app задача 3.1
-            // подключит свою (implementation наружу не экспортируется)
-            implementation(libs.kotlinx.datetime)
+            // api + export в SharedKit (design D1, ios-convert задача 2.3):
+            // фабрики CoroutineScope/SupervisorJob/Dispatchers — типы в
+            // публичном API :shared (scope DataStore)
+            api(libs.kotlinx.coroutines.core)
+            // api + export в SharedKit (design D1): сигнатуры бэкап-стримов
+            // (задача 1.4, Source/Sink) — типы в публичном API :shared
+            api(libs.kotlinx.io.core)
+            // api + export в SharedKit (design D1): сигнатуры статистики
+            // (задача 3.1, LocalDate/TimeZone) — типы в публичном API :shared
+            api(libs.kotlinx.datetime)
             // Room 2.8.5 — общий KMP API (withTransaction, Callback, Migration
             // на SQLiteConnection-оверлоадах); room-ktx — Android-артефакт
             // совместимости, :shared не нужен (задача 1.1, design D2)
@@ -67,6 +103,11 @@ kotlin {
         matching { it.name == "iosMain" }.configureEach {
             dependencies {
                 implementation(libs.androidx.sqlite.bundled)
+                // api + export в SharedKit (design D1, ios-convert задача 2.4):
+                // SQLiteException в публичном API репозитория; на android
+                // подтягивается транзитивно room-runtime, export'у нужна
+                // явная api-зависимость в iosMain
+                api(libs.androidx.sqlite)
             }
         }
 
@@ -125,4 +166,31 @@ detekt {
         "src/iosMain/kotlin",
         "src/commonTest/kotlin"
     )
+}
+
+// Точная задача-алиас: без неё ./gradlew :shared:assembleXCFramework
+// падает с Ambiguous task name (design D1, задача 1.2)
+tasks.register("assembleXCFramework") {
+    dependsOn("assembleSharedKitXCFramework")
+    finalizedBy("syncXCFrameworkLayout")
+}
+
+// KGP пишет xcframework в build/XCFrameworks/{debug,release} (lowercase),
+// а project.xcproj ссылается на $(CONFIGURATION) = Debug/Release: на
+// регистронезависимой APFS macOS пути сходятся, на case-sensitive ФС
+// (CI) сборка Xcode падает. Переименовываем каталоги в регистр конфигураций
+// Xcode; идемпотентно (проверка имени) и после UP-TO-DATE сборки.
+tasks.register("syncXCFrameworkLayout") {
+    val baseDir = layout.buildDirectory.dir("XCFrameworks")
+    doLast {
+        val base = baseDir.get().asFile
+        mapOf("debug" to "Debug", "release" to "Release").forEach { (lower, upper) ->
+            val src = File(base, lower)
+            if (src.exists() && src.name != upper) {
+                check(src.renameTo(File(base, upper))) {
+                    "Не удалось переименовать $src в ${File(base, upper)}"
+                }
+            }
+        }
+    }
 }

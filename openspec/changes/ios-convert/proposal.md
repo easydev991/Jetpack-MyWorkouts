@@ -24,7 +24,7 @@
   репозиторий) — аналог `MyWorkoutsApplication` на стороне приложения.
 - **Порты и телеметрия**: Swift-реализации общих портов ядра
   `CrashReporter` (Firebase Crashlytics) и `ReviewFlowLauncher`
-  (`SKStoreReviewController`); аналитика — собственный Swift-протокол
+  (флаг `ReviewRequestService` + `\.requestReview`); аналитика — собственный Swift-протокол
   и enum событий в SwiftUI-слое (модель-аналог Kotlin
   `AnalyticsProvider`/`AnalyticsEvent` из `:app` — они в ядро
   `:shared` не входят и из SharedKit невидимы). Firebase iOS SDK
@@ -56,11 +56,15 @@
   `PlatformContext`, design D2, и видимость expect/actual
   `isConstraintViolation` `internal` → public — поведение не
   меняется, design D6).
+- **Иконка приложения**: AppIcon подключён в Asset Catalog —
+  `Contents.json` appiconset ссылается на `MW.png`; сам png —
+  локальный файл владельца (не коммитится: `.gitignore` исключает
+  `*.png`).
 - **Вне объёма change'а**: публикация ASC/TestFlight (страница ASC —
-  к этапу TestFlight, решение при релизе), иконка (владелец, Asset
-  Catalog), release-подпись на устройствах (provisioning уже
-  настроен: bundle id `com.oleg991.SwiftUI-MyWorkouts` зарегистрирован
-  в portal, Team 3PHS45582J).
+  к этапу TestFlight, решение при релизе), release-подпись на
+  устройствах (provisioning уже настроен: bundle id
+  `com.oleg991.SwiftUI-MyWorkouts` зарегистрирован в portal,
+  Team 3PHS45582J).
 
 ## Capabilities
 

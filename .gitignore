@@ -180,6 +180,7 @@ __pycache__/
 fastlane/report.xml
 fastlane/Preview.html
 fastlane/test_output/
+SwiftUI-MyWorkouts/fastlane/builds/
 .kotlin/
 
 # Xcode (SwiftUI-MyWorkouts, iOS-конверт)
@@ -187,3 +188,5 @@ xcuserdata/
 .DS_Store
 buildServer.json
 SwiftUI-MyWorkouts/GoogleService-Info.plist
+DerivedData/
+fastlane/screenshots/

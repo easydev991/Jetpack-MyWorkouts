@@ -12,7 +12,9 @@
       "timeout": 120000
     },
     "xcode": {
-      "enabled": false
+      "type": "local",
+      "command": ["xcrun", "mcpbridge"],
+      "enabled": true
     },
     "xcodebuild-mcp": {
       "enabled": false

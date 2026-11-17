@@ -243,6 +243,22 @@ class RoomWorkoutDataRepository(
             .map { row -> row?.toListItem() }
 
     /**
+     * Реактивный поток полной записи по идентификатору (entry-edit-mode
+     * iOS-клиента): полный [ExerciseEntry] — включая `createdAt` и
+     * `exerciseId`, которых в проекции [entryById] нет и которые нужны
+     * updateEntry (перетирающему только `modifiedAt`) и предзаполнению
+     * формы редактирования. `null`-эмиссия — записи с таким `id` нет.
+     *
+     * Вне порта [WorkoutDataRepository]: потребность только у
+     * SwiftUI-клиента, suspend-методы с `kotlin.Result` из Swift
+     * нераспаковываемы (бокс `Result` в ObjC-мосте opaque).
+     */
+    fun observeEntry(id: Long): Flow<ExerciseEntry?> =
+        exerciseEntryDao
+            .observeById(id)
+            .map { entity -> entity?.toDomain() }
+
+    /**
      * Реактивный список записей для расчётов обзора (overview-screen,
      * design Decision 1): тот же широкий JOIN-запрос
      * [ExerciseEntryDao.observeEntryRows], маппинг — extension

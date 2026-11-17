@@ -1,0 +1,7 @@
+app_identifier("com.oleg991.SwiftUI-MyWorkouts") # The bundle identifier of your app
+itc_team_id("127738690") # Team ID for App Store Connect (паритет эталонов)
+
+
+
+# For more information about the Appfile, see:
+#     https://docs.fastlane.tools/advanced/#appfile

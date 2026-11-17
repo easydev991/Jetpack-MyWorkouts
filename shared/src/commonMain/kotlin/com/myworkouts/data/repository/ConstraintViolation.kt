@@ -11,4 +11,4 @@ import androidx.sqlite.SQLiteException
  * спайком задачи 1.2, design D2), iosMain — message-чек «constraint» в тексте
  * нативного SQLite («UNIQUE constraint failed» и т.п.).
  */
-internal expect fun isConstraintViolation(exception: SQLiteException): Boolean
+public expect fun isConstraintViolation(exception: SQLiteException): Boolean

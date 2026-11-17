@@ -1,7 +1,8 @@
 # AGENTS.md — Jetpack-MyWorkouts
 
-"My Workouts" — Android-приложение для трекинга тренировок. Полностью офлайн.
-Kotlin + Compose + MVVM + Clean Architecture (manual DI, без Hilt).
+"My Workouts" — офлайн-трекер тренировок: Android-приложение (Kotlin +
+Compose + MVVM + Clean Architecture, manual DI без Hilt) и iOS-приложение
+(SwiftUI, раздел «iOS» ниже) поверх общего KMP-ядра `:shared`.
 
 - Локализация: ru — основной, en — дополнительный. Логи в коде — на русском.
 - Реальные слои добавляй по мере фич, не плоди заранее.
@@ -30,43 +31,26 @@ detekt-предупреждения исправляются до заверше
 `make help` — список целей. Перед коммитом:
 `make format && make lint && make test`.
 
-Флейворы дистрибуции: `github` (дефолт сборки) и `rustore` (RuStore —
-основной канал релизов), выбор — `FLAVOR=`: `make build FLAVOR=rustore`.
-Релизный процесс и детали флейворов — `docs/deployment.md`.
-В Android Studio flavor выбирается в Run Configuration.
-
-`make install` ставит debug-APK на подключённый adb-девайс
-(`./gradlew install$(FLAVOR_TITLE)Debug`).
-
-`make apk` — подписанный release-APK в корне репо
-(`myworkouts{VERSION_CODE}.apk`); секреты из приватного репозитория
-`android-secrets` подтягиваются автоматически (`_ensure_secrets` —
-клонирует их, только если `.secrets/`/`google-services.json` отсутствуют).
+Флейворы дистрибуции: `github` (дефолт сборки) и `rustore` (основной
+канал релизов), выбор — `FLAVOR=`. `make install` — debug-APK на
+подключённый девайс; `make apk` — подписанный release-APK (секреты
+`android-secrets` подтягиваются автоматически). Релизный процесс и
+детали флейворов/секретов — `docs/deployment.md`.
 
 ---
 
 ## Tests
 
-`make test` — JVM. `make android-test` — на подключённом устройстве.
-`make memory-check` — точечный прогон LeakCanary-регрессии
-(`android-test` её исключает — `notClass`); подробности —
-`.opencode/rules/test-execution.md`.
-Правила прогонов, отчёты и gotcha — `.opencode/rules/test-execution.md`
-(один прогон → один отчёт); руководства — навыки `kotlin-testing` (unit)
-и `kotlin-ui-testing` (androidTest), для commonTest/`:shared` (KMP:
-kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`) — навык
-`kmp-testing` (`.agents/skills/kmp-testing`).
-
-`make screenshots{,-ru,-en}` — скриншоты для маркетплейса: модуль
-`:screenshot-tests` пишет PNG в app-specific external storage, make
-забирает их в `fastlane/metadata/android/<locale>/images/phoneScreenshots/`.
-Нужны эмулятор без google_play-образа (`adb root`) и API 33+.
+`make test` (JVM), `make android-test` (на эмуляторе), `make memory-check`
+(LeakCanary). Правила прогонов — один прогон → один отчёт; детали —
+`.opencode/rules/test-execution.md` (инжектятся хуком при старте сессии),
+руководства — навыки `kotlin-testing`, `kotlin-ui-testing`, `kmp-testing`
+(`.agents/skills/`). `make screenshots{,-ru,-en}` — скриншоты маркетплейса
+(модуль `:screenshot-tests`; эмулятор без google_play, API 33+).
 
 **TDD для логики**: use-cases, ViewModel, репозитории, валидация —
-сначала падающий тест, потом реализация (red-green-refactor).
-Не применяется к верстке/навигации — там Compose UI-тесты по факту.
-При планировании задач (openspec `tasks.md`) тесты идут перед
-реализацией: задача «тест на X» — раньше задачи «реализация X».
+сначала падающий тест, потом реализация. Не применяется к верстке/навигации.
+При планировании задач (openspec `tasks.md`) тесты идут перед реализацией.
 
 ---
 
@@ -144,97 +128,106 @@ kotlin.test, `testAndroidHostTest`/`iosSimulatorArm64Test`) — навык
 ## Project Structure
 
 `:shared/` — KMP-модуль домена и data-слоя (android +
-iosArm64/iosSimulatorArm64; changes `add-shared-module` (фаза 1) и
-`move-data-to-common-main` (фаза 3) iOS-порта). Source sets:
-commonMain/androidMain/iosMain/commonTest — 53 файла в commonMain:
-33 в `domain/` + 20 в `data/`.
-- `commonMain/kotlin/…/domain/` — 33 KMP-чистых файла (модели,
-  порт `WorkoutDataRepository`, `EntryValidator`, порты `CrashReporter`/
-  `ReviewFlowLauncher`, DTO бэкапа, периоды статистики, use-case'ы
-  бэкапа, статистика на kotlinx-datetime)
-- `commonMain/kotlin/…/data/db/` — Room KMP: entities, DAOs, `Mappers`,
-  `WorkoutDatabase` (`@ConstructedBy` + expect-конструктор,
-  `version = 4`, миграция 3→4 на SQLiteConnection-оверлоадах), expect
-  `workoutDatabaseBuilder(...)` и фабрика `WorkoutDatabaseFactory`
-  (`create`/`createInMemory` — вход composition root и androidTest
-  фикстур), стандартный набор упражнений (шаблон — commonMain,
-  локальный резолв — actual). Смена схемы — bump `version` + коммит
-  экспортированного JSON из `shared/schemas/` (KSP-аргумент
-  `room.schemaLocation` — `shared/build.gradle.kts`; androidTest-ассеты
-  `:app` редиректнуты на этот каталог) + `Migration` в
-  `addMigrations(...)` (без подходящей миграции Room при открытии
-  бросает `IllegalStateException`); prepopulate стандартного набора —
-  при первом создании БД (тот же список используется и в
-  `deleteAllData`). Правила миграций: `Migration` коммитится в паре с
-  `MigrationTest` (androidTest, `MigrationTestHelper`, зависимость
-  `room-testing` подключена) — миграция без теста не принимается;
-  простые изменения (колонка/таблица/индекс без перестройки данных) —
-  предпочитать `@AutoMigration`; мок-юнит-тесты SQL миграций
-  (`verify { execSQL }` с relaxed) запрещены — не ловят синтаксические
-  ошибки, только интеграционный тест через `MigrationTestHelper`
-- `commonMain/kotlin/…/data/preferences/` — `AppSettingsDataStore` и
-  `ReviewCountersDataStore` на `PreferenceDataStoreFactory`; expect-путь
-  файла — `DataStorePath` (androidMain — путь android-делегата
-  `preferencesDataStoreFile`, иначе настройки существующих
-  пользователей сбросятся; iosMain — NSDocumentDirectory)
-- `commonMain/kotlin/…/data/repository/` — `RoomWorkoutDataRepository`
-  (реализация порта `WorkoutDataRepository`; транзакции и время —
-  общий KMP-API, дискриминация SQLite-констрейнтов — expect/actual
-  `ConstraintViolation`)
-- `androidMain`/`iosMain` — actual-фабрики по 5 файлов на платформу:
-  `WorkoutDatabaseBuilder` (`Room.databaseBuilder` /
-  `BundledSQLiteDriver`), `PlatformContext`, `StandardExercises`,
-  `DataStorePath`, `ConstraintViolation`; тесты — `commonTest`
-  (kotlin.test, `BackupFileDtoTest`)
+iosArm64/iosSimulatorArm64). Source sets: commonMain (33 файла
+`domain/` + 20 `data/`), androidMain/iosMain/commonTest. Ключевое:
+- `data/db/` — Room KMP (`WorkoutDatabase`, `version = 4`).
+  **Смена схемы — по навыку `kmp-migrations`** (`.agents/skills/`):
+  bump `version` + коммит JSON из `shared/schemas/` + пара
+  `Migration`+`MigrationTest`; prepopulate стандартного набора — при
+  первом создании БД (список общий с `deleteAllData`).
+- `data/preferences/` — `AppSettingsDataStore`/`ReviewCountersDataStore`
+  на `PreferenceDataStoreFactory`; expect-путь — `DataStorePath`
+  (androidMain — делегат `preferencesDataStoreFile`, иначе настройки
+  пользователей сбросятся; iosMain — NSDocumentDirectory).
+- `data/repository/` — `RoomWorkoutDataRepository` (порт
+  `WorkoutDataRepository`; транзакции/время — общий KMP-API,
+  дискриминация SQLite-констрейнтов — expect/actual
+  `ConstraintViolation`).
+- actual-фабрики по 5 файлов на платформу (`WorkoutDatabaseBuilder`,
+  `PlatformContext`, `StandardExercises`, `DataStorePath`,
+  `ConstraintViolation`); тесты — `commonTest` (kotlin.test).
 
 Потребители — `:app` и `:screenshot-tests`; friend-модулей нет, поэтому
 internal декларации, вызываемые из app/тестов, должны быть public.
-Guard-пути: `DomainPurityTest` (`app/src/test`) сканирует
-`shared/src/commonMain/kotlin/…/domain/`; pre-commit
-хук ловит доменные диффы и по shared-путям (regex
-`shared/src/commonMain/kotlin`, `.githooks/pre-commit`).
+Guard-пути: `DomainPurityTest` сканирует `domain/`; pre-commit хук
+ловит доменные диффы и по shared-путям (`.githooks/pre-commit`).
 
-`:screenshot-tests/` — инструментальный модуль (`com.android.test`,
-`targetProjectPath = ":app"`, без своих flavors) для генерации
-скриншотов маркетплейса: `ScreenshotsTest` ставит demo-данные, снимает
-6 сценариев (список тренировок, создание и сохранение записи,
-статистика, рекорды, активность) и пишет PNG (`Bitmap.compress` в самом
-тесте); имена PNG стабильны — README ссылается на них напрямую.
-Запуск — `make screenshots{,-ru,-en}`.
+`:screenshot-tests/` — инструментальный модуль (без своих flavors):
+`ScreenshotsTest` ставит demo-данные, снимает 6 сценариев маркетплейса,
+пишет PNG со стабильными именами (README ссылается напрямую).
 
-`app/src/main/java/com/myworkouts/`:
-- `MainActivity.kt`
-- `MyWorkoutsApplication.kt` — композиционный корень manual DI
-  (process-singleton `AppSettingsDataStore`, `WorkoutDatabase`,
-  `RoomWorkoutDataRepository`)
-- `data/repository/CategoryColorGenerator.kt` — генерация цвета
-  категории (hue-кольцо); осталась в `:app` — `android.graphics.Color`
-  недоступен в commonMain `:shared`. Остальной data-слой (Room, DataStore,
-  `RoomWorkoutDataRepository`) переехал в `:shared`, см. выше
-- `analytics/` — событийная модель и провайдеры: sealed interface
-  `AnalyticsEvent` (`ScreenView`/`UserAction`/`AppError`), enum'ы
-  `AppScreen`/`UserActionType`/`AppErrorOperation`, интерфейс
-  `AnalyticsProvider` и реализации `FirebaseAnalyticsProvider`
-  (релизный маппинг в `Bundle`) и `NoopAnalyticsProvider` (debug)
-- `crash/` — реализации порта `CrashReporter`:
-  `FirebaseCrashReporter` (тело бывшего `CrashlyticsHelper`, релиз) и
-  `NoopCrashReporter` (debug); выбор провайдера — в `MainActivity`
-- `navigation/Screen.kt` — маршруты + `BottomTab`/`BottomTabs` (в одном
-  файле, «только route» уже не про него)
-- `ui/screens/{main,entry,more,root,appearance,appdata,exercises,overview}/`
-- `ui/components/` — общий composable `SettingToggleRow` (экраны
-  настроек); строки списков живут у своих экранов:
-  `main/EntryListItemRow`, `exercises/ExerciseListItemRow`
-- `ui/state/` — UiState-класс, по одному на экран
-- `ui/theme/{Color,Theme,Type}.kt` ← `Type`, не `Typography`
-- `ui/util/` — `DurationFormatter.kt` (main + entry),
-  `SectionDateFormatter.kt`, `StatsWindowFormatter.kt` (подпись дат окна
-  статистики), `StandardCategoryLabels.kt` и `DomainEnumLabels.kt`
-  (мапперы доменных сущностей в строковые ресурсы)
-- `ui/viewmodel/` — ViewModel, по одной на экран
+`app/src/main/java/com/myworkouts/` — состав виден в codebase map;
+неочевидное: `MyWorkoutsApplication` — композиционный корень manual DI
+(process-singleton `AppSettingsDataStore`, `WorkoutDatabase`,
+`RoomWorkoutDataRepository`); `CategoryColorGenerator` осталась в `:app`
+(`android.graphics.Color` недоступен в commonMain); `analytics/` и
+`crash/` — реализации портов/модель телеметрии (см. Conventions,
+Offline-only); `ui/theme/Type.kt` — не `Typography`; строковые ряды
+списков живут у своих экранов (`main/EntryListItemRow`,
+`exercises/ExerciseListItemRow`).
 
 `di/` и `util/` намеренно не создаются — manual DI без Hilt; `MainActivity`
 получает зависимости через `application as MyWorkoutsApplication`, фабрики
 VM собираются в `RootScreen`.
 
 Тесты зеркалят source в `app/src/test/` и `app/src/androidTest/`.
+
+---
+
+## iOS (SwiftUI-MyWorkouts)
+
+Нативный SwiftUI-клиент поверх общего KMP-ядра `:shared` (подключение —
+XCFramework `SharedKit`, gradle-задача `assembleXCFramework`).
+Xcode-проект нового формата
+(`SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj/project.xcproj`,
+folder-референсы): новый `.swift`-файл, положенный в папку таргета,
+подхватывается автоматически — правка pbxproj не нужна. Схема
+единственная — `SwiftUI-MyWorkouts`; тест-таргеты
+`SwiftUI-MyWorkoutsTests` (unit) и `SwiftUI-MyWorkoutsUITests` (UI).
+
+**Make-цели**: `ios-build` (assembleXCFramework + xcodebuild),
+`ios-test` (unit+UI; симуляторы канонические — iPhone 11, UDID
+`94CFFB4C-5EA2-46AC-A124-EC19E6E14A39`, iPad Pro 11-inch (M5), UDID
+`1BEDA20D-7854-4713-A7D0-39C370AF708F`; destination задаётся явно),
+`ios-screenshots` (fastlane-лейн `screenshots`, локали ru/en) и
+`format-ios` (swiftformat; Android-`format` Swift не трогает).
+**Перед коммитом Swift-части — `make format-ios`**; гейт —
+pre-push-хук `swiftformat --lint .` (мягкий: бинаря нет —
+предупреждение, неформатированный код — push блокируется с подсказкой
+`make format-ios`).
+
+**Тесты** — навык `swift-testing` (`.agents/skills/swift-testing`,
+проектный; в него перенесён глобальный ios-unit-testing и добавлены
+запуск через xcode MCP и gotcha'и): unit — Swift Testing (`import
+Testing`, `#expect`/`#require`, русские описания в `@Test`); XCTest —
+только для UI-автоматизации (XCUIApplication). UI-тесты и
+screenshots-лейн запускаются с launch-аргументом `-uiTest` —
+DEBUG-глушитель анимаций `Services/UiTestConfigurator.swift` (он же
+сбрасывает БД перед UI-прогоном).
+
+**xcode MCP** — взаимодействие с симулятором (запуск/установка,
+скриншоты, дерево UI) и точечные прогоны тестов — через xcode MCP с
+ЯВНЫМ destination (дефолт недопустим); канонический гейт —
+`make ios-test`. Процедура, gotcha'и и диагностика — навык
+`swift-testing`, раздел «Запуск тестов».
+
+**Конвенции UI (design D4 change'а ios-convert)**: стандартные
+компоненты SwiftUI прежде всего (`List`, `toolbar`, `Menu`,
+системные стили кнопок `.borderedProminent`/`.bordered`), кастомный
+дизайн — минимум. Навигация назад — системная back-кнопка и свайп-жест;
+`.navigationBarBackButtonHidden(true)` запрещён (скрывает и поп-жест) —
+динамический перехват с подтверждением только при риске потери данных:
+`navigationBarBackButtonHidden(uiState.hasUnsavedChanges)`. Нижние
+панели (`safeAreaInset`) — без подложек (`.background(.bar)` и подобных
+не применять). При создании/ревью iOS UI — навык `swiftui-specialist`.
+
+**Структура** `SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/`: экраны —
+`Screens/{Main,Entry,Exercises,More,Overview,Root}/` (по файлу на экран,
+экранные ряды — рядом с экраном), VM — `ViewModels/` (тонкие
+`@Observable` над use-case'ами `:shared`, constructor-injection),
+телеметрия/review-порты — `Services/Telemetry/`, утилиты —
+`Utilities/`; корень — `SwiftUI_MyWorkoutsApp.swift`,
+`AppDependencies.swift` (единственная инициализация зависимостей;
+доставка во view-слой — `.environment(dependencies)`, VM —
+constructor-injection). Порт-карта экранов↔VM — design D4 change'а
+ios-convert (`openspec/changes/ios-convert/design.md`).

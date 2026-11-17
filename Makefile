@@ -175,6 +175,40 @@ screenshots-ru: ; $(MAKE) screenshots LOCALES=ru-RU
 ## screenshots-en: Сгенерировать скриншоты только для en-US
 screenshots-en: ; $(MAKE) screenshots LOCALES=en-US
 
+# iOS-часть (SwiftUI-MyWorkouts, design D7): make вызывает gradle и
+# xcodebuild напрямую, fastlane — только скриншоты (ios-screenshots).
+# Секреты iOS-сборке не нужны (GoogleService-Info.plist не коммитится,
+# берётся из Firebase-консоли локально).
+# Канонические симуляторы (design D7): destination задаётся явно по UDID
+IOS_SIM_IPHONE_UDID := 94CFFB4C-5EA2-46AC-A124-EC19E6E14A39
+IOS_SIM_IPAD_UDID := 1BEDA20D-7854-4713-A7D0-39C370AF708F
+XCODE_PROJECT := SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj
+IOS_SCHEME := SwiftUI-MyWorkouts
+
+## ios-build: Сборка iOS-приложения: xcframework ядра (:shared) + xcodebuild build (Debug, симулятор iPhone 11 из design D7)
+ios-build:
+	@printf "$(YELLOW)Собираю SharedKit.xcframework (:shared, Debug)...$(RESET)\n"
+	./gradlew :shared:assembleXCFramework --console=plain
+	@printf "$(YELLOW)Сборка SwiftUI-MyWorkouts (iPhone 11, iOS Simulator)...$(RESET)\n"
+	xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -sdk iphonesimulator -configuration Debug -destination 'platform=iOS Simulator,id=$(IOS_SIM_IPHONE_UDID)' build
+
+## ios-test: Тесты iOS: unit (Swift Testing) + UI (XCUITest) на канонических симуляторах iPhone 11 и iPad Pro 11-inch (M5) из design D7
+ios-test: ios-build
+	@for udid in $(IOS_SIM_IPHONE_UDID) $(IOS_SIM_IPAD_UDID); do \
+		printf "$(YELLOW)iOS-тесты на симуляторе $$udid...$(RESET)\n"; \
+		xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -sdk iphonesimulator -destination "platform=iOS Simulator,id=$$udid" test || exit 1; \
+	done; \
+	printf "$(GREEN)iOS-тесты зелёные (iPhone 11 + iPad Pro 11-inch (M5))$(RESET)\n"
+
+## ios-screenshots: Скриншоты ru/en на iPhone 15 Pro Max и iPad Pro 12.9" (6th gen) — fastlane-лейн screenshots
+ios-screenshots:
+	@if [ ! -f fastlane/Fastfile ]; then \
+		printf "$(RED)fastlane/Fastfile не найден$(RESET)\n"; \
+		exit 1; \
+	fi
+	@printf "$(YELLOW)Запуск fastlane-лейна screenshots...$(RESET)\n"
+	fastlane screenshots
+
 ## scripts-test: Запуск unit-тестов Python-скриптов
 scripts-test:
 	python3 -m unittest discover -s scripts -p "*_test.py"
@@ -200,6 +234,12 @@ format:
 	else \
 		echo "$(YELLOW)markdownlint-cli не установлен. Для установки: npm install -g markdownlint-cli$(RESET)"; \
 	fi
+
+## format-ios: Форматирование Swift-кода (swiftformat .) — iOS-часть, отдельно от Android-format
+format-ios: _check_swiftformat
+	@printf "$(YELLOW)Форматирование Swift-кода...$(RESET)\n"
+	@swiftformat .
+	@printf "$(GREEN)Форматирование Swift-кода завершено!$(RESET)\n"
 
 # Сборка и запуск всех проверок
 ## check: Полная проверка (сборка + тесты + линтер)
@@ -318,10 +358,11 @@ rustore-commit:
 		.secrets/rustore-credentials.json ""
 
 # Настройка окружения
-## setup: Установка и настройка инструментов для локальной разработки (JDK, markdownlint-cli, git hooks)
+## setup: Установка и настройка инструментов для локальной разработки (JDK, markdownlint-cli, swiftformat, git hooks)
 setup:
 	@$(MAKE) _check_jdk
 	@$(MAKE) _check_markdownlint
+	@$(MAKE) _check_swiftformat
 	@$(MAKE) setup_git_hooks
 
 ## _check_jdk: Проверка JDK 17 (требование сборки и detekt)
@@ -357,6 +398,21 @@ _check_markdownlint:
 		printf "$(GREEN)markdownlint-cli уже установлен$(RESET)\n"; \
 	fi
 
+## _check_swiftformat: Проверка swiftformat (нет бинаря — установка через brew, нет brew — понятная ошибка)
+_check_swiftformat:
+	@printf "$(YELLOW)Проверка swiftformat...$(RESET)\n"
+	@if ! command -v swiftformat >/dev/null 2>&1; then \
+		if command -v brew >/dev/null 2>&1; then \
+			printf "Установка swiftformat через Homebrew...\n"; \
+			brew install swiftformat; \
+		else \
+			printf "$(RED)Ошибка: swiftformat не найден, а Homebrew отсутствует. Установите Homebrew (https://brew.sh) и выполните 'brew install swiftformat'$(RESET)\n"; \
+			exit 1; \
+		fi; \
+	else \
+		printf "$(GREEN)swiftformat уже установлен$(RESET)\n"; \
+	fi
+
 # Документация
 ## update_readme_versions: Обновить бейджи версий в README.md (Kotlin, Android SDK, Gradle, AGP)
 update_readme_versions:
@@ -364,20 +420,24 @@ update_readme_versions:
 	@bash "$$(git rev-parse --show-toplevel)/scripts/update_readme_versions.sh" "$$(git rev-parse --show-toplevel)"
 	@printf "$(GREEN)Версии обновлены успешно$(RESET)\n"
 
-## setup_git_hooks: Настроить Git hooks (schema-guard Room, домен-guard, версии в README)
+## setup_git_hooks: Настроить Git hooks (schema-guard Room, домен-guard, версии в README, pre-push swiftformat)
 setup_git_hooks:
 	@printf "$(YELLOW)Настройка Git hooks...$(RESET)\n"
 	@if [ ! -f ".githooks/pre-commit" ]; then \
 		printf "$(RED)Файл .githooks/pre-commit не найден$(RESET)\n"; \
 		exit 1; \
 	fi
-	@chmod +x .githooks/pre-commit
+	@if [ ! -f ".githooks/pre-push" ]; then \
+		printf "$(RED)Файл .githooks/pre-push не найден$(RESET)\n"; \
+		exit 1; \
+	fi
+	@chmod +x .githooks/pre-commit .githooks/pre-push
 	@git config core.hooksPath .githooks
 	@printf "$(GREEN)Git hooks настроены: core.hooksPath = .githooks$(RESET)\n"
-	@printf "$(YELLOW)Теперь pre-commit хук проверяет схемы Room (bump версии) и чистоту домена и обновляет версии в README.md$(RESET)\n"
+	@printf "$(YELLOW)Теперь pre-commit хук проверяет схемы Room (bump версии) и чистоту домена и обновляет версии в README.md, pre-push — форматирование Swift (swiftformat --lint)$(RESET)\n"
 
 # Запуск всех задач
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test guard_domain scripts-test lint format check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en setup _check_jdk _check_markdownlint update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
+.PHONY: help build clean test guard_domain scripts-test lint format format-ios check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots setup _check_jdk _check_markdownlint _check_swiftformat update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab

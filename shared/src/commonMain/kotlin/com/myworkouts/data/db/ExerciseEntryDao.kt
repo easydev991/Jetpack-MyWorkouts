@@ -32,6 +32,16 @@ interface ExerciseEntryDao {
     suspend fun getById(id: Long): ExerciseEntryEntity?
 
     /**
+     * Реактивный поток полной записи по `id` (entry-edit-mode iOS-клиента):
+     * полный [ExerciseEntryEntity] — в отличие от проекции
+     * [EntryListItemWithExerciseEntity] включает `created_at` и
+     * `exercise_id`, нужные updateEntry и предзаполнению формы. Эмиссия на
+     * каждое изменение записи; несуществующий id — `null`-эмиссия.
+     */
+    @Query("SELECT * FROM exercise_entries WHERE id = :id")
+    fun observeById(id: Long): Flow<ExerciseEntryEntity?>
+
+    /**
      * Базовый реактивный JOIN-запрос записей на каталог упражнений
      * (design Decision 1): широкая проекция
      * [EntryListItemWithExerciseEntity] — 9 колонок строки списка плюс

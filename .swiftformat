@@ -1,0 +1,7 @@
+--ifdef no-indent
+--header strip
+--trailingCommas never
+
+--disable swiftTestingTestCaseNames
+
+--exclude **/build,**/DerivedData

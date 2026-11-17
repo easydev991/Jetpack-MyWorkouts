@@ -8,8 +8,8 @@ gradle-цель `assembleXCFramework` (из коробки KMP-плагина) �
 `SharedKit.xcframework` (срезы `ios-arm64` + `ios-arm64-simulator`:
 iosX64 не подключается — Intel-симуляторы не используются, x86_64-среза
 нет) в `shared/build/XCFrameworks/debug|release` — каталог по
-конфигурации, имена строчные (NativeBuildType.name; фактические имена
-каталогов подтвердить на прогоне задачи 1.2).
+конфигурации, имена строчные (NativeBuildType.name; фактически `debug/`
+и `release/` — подтверждено прогоном задачи 1.2).
 Статический — проще всего: линковка на этапе сборки app, нечего
 embedded-подписывать, «XCFrameworks»-каталог не попадает в бандл.
 `export(...)`: собственные публичные декларации `:shared` (use-case'ы,
@@ -20,11 +20,12 @@ embedded-подписывать, «XCFrameworks»-каталог не попад
 Требуют экспорта: kotlinx-datetime (`LocalDate`/`TimeZone` в сигнатурах
 статистики — `computeCategoryStats`/`computeCategoryStatsWindows`/
 `visibleStatsPeriods`) и kotlinx-io (`Source`/`Sink` в сигнатурах
-бэкап-юзкейсов) — обе сейчас `implementation` в `shared/build.gradle.kts`,
-без экспорта вызовы StatsVM (6.1/6.3) и бэкапа (6.4) из Swift не
-скомпилируются. Coroutines-типы (`Flow`/`CoroutineScope` в сигнатурах
-репозитория/фабрики) — проверить наличие в заголовке на прогоне 1.2,
-добавить export при необходимости.
+бэкап-юзкейсов) — обе переведены из `implementation` в `api`
+(задача 1.2, `shared/build.gradle.kts:54,55`); без экспорта вызовы
+StatsVM (6.1/6.3) и бэкапа (6.4) из Swift не скомпилируются. Coroutines-типы (`Flow`/`CoroutineScope` в сигнатурах
+репозитория/фабрики) экспортированы: `export(libs.kotlinx.coroutines.core)`
+(`shared/build.gradle.kts:59`) — типы присутствуют в сгенерированном
+`SharedKit.h` (проверено rg по заголовку).
 Точка вызова gradle для change'а — `./gradlew :shared:assembleXCFramework`
 (Debug-вариант для разработки; release-срез — на этап fastlane).
 Стаб-исходники экранов менять нельзя: каркас SwiftUI-MyWorkouts
@@ -40,7 +41,8 @@ embedded-подписывать, «XCFrameworks»-каталог не попад
 folder-reference (kind: folder) на каталог артефакта с относительным
 путём — паритет подхода «build сначала gradle, потом xcodebuild», в
 Makefile
-цель `ios-build` делает оба шага в одном вызове).
+цель `ios-build` (создаётся задачей 7.1) делает оба шага в одном
+вызове).
 Composition root — `AppDependencies.swift` (тип, собираемый в
 `SwiftUI_MyWorkoutsApp.init`): `WorkoutDatabaseFactory.create`/
 `createInMemory` (второй — только тестам), `AppSettingsDataStore`/
@@ -50,11 +52,12 @@ use-case'ы. Платформенный путь БД/файлов уже реа
 и «один инстанс на файл» — в composition root, паритет Android
 (lazy-синглтоны приложения). `PlatformContext` на iOS — маркер (фаза 3),
 но фабрика требует его как обязательный аргумент (`create`/
-`createInMemory`), а iosMain-actual объявляет `private constructor()` —
-инстанс не создать ни в iosMain, ни из Swift. Задача 2.1 правит iosMain:
-публичный маркер-инстанс (например, `object IosPlatformContext :
-PlatformContext()`); это допустимая правка `:shared` (как правка
-`build.gradle.kts` в 1.2), Android-ветка ядра не трогается.
+`createInMemory`), а до задачи 2.1 iosMain-actual объявлял
+`private constructor()` — инстанс было не создать ни в iosMain, ни из
+Swift; задача 2.1 сняла `private` и добавила публичный маркер-инстанс
+(`object IosPlatformContext : PlatformContext()`); это допустимая правка
+`:shared` (как правка `build.gradle.kts` в 1.2), Android-ветка ядра
+не трогается.
 
 ## D3 — ViewModel: @Observable поверх use-case'ов
 
@@ -63,19 +66,54 @@ Android-VM (`ui/state/`) и вызовы use-case'ов (сплит оговор�
 Android-VM может разбиваться на несколько тонких iOS-VM по подвью —
 `OverviewViewModel` → `StatsVM`/`RecordsVM`/`ActivityVM` по вкладкам
 хаба overview, каждый зеркалит свой sub-state `OverviewUiState`);
-`@Observable` (iOS 17),
-проект-настройка `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` — VM
+`@Observable` (iOS 17); настройка app-таргета
+`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`
+(`project.xcproj:93`; тест-таргеты default-изоляцию не получают —
+VM-тесты помечают `@MainActor` сами) — VM
 MainActor по умолчанию; suspend-вызовы ядра — в `Task {}`; Flow-стримы —
 `AsyncStream`/`for await` в `Task`, отмена при deinit (`Task.cancel`).
 SKIE не подключается (обход Interop вручную: колбэки/стримы ядра
 оборачиваются в VM-слое — ограниченный объём, ядровых потоков ~10,
 паритет переноса — прецедент Android→SwiftUI-порта JetpackDays
-(его iOS-версия — SwiftUI-Days)). Тесты VM — XCTest
-unit-target: логика состояния (инициализация, реакции на вызовы) —
+(его iOS-версия — SwiftUI-Days)). Тесты VM — unit-target на
+Swift Testing (design D6); XCTest — только UI-автоматизация:
+логика состояния (инициализация, реакции на вызовы) —
 TDD для нетривиальных VM; тонкие проходные не тестируются отдельно
-(паритет Android: ui-тесты по факту).
+(паритет Android: ui-тесты по факту); написанные на XCTest unit-тесты
+секций 1–4 (включая ping-тест каркаса из 1.1) мигрируются на Swift
+Testing follow-up вне change (оговорка D6).
 
 ## D4 — навигация и экраны: TabView + NavigationStack, паритет Screen
+
+Структура файлов (Xcode-проект на файловой синхронизации —
+`{kind: folder}`: группы = директории на диске, новые файлы создаются
+сразу в целевых папках, pbxproj не правится): экраны —
+`Screens/{Main,Entry,Root,Exercises,More,Overview}/` (по файлу на
+экран, экранные ряды — рядом с экраном), VM — `ViewModels/`,
+телеметрия/review-порты — `Services/Telemetry/`, форматтеры и
+утилиты — `Utilities/` (паритет `EntryValueFormatter.kt`/
+`DurationFormatter.kt`), корень — `SwiftUI_MyWorkoutsApp.swift`,
+`AppDependencies.swift`, ресурсы.
+
+Конвенции UI (стандартные компоненты прежде всего): системные
+компоненты SwiftUI везде, где только можно (`List`, `toolbar`,
+`Menu`, системные стили кнопок `.borderedProminent`/`.bordered`);
+кастомный дизайн — минимум. Навигация назад — системная back-кнопка
+и свайп-жест: `.navigationBarBackButtonHidden(true)` запрещён
+(скрывает и поп-жест); перехват с подтверждением — только при риске
+потери данных (паритет `BackHandler`): кастомная стрелка появляется
+динамически — `navigationBarBackButtonHidden(uiState.hasUnsavedChanges)`.
+Нижние панели (safeAreaInset) — без подложек (`.background(.bar)`
+и подобных не применять). При создании/ревью iOS UI — навык
+`swiftui-specialist` (references: structure, dataflow, localization,
+soft-deprecation).
+
+UI-тесты и screenshots-lane запускаются с launch-аргументом `-uiTest`:
+app-side `UiTestConfigurator` (DEBUG) глушит UIView-анимации и ускоряет
+CA-часы всех окон ×100 (`layer.speed` + observer на новые окна) —
+глобальный UIView-флаг не покрывает CA-переходы (NavigationStack,
+алерты, клавиатура), из-за них XCUITest ждёт quiescence и тапает
+«в середине анимации».
 
 Корень — `TabView` по `BottomTabs` (3 таба: тренировки, упражнения,
 ещё; видимость вкладки упражнений — настройка с MoreScreen, паритет
@@ -99,21 +137,54 @@ more. Donut-диаграммы и heatmap — Canvas/Swift Charts по мест�
 не применимы — ключ DataStore `use_dynamic_colors` игнорируется,
 тогл на AppearanceScreen не переносится.
 
+
+**Порт-карта экранов↔VM** (паритет Android → iOS; актуальность —
+codebase map и `Screens/`):
+
+| Android (`ui/screens/`) | iOS (`Screens/`) | VM (`ViewModels/`) |
+| --- | --- | --- |
+| `root/RootScreen.kt` + `navigation/Screen.kt` | `Root/RootView.swift` | — (TabView + NavigationStack, фабрики VM) |
+| `main/MainScreen.kt` | `Main/MainScreen.swift` | `MainViewModel` |
+| `entry/EntryCreateScreen.kt` | `Entry/EntryCreateScreen.swift` | `EntryCreateViewModel` |
+| `entrydetail/EntryDetailScreen.kt` | `Entry/EntryDetailScreen.swift` | `EntryDetailViewModel` |
+| `entry/EntrySettingsScreen.kt` | `Entry/EntrySettingsScreen.swift` | `EntrySettingsViewModel` |
+| `exercises/ExercisesScreen.kt` | `Exercises/ExercisesScreen.swift` | `ExercisesViewModel` |
+| `exercises/ArchivedExercisesScreen.kt` | `Exercises/ArchivedExercisesScreen.swift` | `ArchivedExercisesViewModel` |
+| `exercises/CategoryCreateScreen.kt` | `Exercises/CategoryCreateScreen.swift` | `CategoryCreateViewModel` |
+| `exercises/ExerciseCreateScreen.kt` | `Exercises/ExerciseCreateScreen.swift` | `ExerciseCreateViewModel` |
+| `more/MoreScreen.kt` | `More/MoreScreen.swift` | — (статичное меню) |
+| SAF-пикеры бэкапа в `appdata/AppDataScreen.kt` | `More/BackupDocumentPicker.swift` | — (UIDocumentPickerViewController, использует `Overview/AppDataScreen.swift`) |
+| `overview/OverviewScreen.kt` | `Overview/OverviewScreen.swift` | `OverviewHubViewModel` (в файле экрана) |
+| `overview/StatsScreen.kt` | `Overview/StatsScreen.swift` | `StatsViewModel` |
+| `overview/RecordsScreen.kt` | `Overview/RecordsScreen.swift` | `RecordsViewModel` |
+| `overview/ActivityScreen.kt` | `Overview/ActivityScreen.swift` | `ActivityViewModel` |
+| `overview/OverviewSettingsScreen.kt` | `Overview/OverviewSettingsScreen.swift` | `OverviewSettingsViewModel` |
+| `appearance/AppearanceScreen.kt` | `Overview/AppearanceScreen.swift` | `AppearanceViewModel` |
+| `appdata/AppDataScreen.kt` | `Overview/AppDataScreen.swift` | `AppDataViewModel` |
+
+На Android `Stats`/`Records`/`Activity` рендерятся с состоянием от
+общего `OverviewViewModel`; на iOS — сплит design D3, у каждой вкладки
+свой `@Observable`-VM. Экранные ряды (`ExerciseListItemRow`,
+`CategoryListItemRow`) и `ExerciseIcons` живут рядом со своими экранами
+в `Screens/Exercises/`.
+
 ## D5 — телеметрия и review-порт: Firebase iOS SDK
 
 SPM-пакет `firebase-ios-sdk` (внутри — FirebaseCrashlytics,
 FirebaseAnalytics), `GoogleService-Info.plist` в bundle — добавление
-iOS-приложения в Firebase-проект (bundle id `com.oleg991.SwiftUI-
-MyWorkouts`, паритет Android com.myworkouts — отдельное приложение в
+iOS-приложения в Firebase-проект (bundle id
+`com.oleg991.SwiftUI-MyWorkouts`, паритет Android com.myworkouts —
+отдельное приложение в
 том же проекте). plist НЕ коммитится (прецедент SwiftUI-Days
 gitignore). Решение зафиксировано 17.11: файл живёт в самом app-репо —
 `SwiftUI-MyWorkouts/GoogleService-Info.plist` (gitignore корня), источник —
 Firebase-консоль; ios-fastlane-secrets для плиста не используется
 (репо — только машинно-общие секреты, ASC-ключ; fastlane-лейн передаёт
 `gsp_path` внутрь app-репо — паттерн `SwiftUI-Days/Fastfile`). Файл
-уже на месте, задача 3.1 сводится к подключению в Xcode-проект.
+на месте и подключён в Xcode-проект (target-membership в
+`project.xcproj`).
 Реализации портов: `FirebaseCrashReporter` (recordException/лог) и
-`ReviewFlowLauncher` → `SKStoreReviewController.requestReview`
+`ReviewFlowLauncher` → флаг `ReviewRequestService` + `@Environment(\.requestReview)`
 (с счётчиками `ReviewCountersDataStore` — они в ядре) — реализации
 общих портов ядра `:shared`. Аналитика — собственные Swift-протокол
 `AnalyticsProvider` и enum событий `AnalyticsEvent` в SwiftUI-слое
@@ -125,9 +196,16 @@ Debug-режим — noop-реализации паритет Android (`BuildCon
 
 ## D6 — тесты и отложенные проверки фазы 3
 
-Unit-target (`SwiftUI-MyWorkoutsTests`, host = app): XCTest на
-репозитории/VM с `createInMemory` — реальный Room KMP на симуляторе.
-TDD-проверка отложенного D6 фазы 3 — два XCTest на in-memory БД.
+Unit-target (`SwiftUI-MyWorkoutsTests`, host = app): unit-тесты —
+**Swift Testing** по проектному навыку `swift-testing` (`.agents/skills/swift-testing`) (`import Testing`,
+`#expect`/`try #require`, русские описания в `@Test("...")`,
+параметризация при дублировании, параллельная безопасность);
+**XCTest — только для UI-автоматизации** (`XCUIApplication`, UI-таргет).
+Тесты на репозитории/VM с `createInMemory` — реальный Room KMP на
+симуляторе. Существующие XCTest-тесты секций 1–4 (включая ping-тест
+каркаса из 1.1) мигрируются на Swift Testing после завершения порта
+(follow-up вне change).
+TDD-проверка отложенного D6 фазы 3 — два теста на in-memory БД.
 (1) Прямой тест дискриминатора: expect/actual `isConstraintViolation`
 снимается с `internal` (public — правило AGENTS.md для вызовов из
 тестов; правка видимости, поведение не меняется), сфабрикованный
@@ -141,22 +219,55 @@ TDD-проверка отложенного D6 фазы 3 — два XCTest на
 сбой не маппится» через публичный API репозитория без реальной гонки
 (safety-net фазы 3) недостижим — покрывается только прямым тестом.
 Реальное сообщение FK от Room на iOS без гонки не наблюдается
-(остаётся допущением фазы 3): при выявленном несовпадении —
-fallback-дискриминатор по оговорке фазы 3 (например, по коду ошибки
-SQLite); решение фиксируется при выполнении задачи 2.4. Полный en-словарь ключей упражнений
+(остаётся допущением фазы 3). Исход зафиксирован по выполнении 2.4
+(задача закрыта, unit-цель зелёная — прогон 2.5): сфабрикованное
+«FOREIGN KEY constraint failed» распознаётся, не-констрейнт — нет;
+рантайм-путь deleteExercise возвращает `LinkedEntriesDeletionException`
+через pre-check; реальное FK-сообщение не наблюдалось, расхождения
+не выявлено — fallback-дискриминатор не потребовался и не применялся;
+при будущей реальной гонке с несовпадением — fallback по оговорке
+фазы 3 (например, по коду ошибки SQLite). Полный en-словарь ключей упражнений
 (iosMain en-словарь, фаза 3 отложила) — TDD-тест: для каждого ключа
-шаблона en-название существует и непусто (XCTest по ключам
+шаблона en-название существует и непусто (тест по ключам
 `StandardExerciseTemplate` — паритет tasks 5.2). XCUITests (UITests-таргет) — smoke-сценарии: запуск, создание
-и сохранение записи, удаление упражнения. Скриншоты для App Store —
-fastlane lane по паттерну SwiftUI-Days (симулятор, локали ru/en) —
-после готовности экранов; в change — lane + 1 прогон smoke.
+и сохранение записи, удаление упражнения (в т.ч. с записями — ошибка),
+архив → восстановление упражнения, экспорт→импорт round-trip,
+смоук на iPad-симуляторе; набор сценариев — tasks 4.3/5.4/6.4/7.5.
+Скриншоты для App Store —
+fastlane lane по паттерну SwiftUI-Days (устройства — паритет SwiftUI-Days:
+iPhone 15 Pro Max + iPad Pro 12.9" 6th generation — семьи 6.7"/13",
+принимаемые ASC; локали ru/en) —
+после готовности экранов; в change — lane + 1 прогон smoke (только
+валидация автоматизации, набор не коммитится: чистовые скриншоты
+App Store — после дизайн-ревью и правок UI, вне change).
 
 ## D7 — гейты, инфраструктура, регресс Android
 
 Makefile: `ios-build` (gradle assembleXCFramework + xcodebuild),
-`ios-test` (xcodebuild test unit+UI, симулятор), `ios-screenshots`
-(fastlane). Fastlane — лейны по паттерну SwiftUI-Days (build, tests,
-screenshots; secrets — ios-fastlane-secrets). Форматирование Swift-кода —
+`ios-test` (xcodebuild test unit+UI, симуляторы — канонические UDID
+указываются здесь: iPhone 11 —
+UDID 94CFFB4C-5EA2-46AC-A124-EC19E6E14A39, iPad Pro 11-inch (M5) —
+UDID 1BEDA20D-7854-4713-A7D0-39C370AF708F; destination задаётся явно),
+`ios-screenshots`
+(fastlane). Минимальная поддерживаемая версия iOS — deployment target
+17 (`IPHONEOS_DEPLOYMENT_TARGET = 17` у всех трёх таргетов,
+`SwiftUI-MyWorkouts.xcodeproj/project.xcproj:79,119,154`; проект-level
+27.2 перекрыт таргетами) — покрывает рантайм-требование `@Observable`
+(iOS 17); `SWIFT_DEFAULT_ACTOR_ISOLATION` — build-setting тулчейна
+(Xcode 26+/Swift), от deployment target не зависит (D3). Fastlane — лейны
+по паттерну SwiftUI-Days: `screenshots` (simctl-оркестрация, симуляторы —
+iPhone 15 Pro Max UDID E7D79E3C-8E54-4C35-9490-1BA70E008F21 и
+iPad Pro 12.9" (6th gen) UDID 4215BBFC-AD53-4A76-97E1-13D37E9355C4,
+рантайм пары iOS 26.5 — тестовые симуляторы из списка выше не
+переиспользуются), `upload_screenshots` (deliver: только скриншоты,
+`skip_metadata`), `get_next_build_number` и `build_and_upload`
+(TestFlight; доставка — хелперы `asc_key`/`build_and_upload_app` из
+fastlane_common.rb секрета-репо, проект вложен в подпапку — gym-лейн
+делает chdir в папку приложения). Appfile: `app_identifier` +
+`itc_team_id` 127738690 (паритет эталонов). (там make build/test зовут xcodebuild
+напрямую, fastlane — только screenshots; secrets —
+ios-fastlane-secrets). Направление вызовов: make `ios-build`/`ios-test`
+— gradle/xcodebuild напрямую, `ios-screenshots` — fastlane lane. Форматирование Swift-кода —
 swiftformat по образцу SwiftUI-Days: `.swiftformat` в корне репо (конфиг
 Days + исключение build-артефактов), цель `format-ios` отдельная от
 Android-`format` (ktlint + detekt + markdownlint), установка через brew

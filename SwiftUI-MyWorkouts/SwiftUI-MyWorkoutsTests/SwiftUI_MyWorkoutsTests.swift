@@ -1,19 +1,17 @@
-//
-//  SwiftUI_MyWorkoutsTests.swift
-//  SwiftUI-MyWorkoutsTests
-//
-//  Created by Еременко Олег Николаевич on 16.11.2026.
-//
-
+import SharedKit
 import Testing
-@testable import SwiftUI_MyWorkouts
 
+/// Пинг публичного API ядра `:shared` (SharedKit) из Swift —
+/// tasks.md 1.1 (design D1/D6). Реальный пинг БД через
+/// `WorkoutDatabaseFactory.createInMemory` — задача 2.2 (после 2.1).
 struct SwiftUI_MyWorkoutsTests {
-
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-        // Swift Testing Documentation
-        // https://developer.apple.com/documentation/testing
+    /// Шаблон стандартных упражнений — 13 позиций (паритет
+    /// контракт-теста `StandardExercisesTemplateTest` на Android).
+    @Test("Шаблон стандартных упражнений содержит 13 позиций")
+    func standardExercisesTemplateHas13Positions() {
+        #expect(
+            StandardExercisesTemplateKt.standardExercisesTemplate.count == 13,
+            "Контракт стандартного набора — 13 позиций"
+        )
     }
-
 }
