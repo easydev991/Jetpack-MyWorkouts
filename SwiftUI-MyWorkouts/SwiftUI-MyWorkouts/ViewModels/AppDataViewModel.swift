@@ -250,18 +250,18 @@ final class AppDataViewModel {
 
     // MARK: Операции (паритет exportBackup/restoreFromBackup/deleteAllData)
 
-    /// Экспорт резервной копии в файл `url`: настройки вкладок читаются
-    /// снапшотом из dataStore (design D8), открытие потока записи
-    /// передаётся в use-case suspend-фабрикой — файл открывается только
-    /// после успешного снимка и сборки JSON, при сбое существующий
-    /// документ не обнуляется. Действие логируется независимо от исхода;
-    /// сбой — в crash-репортер и `AppError` (design D8, D10).
+    // Экспорт резервной копии в файл `url` — test-seam, в продакшн-коде
+    // не вызывается (экран идёт через exportBackupToTemp + пикер,
+    // паритет Android-пикера asCopy): покрыть полный экспорт по
+    // произвольному URL в тестах без temp-пикера. В release не входит.
+    #if DEBUG
     func exportBackup(to url: URL) {
         analyticsProvider.log(event: .UserAction(action: .CREATE_BACKUP, value: nil))
         runOperation { [self] in
             await exportOperation(url: url)
         }
     }
+    #endif
 
     /// Экспорт в temp-файл перед открытием пикера «сохранить копию».
     /// Экспортный UIDocumentPickerViewController работает в режиме
@@ -410,12 +410,11 @@ final class AppDataViewModel {
             return Self.isBackupException(error: error, outcome: outcome) ? .errorInvalidFile : .errorImport
         }
         // Настройки применяются только после успешного восстановления
-        // (design D8): напрямую из результата недоступны (бокс Result
-        // непрозрачен) — снимок с тех же байт чистым парсером ядра;
+        // (design D8): напрямую из результата недоступны (бокс suspend-
+        // Result в ObjC-мосте opaque, прецедент DatabaseInteropSmokeTests)
+        // — снимок с тех же байт чистым парсером ядра;
         // `nil` (бэкап v1) — DataStore не трогается
-        let settings: BackupSettings? = if let unwrapped = outcome as? BackupSettings {
-            unwrapped
-        } else if let raw {
+        let settings: BackupSettings? = if let raw {
             BackupFileDtoKt.parseBackupJson(raw: raw).settings
         } else {
             // Файл не прочитан — success невозможен (use-case отверг бы

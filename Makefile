@@ -177,18 +177,25 @@ screenshots-en: ; $(MAKE) screenshots LOCALES=en-US
 
 # iOS-часть (SwiftUI-MyWorkouts, design D7): make вызывает gradle и
 # xcodebuild напрямую, fastlane — только скриншоты (ios-screenshots).
-# Секреты iOS-сборке не нужны (GoogleService-Info.plist не коммитится,
-# берётся из Firebase-консоли локально).
+# GoogleService-Info.plist не коммитится, но лежит в папке исходников —
+# folder-sync включает его в бандл (паритет эталона SwiftUI-Days, где
+# configure() безусловный). НА НОВОЙ МАШИНЕ скачать plist из Firebase-консоли
+# в SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/ ДО первого запуска: без него
+# приложение падает на старте (сборка при этом проходит).
 # Канонические симуляторы (design D7): destination задаётся явно по UDID
 IOS_SIM_IPHONE_UDID := 94CFFB4C-5EA2-46AC-A124-EC19E6E14A39
 IOS_SIM_IPAD_UDID := 1BEDA20D-7854-4713-A7D0-39C370AF708F
 XCODE_PROJECT := SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj
 IOS_SCHEME := SwiftUI-MyWorkouts
+# fastlane — через Bundler (версия гема зафиксирована Gemfile.lock,
+# паритет эталона SwiftUI-Days); Ruby — rbenv по .ruby-version
+RUBY_VERSION := $(shell cat .ruby-version)
+BUNDLE_EXEC := RBENV_VERSION=$(RUBY_VERSION) bundle exec
 
-## ios-build: Сборка iOS-приложения: xcframework ядра (:shared) + xcodebuild build (Debug, симулятор iPhone 11 из design D7)
+## ios-build: Сборка iOS-приложения: xcframework ядра (:shared, только Debug-вариант — полный алиас assembleXCFramework остался архивному флоу) + xcodebuild build (Debug, симулятор iPhone 11 из design D7)
 ios-build:
 	@printf "$(YELLOW)Собираю SharedKit.xcframework (:shared, Debug)...$(RESET)\n"
-	./gradlew :shared:assembleXCFramework --console=plain
+	./gradlew :shared:assembleSharedKitDebugXCFramework --console=plain
 	@printf "$(YELLOW)Сборка SwiftUI-MyWorkouts (iPhone 11, iOS Simulator)...$(RESET)\n"
 	xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -sdk iphonesimulator -configuration Debug -destination 'platform=iOS Simulator,id=$(IOS_SIM_IPHONE_UDID)' build
 
@@ -206,8 +213,12 @@ ios-screenshots:
 		printf "$(RED)fastlane/Fastfile не найден$(RESET)\n"; \
 		exit 1; \
 	fi
-	@printf "$(YELLOW)Запуск fastlane-лейна screenshots...$(RESET)\n"
-	fastlane screenshots
+	@if [ ! -f Gemfile.lock ]; then \
+		printf "$(RED)Gemfile.lock не найден — выполни bundle lock (паритет эталона SwiftUI-Days)$(RESET)\n"; \
+		exit 1; \
+	fi
+	@printf "$(YELLOW)Запуск fastlane-лейна screenshots (bundle exec, версия из Gemfile.lock)...$(RESET)\n"
+	$(BUNDLE_EXEC) fastlane screenshots
 
 ## scripts-test: Запуск unit-тестов Python-скриптов
 scripts-test:

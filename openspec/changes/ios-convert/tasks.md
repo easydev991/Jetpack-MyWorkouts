@@ -249,3 +249,98 @@
 - [x] 8.2 Ревью change'а (повторные круги ревью до нуля замечаний),
   ponytail-ревью сквоша,
   validate --strict; сквош коммитов задачи с наследованием дат.
+
+## 9. Быстрое действие лаунчера «Добавить тренировку» (паритет Android
+add-workout-шортката; эталон SwiftUI-Days)
+
+- [x] 9.1 ТЕСТ (TDD): Swift Testing (`@Test` по навыку swift-testing
+  (проектный, .agents/skills)) — портирование тестов эталона:
+  `QuickActionTypeTests` (известный тип shortcut-а маппится в действие;
+  закреплённый идентификатор; статический item в Info.plist использует
+  тот же идентификатор — Bundle.main, юнит-таргет hosted) и
+  `QuickActionServiceTests` (consume ровно один раз на запрос; ре-arm;
+  монотонный счётчик; распознанный/неизвестный/отсутствующий shortcut).
+  До реализации — красные (типов нет), после 9.2 — зелёные.
+- [x] 9.2 Реализация: `Services/QuickActionType.swift` +
+  `Services/QuickActionService.swift` (@Observable, счётчик запросов +
+  consume — структура эталона; без синглтона — владелец сервиса
+  `AppDelegate`, в SwiftUI доставляется environment-инъекцией);
+  `AppDelegate` + `AppDelegateSceneDelegate` (cold launch —
+  `configurationForConnecting` с `options.shortcutItem`, warm —
+  `performActionFor` через сцену; чистка динамических shortcut-ов
+  предыдущих версий); статический item в
+  `SupportingFiles/Info.plist` (иконка plus, тип
+  `com.oleg991.SwiftUI-MyWorkouts.addWorkout`); локализация титула
+  в `InfoPlist.xcstrings` («Add workout» / ru «Добавить тренировку» —
+  паритет `add_workout`); инъекция сервиса в корне окна
+  `SwiftUI_MyWorkoutsApp`; `RootView` — потребление запроса (onAppear +
+  onChange счётчика): guard-резолвер «форма уже в пути выбранной
+  вкладки» (паритет `ShortcutLaunchResolver` — не только наверху:
+  форма/настройки записи над ней), лог `.UserAction(.OPEN_ENTRY_CREATE)`
+  тем же событием, что FAB, push `entryCreateRoute()` в путь текущей
+  вкладки (паритет Android: форма поверх стека, вкладка не
+  переключается).
+- [x] 9.3 Верификация секции: юнит-цель зелёная (точечный прогон
+  QuickAction-сюит + полный юнит-таргет), `make format-ios` чисто,
+  app собирается; cold/warm доставка — ручной чек владельца на
+  симуляторе (долгое нажатие на иконку; автотестом недостижимо).
+  Итог 20.11: первый cold-чек выявил потерю тёплых запросов (каст
+  `UIApplication.shared.delegate as? AppDelegate` возвращал nil —
+  динамический подкласс адаптора рапортует тип `UIApplicationDelegate`);
+  фикс — доставка из сцены через `Notification.quickActionPerformed`
+  с пересылкой в сервис из AppDelegate; повторный owner-чек 20.11 —
+  cold, warm и warm-над-деталью открывают форму (файл-лог
+  `Documents/quickaction.log`).
+
+## 10. Маркетплейс-скриншоты iOS: SnapshotHelper, фикстура Android,
+README (design D7; эталон SwiftUI-Days)
+
+- [x] 10.1 Сидер demo-данных (DEBUG, app-side): порт фикстуры Android
+  `ScreenshotsTest.baseEntries` (9 записей за 3 дня; имена упражнений —
+  en-каталог iOS, константа, каталог одноязычный design D4 — на момент
+  секции; позже имена локализованы секцией 11, сидер резолвит их из
+  ядра по локали прогона) в
+  `Services/ScreenshotDataSeeder.swift` по launch-аргументу
+  `-screenshotSeed`: `deleteAllData` (уже в `-uiTest`) →
+  `importData(categories: [], exercises: [], entries: …)` поверх
+  стандартного каталога, даты — начало дня N дней назад, `createdAt` —
+  формула Android (`daysAgoMillis(1) + index·60s`). Гейт — UiTestConfigurator.
+- [x] 10.2 SnapshotHelper: копия `SnapshotHelper.swift` из эталона в
+  `SwiftUI-MyWorkoutsUITests/`; UI-тест `ScreenshotsTests` (XCTest,
+  паттерн эталона: без skip-гварда — гоняется и в `make ios-test`,
+  snapshot() вне capture PNG не сохраняет; язык — Snapshot.currentLocale): последовательный
+  флоу паритета Android — список (сид) → FAB → заполненная форма
+  (Push-ups, 12 повторов, 5 кг, комментарий по локали) → сохранение
+  («Сегодня») → Обзор: Статистика/Неделя → Рекорды/За подход →
+  Активность; имена снимков = имена Android
+  (1-workouts-list … 6-activity-screen).
+- [x] 10.3 Лейн `screenshots` → `capture_screenshots` (Snapfile уже
+  канонический: iPhone 15 Pro Max + iPad Pro 12.9" 6th gen, ru/en-US);
+  `only_testing` на ScreenshotsTests (4 смоук-теста в capture не бегут);
+  сборка xcframework до capture остаётся; simctl-оркестрация удаляется.
+- [x] 10.4 Набор в гит + README: `.gitignore` — разрешить
+  `fastlane/screenshots/**/*.png` (паритет Android); README
+  SwiftUI-MyWorkouts — таблицы по устройствам (оформление эталона
+  SwiftUI-Days, локаль ru, 6 колонок с Android-заголовками) вместо
+  текста «в репозитории не хранится».
+- [x] 10.5 Верификация секции: `make ios-screenshots` — полный набор
+  6×2×2 PNG, выборочный визуальный контроль кадров (список/форма/
+  статистика); `make ios-test` — UI-сьют зелёный (скриншот-тест без
+  skip-гварда — гоняется и в ios-test, snapshot() вне capture PNG
+  не сохраняет, см. 10.2); коммит набора.
+
+## 11. Локализация имён стандартных упражнений на iOS (паритет Android)
+
+- [x] 11.1 iosMain-резолв `StandardExercises` — словари ru/en, выбор по
+  локали приложения (`NSLocale.preferredLanguages`, отражает пер-апп
+  AppleLanguages); паритет Android: каталог сеется названием локали при
+  первом создании БД (существующие инсталляции имена не меняют —
+  prepopulate-once).
+- [x] 11.2 Swift-потребители: сидер скриншотов — имена по локали прогона
+  (паритет `R.string` фикстуры Android), якоря `ScreenshotsTests`
+  локале-зависимы («Приседания»/«Squats», «Отжимания»/«Push-ups» —
+  точное совпадение, не путается с «на брусьях»/«на коленях»);
+  док-комментарии словарного теста — «название по локали».
+- [x] 11.3 Верификация секции: сборка + словарный юнит-тест зелёные,
+  полный `make ios-test` зелёный, перегенерация набора скриншотов —
+  ru-кадры с русскими именами, en-кадры без изменений; коммит набора.

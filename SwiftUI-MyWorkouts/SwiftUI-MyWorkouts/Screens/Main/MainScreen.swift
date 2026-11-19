@@ -75,12 +75,12 @@ func sectionDateLabel(
 // MARK: - Строка списка записей (паритет EntryListItemRow.kt)
 
 /// Переиспользуемая строка списка записей главного экрана
-/// (паритет `EntryListItemRow`): «название — значение» (оба `FontWeight`
-/// medium), доп. вес при `weightKg > 0`, комментарий (максимум 2 строки).
-/// Иконка упражнения по номеру рисуется векторно в Swift с секции 5
-/// (tasks.md 5.3 «иконки рисуются векторно») — до тех пор тише fallback
-/// паритета Android «null/неизвестный — ничего не рисуется»: место не
-/// резервируется.
+/// (паритет `EntryListItemRow`): «иконка — название — значение» (текст
+/// `FontWeight` medium), доп. вес при `weightKg > 0`, комментарий
+/// (максимум 2 строки). Иконка упражнения рисуется векторно
+/// `ExerciseIconView` (exercise-icon-display): известный номер — иконка
+/// перед названием с отступом, `nil`/неизвестный — ничего не рисуется,
+/// место не резервируется (тихий fallback паритета Android).
 struct EntryRowView: View {
     let item: EntryListItem
     let separator: String
@@ -97,6 +97,12 @@ struct EntryRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 0) {
+                // Отступ только при отрисованной иконке: при `nil` рендер
+                // не выполняется и место под иконку не резервируется
+                if let iconNumber = item.iconNumber {
+                    ExerciseIconView(iconNumber: Int(iconNumber.intValue))
+                        .padding(.trailing, 8)
+                }
                 Text(item.exerciseName)
                     .font(.body)
                     .fontWeight(.medium)
@@ -313,17 +319,12 @@ struct MainScreenContent: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// FAB создания записи (паритет FloatingActionButton, иконка «+»).
+    /// FAB создания записи — общий FabButton (паритет FloatingActionButton).
     private var fab: some View {
-        Button(action: onAddEntryClick) {
-            Image(systemName: "plus")
-                .font(.title2)
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(Circle().fill(Color.accentColor))
-                .accessibilityLabel(String(localized: "add_workout"))
-        }
-        .padding(24)
+        FabButton(
+            action: onAddEntryClick,
+            accessibilityLabel: String(localized: "add_workout")
+        )
     }
 
     /// `List` секций (паритет `EntryListItems`): sticky-заголовки (кроме
@@ -381,7 +382,10 @@ struct MainScreenContent: View {
 
 // MARK: - Форматтеры заголовков секций (общие экземпляры)
 
-private extension DateFormatter {
+/// Не private: форматтеры переиспользуются заголовками секций/дат на других
+/// экранах (DrillEntriesList статистики, строки рекордов) — создание
+/// DateFormatter на рендер дорого.
+extension DateFormatter {
     /// Формат дат текущего года — паритет `DateTimeFormatter.ofPattern("EEE, d MMM")`
     /// с локалью по умолчанию (без ветвления ru/en).
     static let shortSectionDate: DateFormatter = {
@@ -413,7 +417,7 @@ private extension MainScreenContent {
         let previousYear = calendar.date(byAdding: .year, value: -1, to: today)!
         return [
             EntryListItem(
-                id: 2, exerciseName: "Отжимания от пола", iconNumber: nil,
+                id: 2, exerciseName: "Отжимания от пола", iconNumber: KotlinInt(int: 15),
                 sets: 4, reps: KotlinInt(int: 12), durationSec: nil,
                 weightKg: KotlinDouble(double: 5.0), comment: "Широкий хват",
                 date: millis(today, hour: 9)

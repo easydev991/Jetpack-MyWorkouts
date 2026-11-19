@@ -82,21 +82,19 @@ private struct RecordRowView: View {
 
     /// Дата записи-рекордсмена — правило заголовков главного экрана;
     /// «сегодня» там даёт nil, для даты рекорда — краткий формат текущего
-    /// года `EEE, d MMM` (паритет recordDateText).
+    /// года `EEE, d MMM` (паритет recordDateText). Форматтеры — общие
+    /// статические экземпляры: создание DateFormatter на каждую строку на
+    /// рендер дорого.
     private var dateText: String {
         let today = Date()
-        let currentYearFormatter = DateFormatter()
-        currentYearFormatter.dateFormat = "EEE, d MMM"
-        let archiveFormatter = DateFormatter()
-        archiveFormatter.dateFormat = "EEE, dd.MM.yyyy"
         let date = Date(timeIntervalSince1970: Double(record.dateMillis) / 1000)
         return sectionDateLabel(
             date: date,
             today: today,
             yesterdayLabel: String(localized: "entry_section_yesterday"),
-            currentYearFormatter: currentYearFormatter,
-            archiveFormatter: archiveFormatter
-        ) ?? currentYearFormatter.string(from: date)
+            currentYearFormatter: .shortSectionDate,
+            archiveFormatter: .archiveSectionDate
+        ) ?? DateFormatter.shortSectionDate.string(from: date)
     }
 
     var body: some View {

@@ -57,7 +57,9 @@ struct EntryCreateScreenContent: View {
     var onOpenSettings: () -> Void = {}
     var onBackClick: () -> Void = {}
 
-    @State private var showConfirmDialog = false
+    /// Тема экрана — вариант растеризации иконок пунктов меню
+    /// (`ExerciseMenuIcons.image(for:isDark:)`).
+    @Environment(\.colorScheme) private var colorScheme
 
     private var calendar: Calendar {
         .current
@@ -79,22 +81,12 @@ struct EntryCreateScreenContent: View {
                     : String(localized: "entry_create_title")
             )
             .navigationBarTitleDisplayMode(.inline)
-            // Системная back-кнопка (и свайп назад) — стандарт; кастомная
-            // стрелка с подтверждением появляется только при несохранённых
-            // изменениях (паритет BackHandler, design Decision 3): скрытие
-            // системной кнопки отключает и поп-жест.
-            .navigationBarBackButtonHidden(uiState.hasUnsavedChanges)
+            // Перехват закрытия при несохранённых изменениях — общий
+            // модификатор форм (паритет BackHandler, design Decision 3)
+            .unsavedChangesGuard(hasChanges: uiState.hasUnsavedChanges, onClose: onBackClick)
+            // Настройки видимости полей — единственная точка входа
+            // на экран настроек (паритет actions TopAppBar)
             .toolbar {
-                if uiState.hasUnsavedChanges {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: attemptClose) {
-                            Image(systemName: "chevron.backward")
-                                .accessibilityLabel(String(localized: "back"))
-                        }
-                    }
-                }
-                // Настройки видимости полей — единственная точка входа
-                // на экран настроек (паритет actions TopAppBar)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(action: onOpenSettings) {
                         Image(systemName: "gearshape")
@@ -105,29 +97,6 @@ struct EntryCreateScreenContent: View {
             .safeAreaInset(edge: .bottom) {
                 saveBottomBar
             }
-            .alert(
-                String(localized: "entry_confirm_close_dialog_title"),
-                isPresented: $showConfirmDialog
-            ) {
-                Button(String(localized: "entry_confirm_close"), role: .destructive) {
-                    showConfirmDialog = false
-                    onBackClick()
-                }
-                Button(String(localized: "cancel"), role: .cancel) {
-                    showConfirmDialog = false
-                }
-            } message: {
-                Text(String(localized: "entry_confirm_close_dialog_message"))
-            }
-    }
-
-    private func attemptClose() {
-        // Подтверждение только при «есть что терять» (design Decision 1)
-        if uiState.hasUnsavedChanges {
-            showConfirmDialog = true
-        } else {
-            onBackClick()
-        }
     }
 
     /// Скроллящаяся форма ввода (паритет `EntryCreateForm`): поля
@@ -224,51 +193,63 @@ struct EntryCreateScreenContent: View {
     }
 
     /// Выпадающий список упражнений каталога (паритет
-    /// `ExerciseDropdownField`): меню с опциями каталога.
+    /// `ExerciseDropdownField`): меню с опциями каталога; опция с известным
+    /// номером иконки — иконка перед названием (паритет leadingIcon
+    /// DropdownMenuItem), `nil`/неизвестный — только текст (слот иконки
+    /// не занимает места).
     private var exerciseField: some View {
         Menu {
             ForEach(uiState.exercises, id: \.id) { exercise in
-                Button(exercise.name) {
-                    onExerciseChange(exercise)
+                if let icon = ExerciseMenuIcons.image(for: exercise.iconNumber.map { Int($0.intValue) }, isDark: colorScheme == .dark) {
+                    Button {
+                        onExerciseChange(exercise)
+                    } label: {
+                        Label {
+                            Text(exercise.name)
+                        } icon: {
+                            Image(uiImage: icon)
+                        }
+                    }
+                } else {
+                    Button(exercise.name) {
+                        onExerciseChange(exercise)
+                    }
                 }
             }
         } label: {
-            outlinedFieldBox(
-                label: String(localized: "entry_field_exercise"),
-                content: {
-                    Text(uiState.selectedExercise?.name ?? String(localized: "entry_hint_select_exercise"))
-                        .foregroundStyle(uiState.selectedExercise == nil ? .secondary : .primary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            )
+            OutlinedFieldBox(label: String(localized: "entry_field_exercise")) {
+                Text(uiState.selectedExercise?.name ?? String(localized: "entry_hint_select_exercise"))
+                    .foregroundStyle(uiState.selectedExercise == nil ? .secondary : .primary)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
     /// Выпадающий список длительности (паритет `DurationDropdownField`):
     /// значения 5..3600 с шагом 5, отображение через форматтер длительности.
+    /// Набор из 720 опций и их локализованные подписи кэшируются один раз:
+    /// SwiftUI строит содержимое `Menu` на каждый рендер формы — форматы
+    /// (plurals-ресурсы) в каждом вводе символа давали осязаемый лаг.
     private var durationField: some View {
         Menu {
-            ForEach(Array(stride(from: 5, through: 3600, by: 5)), id: \.self) { seconds in
-                Button(DurationFormatter.formatDurationLocalized(Int32(seconds))) {
-                    onDurationChange(Int32(seconds))
+            ForEach(Self.durationOptions, id: \.seconds) { option in
+                Button(option.label) {
+                    onDurationChange(option.seconds)
                 }
             }
         } label: {
-            outlinedFieldBox(
-                label: String(localized: "entry_field_duration"),
-                content: {
-                    Text(
-                        uiState.durationSec.map { DurationFormatter.formatDurationLocalized($0) }
-                            ?? String(localized: "entry_duration_not_selected")
-                    )
-                    .foregroundStyle(uiState.durationSec == nil ? .secondary : .primary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            )
+            OutlinedFieldBox(label: String(localized: "entry_field_duration")) {
+                Text(
+                    uiState.durationSec.map { DurationFormatter.formatDurationLocalized($0) }
+                        ?? String(localized: "entry_duration_not_selected")
+                )
+                .foregroundStyle(uiState.durationSec == nil ? .secondary : .primary)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -289,28 +270,6 @@ struct EntryCreateScreenContent: View {
                 .keyboardType(keyboard)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel(label)
-        }
-    }
-
-    /// Рамочное поле в стиле OutlinedTextField: подпись сверху, контент
-    /// внутри рамки (паритет M3-поля readOnly-дропдаунов).
-    private func outlinedFieldBox(
-        label: String,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack {
-                content()
-                Spacer(minLength: 8)
-            }
-            .padding(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.secondary.opacity(0.4), lineWidth: 1)
-            )
         }
     }
 
@@ -395,6 +354,13 @@ struct EntryCreateScreenContent: View {
         }
         return nil
     }
+
+    /// Опции длительности 5..3600 с шагом 5 и их локализованные подписи —
+    /// общий экземпляр (паритет DURATION_MIN/MAX/STEP_SEC Android).
+    private static let durationOptions: [(seconds: Int32, label: String)] =
+        stride(from: 5, through: 3600, by: 5).map { seconds in
+            (seconds: Int32(seconds), label: DurationFormatter.formatDurationLocalized(Int32(seconds)))
+        }
 }
 
 // MARK: - Превью (светлая + тёмная, locale ru)

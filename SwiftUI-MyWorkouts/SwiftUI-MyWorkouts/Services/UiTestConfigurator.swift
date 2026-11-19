@@ -35,7 +35,15 @@ enum UiTestConfigurator {
     /// отдачи UI; сбой сброса не фатален (тесты толерантны к мусору, а
     /// полный suite начинается с чистой установки).
     private static func resetDatabaseIfNeeded() {
-        let repository = AppDependencies().repository
+        // Реальный корень процесса: хук ставится в App.init до
+        // configureIfNeeded(). Второй AppDependencies здесь создал бы
+        // второе Room-соединение к тому же файлу БД — инвалидация Room
+        // локальна для соединения, и очистка не дошла бы до настоящего
+        // репозитория приложения (потенциальный flaky UI-тестов).
+        guard let repository = SwiftUI_MyWorkoutsApp.dependenciesForTesting?.repository else {
+            NSLog("UiTestConfigurator: хук dependenciesForTesting не установлен — сброс БД пропущен")
+            return
+        }
         let semaphore = DispatchSemaphore(value: 0)
         Task.detached {
             _ = await withCheckedContinuation { (continuation: CheckedContinuation<Any?, Never>) in

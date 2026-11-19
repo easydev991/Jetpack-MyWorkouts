@@ -42,3 +42,8 @@ make help
 Проект собирается в двух `productFlavors` — `rustore` (RuStore, основной канал) и `github` (GitHub Release, альтернативный). Команды `make rustore` (RuStore — все шаги одной командой, включая загрузку в RuStore по API) или `make rustore-draft` → `make rustore-commit VID=<vid>` (черновик + ручная отправка на модерацию); `make apk FLAVOR=github` для APK.
 
 Инструкция по созданию сборки и управлению версиями: [deployment.md](docs/deployment.md)
+
+## iOS
+
+- Нативное SwiftUI-приложение в [SwiftUI-MyWorkouts](SwiftUI-MyWorkouts/README.md) — поверх того же Kotlin Multiplatform-ядра `:shared` (домен и data-слой общие с Android-версией, UI — платформенный)
+- Сборка, тесты и скриншоты: `make ios-build`, `make ios-test`, `make ios-screenshots`

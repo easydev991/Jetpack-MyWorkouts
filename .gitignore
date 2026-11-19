@@ -140,6 +140,7 @@ proguard/
 
 # Скриншоты сохраняем в гите
 !fastlane/metadata/android/**/*.png
+!fastlane/screenshots/**/*.png
 
 # Android Studio backup
 *.bak
@@ -187,6 +188,6 @@ SwiftUI-MyWorkouts/fastlane/builds/
 xcuserdata/
 .DS_Store
 buildServer.json
-SwiftUI-MyWorkouts/GoogleService-Info.plist
+SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/GoogleService-Info.plist
 DerivedData/
-fastlane/screenshots/
+fastlane/screenshots/*.html

@@ -147,9 +147,10 @@ struct EntryDetailContentView: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            // Иконка упражнения по номеру рисуется векторно в Swift с
-            // секции 5 (tasks.md 5.3); до того — тише fallback паритета
-            // «null/неизвестный — ничего не рисуется».
+            // Иконка упражнения по номеру (паритет EntryDetailScreen.kt):
+            // известный номер — векторная иконка над названием,
+            // `nil`/неизвестный — ничего не рисуется, место не резервируется.
+            ExerciseIconView(iconNumber: item.iconNumber.map { Int($0.intValue) })
             Text(item.exerciseName)
                 .font(.title2)
                 .multilineTextAlignment(.center)
@@ -179,12 +180,12 @@ struct EntryDetailContentView: View {
 // MARK: - Превью (светлая + тёмная, locale ru)
 
 private extension EntryDetailScreenContent {
-    /// Фикстура деталей: REPS с весом и комментарием.
+    /// Фикстура деталей: REPS с иконкой, весом и комментарием.
     static func previewItem() -> EntryListItem {
         EntryListItem(
             id: 1,
             exerciseName: "Отжимания от пола",
-            iconNumber: nil,
+            iconNumber: KotlinInt(int: 15),
             sets: 4,
             reps: KotlinInt(int: 10),
             durationSec: nil,

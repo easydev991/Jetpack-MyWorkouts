@@ -8,7 +8,8 @@
 
 1. Клонируйте репозиторий
 2. Требования: Xcode 27+, JDK 17 (gradle-фаза сборки ядра), fastlane (для скриншотов)
-3. Все команды доступны через корневой `Makefile`, список — `make help`
+3. Положите `GoogleService-Info.plist` из [Firebase-консоли](https://console.firebase.google.com) в `SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/` (файл не коммитится; без него сборка проходит, но запуск падает на старте — паритет эталона)
+4. Все команды доступны через корневой `Makefile`, список — `make help`
 
 Основные цели iOS:
 
@@ -25,10 +26,22 @@
 
 ## Скриншоты
 
-Скриншоты снимаются в локалях ru и en:
+Маркетплейс-набор (сценарии и demo-данные — паритет Android-скриншотов) снимается в локалях ru и en:
 
 ```shell
 make ios-screenshots
 ```
 
-Набор пишется в `fastlane/screenshots/{ru,en-US}/` и в репозитории не хранится (каталог в `.gitignore`).
+Набор хранится в репозитории: `fastlane/screenshots/{ru,en-US}/<устройство>-<N>-<имя>.png`. Ниже — ru-набор.
+
+### iPhone
+
+| Список тренировок | Создание записи | Новая запись | Статистика за неделю | Рекорды | Активность |
+| --- | --- | --- | --- | --- | --- |
+| <img src="../fastlane/screenshots/ru/iPhone 15 Pro Max-1-workouts-list.png"> | <img src="../fastlane/screenshots/ru/iPhone 15 Pro Max-2-create-new-entry.png"> | <img src="../fastlane/screenshots/ru/iPhone 15 Pro Max-3-new-entry-saved.png"> | <img src="../fastlane/screenshots/ru/iPhone 15 Pro Max-4-week-stats.png"> | <img src="../fastlane/screenshots/ru/iPhone 15 Pro Max-5-records-per-set.png"> | <img src="../fastlane/screenshots/ru/iPhone 15 Pro Max-6-activity-screen.png"> |
+
+### iPad
+
+| Список тренировок | Создание записи | Новая запись | Статистика за неделю | Рекорды | Активность |
+| --- | --- | --- | --- | --- | --- |
+| <img src="../fastlane/screenshots/ru/iPad Pro (12.9-inch) (6th generation)-1-workouts-list.png"> | <img src="../fastlane/screenshots/ru/iPad Pro (12.9-inch) (6th generation)-2-create-new-entry.png"> | <img src="../fastlane/screenshots/ru/iPad Pro (12.9-inch) (6th generation)-3-new-entry-saved.png"> | <img src="../fastlane/screenshots/ru/iPad Pro (12.9-inch) (6th generation)-4-week-stats.png"> | <img src="../fastlane/screenshots/ru/iPad Pro (12.9-inch) (6th generation)-5-records-per-set.png"> | <img src="../fastlane/screenshots/ru/iPad Pro (12.9-inch) (6th generation)-6-activity-screen.png"> |

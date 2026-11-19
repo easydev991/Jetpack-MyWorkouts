@@ -56,8 +56,6 @@ struct ExerciseCreateScreenContent: View {
     var onSaveClick: () -> Void = {}
     var onBackClick: () -> Void = {}
 
-    @State private var showConfirmDialog = false
-
     var body: some View {
         form
             .navigationTitle(
@@ -66,47 +64,13 @@ struct ExerciseCreateScreenContent: View {
                     : String(localized: "exercise_create_title")
             )
             .navigationBarTitleDisplayMode(.inline)
-            // Системная back-кнопка (и свайп назад) — стандарт; кастомная
-            // стрелка с подтверждением появляется только при несохранённых
-            // изменениях (скрытие системной кнопки отключает и поп-жест).
-            .navigationBarBackButtonHidden(uiState.hasUnsavedChanges)
-            .toolbar {
-                if uiState.hasUnsavedChanges {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: attemptClose) {
-                            Image(systemName: "chevron.backward")
-                                .accessibilityLabel(String(localized: "back"))
-                        }
-                    }
-                }
-            }
+            // Перехват закрытия при несохранённых изменениях — общий
+            // модификатор форм (паритет BackHandler + hasUnsavedChanges,
+            // design D4)
+            .unsavedChangesGuard(hasChanges: uiState.hasUnsavedChanges, onClose: onBackClick)
             .safeAreaInset(edge: .bottom) {
                 saveBottomBar
             }
-            .alert(
-                String(localized: "entry_confirm_close_dialog_title"),
-                isPresented: $showConfirmDialog
-            ) {
-                Button(String(localized: "entry_confirm_close"), role: .destructive) {
-                    showConfirmDialog = false
-                    onBackClick()
-                }
-                Button(String(localized: "cancel"), role: .cancel) {
-                    showConfirmDialog = false
-                }
-            } message: {
-                Text(String(localized: "entry_confirm_close_dialog_message"))
-            }
-    }
-
-    /// Единая точка закрытия (стрелка и подтверждение back): при
-    /// несохранённых изменениях — диалог, иначе выход.
-    private func attemptClose() {
-        if uiState.hasUnsavedChanges {
-            showConfirmDialog = true
-        } else {
-            onBackClick()
-        }
     }
 
     /// Скроллящаяся форма (паритет ExerciseCreateForm): название, пикер
@@ -151,19 +115,16 @@ struct ExerciseCreateScreenContent: View {
                 }
             }
         } label: {
-            outlinedFieldBox(
-                label: String(localized: "exercise_field_category"),
-                content: {
-                    Text(
-                        uiState.categoryName.map { categoryLabel($0) }
-                            ?? String(localized: "exercise_field_category_select")
-                    )
-                    .foregroundStyle(uiState.categoryName == nil ? .secondary : .primary)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            )
+            OutlinedFieldBox(label: String(localized: "exercise_field_category")) {
+                Text(
+                    uiState.categoryName.map { categoryLabel($0) }
+                        ?? String(localized: "exercise_field_category_select")
+                )
+                .foregroundStyle(uiState.categoryName == nil ? .secondary : .primary)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -181,28 +142,6 @@ struct ExerciseCreateScreenContent: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-    }
-
-    /// Рамочное поле в стиле OutlinedTextField (паритет
-    /// EntryCreateScreen.outlinedFieldBox).
-    private func outlinedFieldBox(
-        label: String,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack {
-                content()
-                Spacer(minLength: 8)
-            }
-            .padding(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Color.secondary.opacity(0.4), lineWidth: 1)
-            )
-        }
     }
 
     /// Нижняя панель (паритет SaveBottomBar): «Сохранить», подсказка

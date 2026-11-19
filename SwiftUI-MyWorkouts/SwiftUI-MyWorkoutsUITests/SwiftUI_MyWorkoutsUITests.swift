@@ -34,6 +34,9 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
     @MainActor
     private func tapAndType(_ field: XCUIElement, text: String, in _: XCUIApplication) {
         field.tap()
+        // KVC намеренно: поля заполняются подряд — клавиатура поднята с
+        // прошлого поля, app.keyboards.count фокус не различает
+        // (контраст: typeInto в ScreenshotsTests), публичного ключа нет
         if field.value(forKey: "hasKeyboardFocus") as? Bool != true {
             let coord = field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             coord.tap()
@@ -56,17 +59,79 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
     }
 
     @MainActor
-    private func launchTestApp() -> XCUIApplication {
+    private func launchTestApp(extraArguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
         // Глушение анимаций app-side (UiTestConfigurator, design D6)
         app.launchArguments.append("-uiTest")
         // ru — основная локаль приложения (конвенция AGENTS.md): подписи
-        // хрома детерминированы. Названия упражнений каталога на этой фазе
-        // всегда en — словарь standardExercises в :shared (iosMain)
-        // одноязычный (design D4), от локали не зависит.
+        // хрома детерминированы; каталог локале-зависим (секция 11) —
+        // форс ru детерминирует и якоря по именам упражнений.
         app.launchArguments += ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]
+        app.launchArguments += extraArguments
         app.launch()
         return app
+    }
+
+    /// Холодная доставка quick action «Добавить тренировку» (tasks.md 9.3,
+    /// owner-репорт: приложение открывается, форма — нет): `-uiTest` +
+    /// `-simulateColdQuickAction` — requestCount > 0 до первого рендера
+    /// корня (тот же вызов handle(), что делает configurationForConnecting
+    /// на реальном холодном старте). Критерий: форма создания открыта.
+    @MainActor
+    func testColdQuickActionOpensCreateForm() {
+        let app = launchTestApp(extraArguments: ["-simulateColdQuickAction"])
+
+        XCTAssertTrue(
+            app.navigationBars["Новая запись"].waitForExistence(timeout: 10),
+            "Quick action не открыл форму создания записи"
+        )
+    }
+
+    /// Правки в форме записи переживают пуш «Настроить экран» и возврат
+    /// (Should 7: VM маршрута живёт в @State контейнера). До фикса VM
+    /// пересоздавалась на каждый рендер корня (пуш мутирует mainPath —
+    /// RootView.body пересчитывается) — несохранённые поля сбрасывались
+    /// (форма возвращалась к «Выберите упражнение»).
+    @MainActor
+    func testEntryCreateEditsPersistAcrossSettingsPush() {
+        let app = launchTestApp()
+
+        let fab = app.buttons["Добавить тренировку"]
+        XCTAssertTrue(fab.waitForExistence(timeout: 10), "Главный экран не открылся")
+        fab.tap()
+        XCTAssertTrue(
+            app.navigationBars["Новая запись"].waitForExistence(timeout: 5),
+            "Экран создания записи не открылся"
+        )
+
+        // Выбор упражнения открывает поля подходов/повторов (паритет смоука)
+        let exerciseMenu = app.buttons.containing(
+            NSPredicate(format: "label CONTAINS %@", "Выберите упражнение")
+        ).firstMatch
+        XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
+        exerciseMenu.tap()
+        let pushups = app.buttons["Отжимания"]
+        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в меню")
+        pushups.tap()
+
+        let repsField = app.textFields["Повторы (обязательно)"]
+        XCTAssertTrue(repsField.waitForExistence(timeout: 5), "Поле «Повторы» не найдено")
+        tapAndType(repsField, text: "12", in: app)
+
+        // Пуш «Настроить экран» → возврат
+        let settingsButton = app.buttons["Настроить экран"]
+        XCTAssertTrue(settingsButton.waitForExistence(timeout: 5), "Кнопка настроек записи не найдена")
+        settingsButton.tap()
+        XCTAssertTrue(
+            app.navigationBars["Настроить экран"].waitForExistence(timeout: 5),
+            "Экран настроек записи не открылся"
+        )
+        app.navigationBars.buttons.firstMatch.tap()
+
+        // Правки живы: VM маршрута не пересоздавалась (при баге форма
+        // возвращается к «Выберите упражнение» — поле исчезает)
+        XCTAssertTrue(repsField.waitForExistence(timeout: 5), "Поле «Повторы» исчезло: VM маршрута пересоздана")
+        XCTAssertEqual(repsField.value as? String, "12", "Несохранённые правки формы потеряны при возврате")
     }
 
     @MainActor
@@ -85,15 +150,18 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
             "Экран создания записи не открылся"
         )
 
-        // 3. Заполнение формы: REPS-упражнение стандартного каталога
+        // 3. Заполнение формы: REPS-упражнение стандартного каталога.
+        // Каталог локале-зависим (паритет R.string Android), launchTestApp
+        // форсирует ru — «Отжимания» (точное совпадение, не «на брусьях»/
+        // «на коленях»)
         let exerciseMenu = app.buttons.containing(
             NSPredicate(format: "label CONTAINS %@", "Выберите упражнение")
         ).firstMatch
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
 
-        let pushups = app.buttons["Push-ups"]
-        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение Push-ups не найдено в меню")
+        let pushups = app.buttons["Отжимания"]
+        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в меню")
         pushups.tap()
 
         let setsField = app.textFields["Подходы"]
@@ -262,8 +330,9 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
 
         // Данные для экспорта (кнопки экспорта/удаления скрыты при
         // пустой БД): гарантированно создаём запись с упражнением из
-        // стандартного каталога (хелпер секции 5)
-        try createEntry(withExercise: "Push-ups", in: app)
+        // стандартного каталога (хелпер секции 5); launchTestApp форсирует
+        // ru — имя каталога русское
+        try createEntry(withExercise: "Отжимания", in: app)
 
         // Создание записи могло закрыть review-майлстоун: авто-запрос
         // оценки (~0.8 с после показа главного экрана) всплывает

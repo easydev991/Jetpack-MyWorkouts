@@ -4,6 +4,9 @@
     "" : {
 
     },
+    "🔥" : {
+
+    },
     "a11y_activity_heatmap" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -57,23 +60,6 @@
         }
       }
     },
-    "a11y_open_menu" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open menu"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Открыть меню"
-          }
-        }
-      }
-    },
     "a11y_open_overview" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -104,23 +90,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Настройки"
-          }
-        }
-      }
-    },
-    "a11y_show_details" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show details"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показать детали"
           }
         }
       }
@@ -1521,40 +1490,6 @@
         }
       }
     },
-    "entry_select_date" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select date"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выбрать дату"
-          }
-        }
-      }
-    },
-    "entry_select_time" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select time"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выбрать время"
-          }
-        }
-      }
-    },
     "entry_settings_content_description" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1840,23 +1775,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Файл не является резервной копией или повреждён"
-          }
-        }
-      }
-    },
-    "exercise_archive_dialog_cancel" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cancel"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отмена"
           }
         }
       }
@@ -2677,23 +2595,6 @@
         }
       }
     },
-    "ok" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "OK"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ОК"
-          }
-        }
-      }
-    },
     "overview_back_to_categories" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3125,23 +3026,6 @@
         }
       }
     },
-    "rate_the_app" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rate app"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Оценить приложение"
-          }
-        }
-      }
-    },
     "records_empty" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3210,40 +3094,6 @@
         }
       }
     },
-    "share_text" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ - workout tracking app"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ — приложение-дневник тренировок"
-          }
-        }
-      }
-    },
-    "share_the_app" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share app"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Поделиться приложением"
-          }
-        }
-      }
-    },
     "system" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3277,9 +3127,6 @@
           }
         }
       }
-    },
-    "🔥" : {
-
     }
   },
   "version" : "1.0"

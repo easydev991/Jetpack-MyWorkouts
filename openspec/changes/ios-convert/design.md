@@ -137,6 +137,15 @@ more. Donut-диаграммы и heatmap — Canvas/Swift Charts по мест�
 не применимы — ключ DataStore `use_dynamic_colors` игнорируется,
 тогл на AppearanceScreen не переносится.
 
+Имена стандартных упражнений — не String Catalog: словари «ключ →
+название» ru/en в iosMain (`data/db/StandardExercises.kt` — строковые
+ресурсы `:app` на iOS недоступны). Секция 11, решение владельца 19.11:
+каталог локале-зависим — ru-имена только на ru-устройствах
+(`NSLocale.preferredLanguages`, отражает и пер-апп AppleLanguages),
+все остальные локали получают en (осознанное отличие от Android: там
+дефолтные `values/` — ru); сеется названием локали при первом создании
+БД, существующие инсталляции имена не меняют (prepopulate-once).
+
 
 **Порт-карта экранов↔VM** (паритет Android → iOS; актуальность —
 codebase map и `Screens/`):
@@ -176,13 +185,18 @@ iOS-приложения в Firebase-проект (bundle id
 `com.oleg991.SwiftUI-MyWorkouts`, паритет Android com.myworkouts —
 отдельное приложение в
 том же проекте). plist НЕ коммитится (прецедент SwiftUI-Days
-gitignore). Решение зафиксировано 17.11: файл живёт в самом app-репо —
-`SwiftUI-MyWorkouts/GoogleService-Info.plist` (gitignore корня), источник —
-Firebase-консоль; ios-fastlane-secrets для плиста не используется
-(репо — только машинно-общие секреты, ASC-ключ; fastlane-лейн передаёт
-`gsp_path` внутрь app-репо — паттерн `SwiftUI-Days/Fastfile`). Файл
-на месте и подключён в Xcode-проект (target-membership в
-`project.xcproj`).
+gitignore). Решение зафиксировано 17.11: файл живёт в самом app-репо,
+источник — Firebase-консоль; ios-fastlane-secrets для плиста не
+используется (репо — только машинно-общие секреты, ASC-ключ;
+fastlane-лейн передаёт `gsp_path` внутрь app-репо — паттерн
+`SwiftUI-Days/Fastfile`). Файл на месте. Обновлено 19.11 — путь и
+подключение: `SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/GoogleService-Info.plist`
+(в папке исходников приложения; gitignore корня — по этому пути),
+folder-sync проекта включает plist в бандл; инициализация — безусловный
+`FirebaseApp.configure()` в `SwiftUI_MyWorkoutsApp.init` без гейта по
+наличию файла (решение владельца «как в Days»): без плиста configure()
+бросает NSException — на новой машине plist скачивается из консоли до
+первого запуска.
 Реализации портов: `FirebaseCrashReporter` (recordException/лог) и
 `ReviewFlowLauncher` → флаг `ReviewRequestService` + `@Environment(\.requestReview)`
 (с счётчиками `ReviewCountersDataStore` — они в ядре) — реализации
@@ -229,7 +243,9 @@ TDD-проверка отложенного D6 фазы 3 — два теста 
 фазы 3 (например, по коду ошибки SQLite). Полный en-словарь ключей упражнений
 (iosMain en-словарь, фаза 3 отложила) — TDD-тест: для каждого ключа
 шаблона en-название существует и непусто (тест по ключам
-`StandardExerciseTemplate` — паритет tasks 5.2). XCUITests (UITests-таргет) — smoke-сценарии: запуск, создание
+`StandardExerciseTemplate` — паритет tasks 5.2; секция 11 сделала
+резолв локале-зависимым — словари ru/en, тест проверяет непустое
+название по локали). XCUITests (UITests-таргет) — smoke-сценарии: запуск, создание
 и сохранение записи, удаление упражнения (в т.ч. с записями — ошибка),
 архив → восстановление упражнения, экспорт→импорт round-trip,
 смоук на iPad-симуляторе; набор сценариев — tasks 4.3/5.4/6.4/7.5.
@@ -238,8 +254,12 @@ fastlane lane по паттерну SwiftUI-Days (устройства — па�
 iPhone 15 Pro Max + iPad Pro 12.9" 6th generation — семьи 6.7"/13",
 принимаемые ASC; локали ru/en) —
 после готовности экранов; в change — lane + 1 прогон smoke (только
-валидация автоматизации, набор не коммитится: чистовые скриншоты
-App Store — после дизайн-ревью и правок UI, вне change).
+валидация автоматизации; чистовые скриншоты App Store — после
+дизайн-ревью и правок UI, вне change). Решение владельца 19.11
+(секция 10): валидационный набор закоммичен — 24 PNG
+(`fastlane/screenshots/{ru,en-US}/`) + README-таблицы
+(`SwiftUI-MyWorkouts/README.md`); в metadata (upload_screenshots)
+набор не идёт.
 
 ## D7 — гейты, инфраструктура, регресс Android
 
@@ -255,11 +275,13 @@ UDID 1BEDA20D-7854-4713-A7D0-39C370AF708F; destination задаётся явно
 27.2 перекрыт таргетами) — покрывает рантайм-требование `@Observable`
 (iOS 17); `SWIFT_DEFAULT_ACTOR_ISOLATION` — build-setting тулчейна
 (Xcode 26+/Swift), от deployment target не зависит (D3). Fastlane — лейны
-по паттерну SwiftUI-Days: `screenshots` (simctl-оркестрация, симуляторы —
-iPhone 15 Pro Max UDID E7D79E3C-8E54-4C35-9490-1BA70E008F21 и
-iPad Pro 12.9" (6th gen) UDID 4215BBFC-AD53-4A76-97E1-13D37E9355C4,
-рантайм пары iOS 26.5 — тестовые симуляторы из списка выше не
-переиспользуются), `upload_screenshots` (deliver: только скриншоты,
+по паттерну SwiftUI-Days: `screenshots` (обновлено 19.11 — секция 10:
+вместо исходной simctl-оркестрации с фиксированными UDID —
+`capture_screenshots` + SnapshotHelper, флоу — UI-тест ScreenshotsTests;
+устройства/локали — конфигурация Snapfile по именам устройств —
+iPhone 15 Pro Max + iPad Pro 12.9" 6th generation, ru/en-US;
+канонические UDID-симуляторы из списка выше не переиспользуются),
+`upload_screenshots` (deliver: только скриншоты,
 `skip_metadata`), `get_next_build_number` и `build_and_upload`
 (TestFlight; доставка — хелперы `asc_key`/`build_and_upload_app` из
 fastlane_common.rb секрета-репо, проект вложен в подпапку — gym-лейн

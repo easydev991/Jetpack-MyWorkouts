@@ -2,7 +2,8 @@ import SharedKit
 import Testing
 
 /// Тест 5.2 (tasks.md ios-convert, design D6 — отложенная верификация
-/// фазы 3): en-словарь iosMain-резолва шаблона стандартных упражнений полон.
+/// фазы 3): словарь iosMain-резолва шаблона стандартных упражнений полон
+/// (резолв локале-зависим — ru/en, названия непусты в обеих ветках).
 /// Соответствие шаблона и резолва — по индексу: map в `StandardExercises.kt`
 /// идёт по порядку шаблона. Сам резолв при отсутствующем ключе падает
 /// checkNotNull'ом — краш теста и есть громкий сбой контракта словаря.
@@ -19,9 +20,9 @@ struct StandardExercisesDictionaryTests {
     }
 
     /// Основная проверка 5.2: каждому ключу шаблона (по индексу) соответствует
-    /// непустое en-название в резолве (паритет map по порядку шаблона).
-    @Test("Каждому ключу шаблона соответствует непустое en-название в резолве — по индексу")
-    func templateKeysResolveToNonEmptyEnglishNamesByIndex() {
+    /// непустое название по локали в резолве (паритет map по порядку шаблона).
+    @Test("Каждому ключу шаблона соответствует непустое название по локали в резолве — по индексу")
+    func templateKeysResolveToNonEmptyLocalizedNamesByIndex() {
         let template = StandardExercisesTemplateKt.standardExercisesTemplate
         let resolved = StandardExercisesKt.standardExercises()
 
@@ -30,7 +31,7 @@ struct StandardExercisesDictionaryTests {
             let name = resolved[index].name as String
             #expect(
                 !name.isEmpty,
-                "template[\(index)] «\(item.nameKey)»: en-название пустое"
+                "template[\(index)] «\(item.nameKey)»: название пустое"
             )
         }
     }
@@ -58,12 +59,12 @@ struct StandardExercisesDictionaryTests {
         }
     }
 
-    /// Дубли en-названий сломали бы каталог (prepopulate по имени-ключу
+    /// Дубли названий сломали бы каталог (prepopulate по имени-ключу
     /// категории + человекочитаемые названия без дублей).
-    @Test("Резолв не содержит дублей en-названий")
+    @Test("Резолв не содержит дублей названий")
     func resolvedNamesAreUnique() {
         let resolved = StandardExercisesKt.standardExercises()
         let names = resolved.map { $0.name as String }
-        #expect(Set(names).count == names.count, "13 en-названий без дублей")
+        #expect(Set(names).count == names.count, "13 названий без дублей")
     }
 }

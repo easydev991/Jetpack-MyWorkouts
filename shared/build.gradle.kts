@@ -169,11 +169,20 @@ detekt {
 }
 
 // Точная задача-алиас: без неё ./gradlew :shared:assembleXCFramework
-// падает с Ambiguous task name (design D1, задача 1.2)
+// падает с Ambiguous task name (design D1, задача 1.2). Пер-вариантные
+// задачи — дев-флоу (make ios-build / лейн screenshots собирают только
+// Debug), полный алиас — архивный флоу; sync-задача завершает все три.
 tasks.register("assembleXCFramework") {
     dependsOn("assembleSharedKitXCFramework")
     finalizedBy("syncXCFrameworkLayout")
 }
+
+tasks
+    .matching {
+        it.name == "assembleSharedKitDebugXCFramework" || it.name == "assembleSharedKitReleaseXCFramework"
+    }.configureEach {
+        finalizedBy("syncXCFrameworkLayout")
+    }
 
 // KGP пишет xcframework в build/XCFrameworks/{debug,release} (lowercase),
 // а project.xcproj ссылается на $(CONFIGURATION) = Debug/Release: на
@@ -187,8 +196,22 @@ tasks.register("syncXCFrameworkLayout") {
         mapOf("debug" to "Debug", "release" to "Release").forEach { (lower, upper) ->
             val src = File(base, lower)
             if (src.exists() && src.name != upper) {
-                check(src.renameTo(File(base, upper))) {
-                    "Не удалось переименовать $src в ${File(base, upper)}"
+                val dst = File(base, upper)
+                // Регистронезависимая ФС (APFS): оба пути — один физический
+                // каталог, Xcode путь $(CONFIGURATION) разрешает сам —
+                // «переименование» не нужно (удаление тут снесло бы свежую
+                // сборку). Дальше — только регистрозависимые ФС.
+                if (src.canonicalFile != dst.canonicalFile) {
+                    // Инкрементальный билд: dst остался с прошлого прогона
+                    // и непуст — rename(2) на непустой каталог падает
+                    // ENOTEMPTY; содержимое src свежесобрано и полностью
+                    // его заменяет
+                    if (dst.exists()) {
+                        dst.deleteRecursively()
+                    }
+                    check(src.renameTo(dst)) {
+                        "Не удалось переименовать $src в $dst"
+                    }
                 }
             }
         }

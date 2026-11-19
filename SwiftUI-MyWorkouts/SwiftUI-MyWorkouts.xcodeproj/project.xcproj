@@ -21,12 +21,25 @@
     },
   ],
   "files": [
-    { "kind": "folder", "path": "SwiftUI-MyWorkouts", "target-membership": [ "SwiftUI-MyWorkouts" ], "membership-exceptions": [ { "target": "SwiftUI-MyWorkouts", "exclusions": [ "SupportingFiles/Info.plist" ] } ] },
+    {
+      "kind": "folder",
+      "path": "SwiftUI-MyWorkouts",
+      "target-membership": [
+        "SwiftUI-MyWorkouts",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "SwiftUI-MyWorkouts",
+          "exclusions": [
+            "SupportingFiles/Info.plist",
+          ],
+        },
+      ],
+    },
     { "kind": "folder", "path": "SwiftUI-MyWorkoutsTests", "target-membership": [ "SwiftUI-MyWorkoutsTests" ] },
     { "kind": "folder", "path": "SwiftUI-MyWorkoutsUITests", "target-membership": [ "SwiftUI-MyWorkoutsUITests" ] },
     { "kind": "folder", "path": "../shared/build/XCFrameworks/$(CONFIGURATION)" },
     { "path": "../shared/build/XCFrameworks/$(CONFIGURATION)/SharedKit.xcframework", "target-membership": [ "SwiftUI-MyWorkouts/frameworks" ] },
-    { "path": "GoogleService-Info.plist", "target-membership": [ "SwiftUI-MyWorkouts/resources" ] },
     {
       "kind": "group",
       "name": "Products",

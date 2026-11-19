@@ -1,10 +1,12 @@
 package com.myworkouts.data.db
 
+import platform.Foundation.NSLocale
+import platform.Foundation.preferredLanguages
+
 /**
- * Временный en-словарь «ключ шаблона → английское название» (design D4):
- * строковые ресурсы `:app` на iOS недоступны, локализация iOS-ресурсами
- * планируется в iOS-конверте. Названия — из
- * `app/src/main/res/values-en/strings.xml`.
+ * Словари «ключ шаблона → название» (design D4): строковые ресурсы `:app`
+ * на iOS недоступны, поэтому каталог локализуется словарями. Названия —
+ * паритет `app/src/main/res/{values,values-en}/strings.xml`.
  */
 private val enNames: Map<String, String> =
     mapOf(
@@ -23,21 +25,53 @@ private val enNames: Map<String, String> =
         "exercise_jump_rope" to "Jump rope"
     )
 
+private val ruNames: Map<String, String> =
+    mapOf(
+        "exercise_pullups" to "Подтягивания",
+        "exercise_australian_pullups" to "Австралийские подтягивания",
+        "exercise_squats" to "Приседания",
+        "exercise_pushups" to "Отжимания",
+        "exercise_pushups_knees" to "Отжимания на коленях",
+        "exercise_lunges" to "Выпады",
+        "exercise_bars" to "Отжимания на брусьях",
+        "exercise_plank" to "Планка",
+        "exercise_crunches" to "Скручивания",
+        "exercise_hanging_leg_raises" to "Подъёмы ног в висе",
+        "exercise_pistol_squats" to "Приседания пистолетиком",
+        "exercise_running" to "Бег",
+        "exercise_jump_rope" to "Скакалка"
+    )
+
+/**
+ * ru-устройство ли (решение владельца 19.11): ru-имена — только на
+ * ru-устройствах, все остальные локали получают en (паритет фолбэку
+ * UI-строк: String Catalog с dev-языком en; эталон Days — тот же
+ * en-фолбэк UI). Осознанное отличие от Android-ресурсов: там дефолтные
+ * `values/` — ru, не-ru/en устройство получает ru.
+ * `NSLocale.preferredLanguages` отражает и пер-апп локаль
+ * (AppleLanguages), которой управляет локаль-механика скриншот-лейна
+ * и пользовательские настройки языка приложения.
+ */
+private fun isRuLocale(): Boolean =
+    (NSLocale.preferredLanguages.firstOrNull() as? String)?.startsWith("ru") == true
+
 /**
  * iOS-резолв шаблона [standardExercisesTemplate] в [StandardExercise]
- * с английскими названиями (design D4). Контракт набора — спецификация
- * словаря: полнота en-словаря на этой фазе рантаймно не проверяется
- * (JVM-тест 1.3 исполняется на android-варианте, iOS-гейты — только
- * компиляция), верификация — на iOS-конверте.
+ * с названием по локали приложения — ru или en (паритет Android:
+ * `R.string.exercise_*` при prepopulate). Контракт набора — спецификация
+ * словарей: полнота не проверяется рантаймно, отсутствующий ключ падает
+ * checkNotNull'ом.
  *
  * @return Список из ровно 13 записей, без дублей
  */
-fun standardExercises(): List<StandardExercise> =
-    standardExercisesTemplate.map { template ->
+fun standardExercises(): List<StandardExercise> {
+    val names = if (isRuLocale()) ruNames else enNames
+    return standardExercisesTemplate.map { template ->
         StandardExercise(
-            name = checkNotNull(enNames[template.nameKey]) { "Нет en-названия для ключа ${template.nameKey}" },
+            name = checkNotNull(names[template.nameKey]) { "Нет названия для ключа ${template.nameKey}" },
             category = template.category,
             measuredBy = template.measuredBy,
             iconNumber = template.iconNumber
         )
     }
+}

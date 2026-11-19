@@ -84,7 +84,12 @@ final class StatsViewModel {
     private var activeCategories: [Category] = []
     private var archivedCategories: [Category] = []
     private var hasLoadedEntries = false
-    private var hasLoadedColors = false
+    /// Раздельные гейты списков категорий (образец 5-гейт паттерна
+    /// ExercisesViewModel): общий флаг разблокировал refresh() первой
+    /// эмиссией — легенда архивных категорий строилась до прихода второго
+    /// списка и кратковременно окрашивалась неверно.
+    private var hasLoadedActiveColors = false
+    private var hasLoadedArchivedColors = false
 
     /// Сегодняшний день расчётов (системная зона) — фиксируется на жизнь VM
     /// (паритет `private val today` Android-VM).
@@ -108,14 +113,14 @@ final class StatsViewModel {
         activeCategoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
             activeCategories = (value as? NSArray) as? [Category] ?? []
-            hasLoadedColors = true
+            hasLoadedActiveColors = true
             refresh()
         }
         repository.categories().collect(collector: activeCategoriesCollector) { _ in }
         archivedCategoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
             archivedCategories = (value as? NSArray) as? [Category] ?? []
-            hasLoadedColors = true
+            hasLoadedArchivedColors = true
             refresh()
         }
         repository.archivedCategories().collect(collector: archivedCategoriesCollector) { _ in }
@@ -171,7 +176,7 @@ final class StatsViewModel {
     /// видимые периоды по дате ранней тренировки, агрегаты всех окон периода
     /// одним проходом ядра, прижим смещения к глубине истории.
     private func refresh() {
-        guard hasLoadedEntries, hasLoadedColors else { return }
+        guard hasLoadedEntries, hasLoadedActiveColors, hasLoadedArchivedColors else { return }
         let zone = TimeZone.companion.currentSystemDefault()
         // Самая ранняя тренировка — минимальный календарный день записей.
         let earliest = entries

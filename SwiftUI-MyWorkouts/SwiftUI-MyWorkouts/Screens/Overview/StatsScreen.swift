@@ -108,11 +108,6 @@ private func hslToRgb(hue: CGFloat, saturation: CGFloat, luminance: CGFloat) -> 
 
 // MARK: - Подпись дат окна (паритет StatsWindowFormatter.kt)
 
-/// Дата календарного дня в UTC (LocalDate ↔ Date — граница без зоны).
-private func windowDate(_ date: LocalDate) -> Date {
-    Date(timeIntervalSince1970: Double(date.toEpochDays()) * 86400)
-}
-
 private func windowDateFormatter(_ format: String, locale: Locale) -> DateFormatter {
     let formatter = DateFormatter()
     formatter.locale = locale
@@ -433,23 +428,27 @@ private struct DrillEntriesList: View {
     }
 
     /// Правило формата дат секций главного экрана; «Сегодня» — для текущего
-    /// дня (sectionDateLabel возвращает nil).
+    /// дня (sectionDateLabel возвращает nil). Форматтеры — общие
+    /// статические экземпляры: создание DateFormatter на каждую секцию на
+    /// рендер дорого.
     private func sectionTitle(_ date: LocalDate) -> String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        let currentYearFormatter = DateFormatter()
-        currentYearFormatter.dateFormat = "EEE, d MMM"
-        let archiveFormatter = DateFormatter()
-        archiveFormatter.dateFormat = "EEE, dd.MM.yyyy"
-        return sectionDateLabel(
+        sectionDateLabel(
             date: windowDate(date),
             today: windowDate(today),
-            calendar: calendar,
+            calendar: Self.utcGregorian,
             yesterdayLabel: String(localized: "entry_section_yesterday"),
-            currentYearFormatter: currentYearFormatter,
-            archiveFormatter: archiveFormatter
+            currentYearFormatter: .shortSectionDate,
+            archiveFormatter: .archiveSectionDate
         ) ?? String(localized: "entry_section_today")
     }
+
+    /// Календарь секций — григорианский в UTC (даты окон в UTC, сверки
+    /// «сегодня» без сдвига зоны).
+    private static let utcGregorian: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        return calendar
+    }()
 }
 
 // MARK: - Страница окна пагера

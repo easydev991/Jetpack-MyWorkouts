@@ -1,5 +1,11 @@
+import OSLog
 import SharedKit
 import SwiftUI
+
+private let quickActionLog = Logger(
+    subsystem: "com.oleg991.SwiftUI-MyWorkouts",
+    category: "QuickAction"
+)
 
 // MARK: - Маршруты (паритет Screen.kt)
 
@@ -186,6 +192,11 @@ struct RootView: View {
     /// читает тот же инстанс из environment.
     @Environment(AppDependencies.self) private var deps
 
+    /// Запросы quick action лаунчера «Добавить тренировку» (tasks.md 9.2):
+    /// cold — обработаны в `AppDelegate` до построения графа, warm — через
+    /// сцену; счётчик растёт → `onChange` доставляет запрос в навигацию.
+    @Environment(QuickActionService.self) private var quickActionService
+
     @State private var selectedTab: RootTab = .main
     /// Путь пушей внутри вкладки (у каждой вкладки свой стек — паттерн
     /// SwiftUI-Days: NavigationStack{TabView} на iOS 26+ не рендерит
@@ -207,6 +218,10 @@ struct RootView: View {
     /// Выбранная тема приложения (настройка экрана «Оформление», гейт 8.1
     /// чек-лист «тема»): применяется в body через preferredColorScheme.
     @State private var appThemeScheme: AppThemeScheme
+
+    /// Фаза сцены — триггер потребления quick action при активации
+    /// (background->foreground, tasks.md 9.3).
+    @Environment(\.scenePhase) private var scenePhase
 
     /// - Parameter dependencies: Зависимости композиционного корня —
     ///   инстанс `AppDependencies` из `SwiftUI_MyWorkoutsApp` (или свой
@@ -241,6 +256,14 @@ struct RootView: View {
         }
         // Отложенный показ запроса оценки — ReviewRequestModifier.
         .reviewRequestHandling()
+        // Quick action №2+: доставленный в момент background->foreground
+        // запрос потребляем при активации сцены (onAppear отработал раз,
+        // мутация requestCount могла не доехать до onChange)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                handleQuickActionRequest()
+            }
+        }
         .onChange(of: exercisesTabVisibility.showExercisesTab) { _, show in
             // Скрытая вкладка не может оставаться выбранной: тогл живёт на
             // MoreScreen, но страхуемся — уводим выбор на «Ещё».
@@ -251,12 +274,54 @@ struct RootView: View {
         // Принудительная схема по выбору пользователя; nil — схема ОС
         // (паритет AppTheme.SYSTEM → isDark(systemDark)).
         .preferredColorScheme(appThemeScheme.colorScheme)
+        // Quick action лаунчера: cold-запрос потребляется при первом
+        // появлении корня, warm — по изменению счётчика сервиса.
+        .onAppear { handleQuickActionRequest() }
+        .onChange(of: quickActionService.requestCount) { _, _ in
+            handleQuickActionRequest()
+        }
     }
 
     /// Видимые вкладки (паритет `val tabs = visibleTabs(showExercisesTab)`,
     /// RootScreen.kt:125).
     private var visibleTabs: [RootTab] {
         RootTab.visibleTabs(showExercisesTab: exercisesTabVisibility.showExercisesTab)
+    }
+
+    /// Путь выбранной вкладки (на Android стек один — на iOS ближайший
+    /// эквивалент: стек активной вкладки).
+    private var currentPathBinding: Binding<[Route]> {
+        switch selectedTab {
+        case .main: $mainPath
+        case .exercises: $exercisesPath
+        case .more: $morePath
+        }
+    }
+
+    /// Обработка одноразового запроса quick action «Добавить тренировку»
+    /// (паритет `ShortcutLaunchEffect`): guard смотрит весь путь выбранной
+    /// вкладки — форма не открывается повторно ни когда наверху, ни когда
+    /// над ней открыт другой экран (например, настройки записи). Матчится
+    /// маршрут EntryCreate целиком (паритет сравнения с `Screen.EntryCreate.route`
+    /// в Android), включая edit-вариант с реальным entryId. Решение
+    /// логируется тем же событием, что и FAB; форма кладётся поверх
+    /// текущего стека, вкладка не переключается (паритет Android).
+    private func handleQuickActionRequest() {
+        let consumed = quickActionService.consumeAddWorkoutRequest()
+        let formInPath = currentPathBinding.wrappedValue.contains(where: { route in
+            if case .entryCreate = route {
+                true
+            } else {
+                false
+            }
+        })
+        quickActionLog.debug("потребление: consumed = \(consumed, privacy: .public), форма в пути = \(formInPath, privacy: .public)")
+        QuickActionDebugLog.append("потребление: consumed = \(consumed), форма в пути = \(formInPath), вкладка = \(selectedTab)")
+        guard consumed, !formInPath else { return }
+        deps.analyticsProvider.log(event: .UserAction(action: .OPEN_ENTRY_CREATE, value: nil))
+        quickActionLog.debug("push формы в путь вкладки")
+        QuickActionDebugLog.append("push формы в путь вкладки \(selectedTab)")
+        currentPathBinding.wrappedValue.append(Route.entryCreateRoute())
     }
 
     /// Стек вкладки: свой NavigationStack на таб (паттерн SwiftUI-Days).
@@ -307,152 +372,39 @@ struct RootView: View {
     }
 
     /// Разводка маршрутов (паритет NavHost-регистрации `composable`):
-    /// entry-флоу и exercises-флоу — реальные экраны секций 4/5; overview-блок
-    /// и настройки — секция 6 (VM создаются на маршруте из deps —
-    /// environment-зависимости корня, по прецеденту entry-флоу).
+    /// каждый пуш-маршрут — контейнер (`RouteContainers.swift`), чей `@State`
+    /// держит VM один раз на жизнь записи в стеке (Should 7): `destination`
+    /// вызывается в `body` корня — сборка VM здесь пересоздавала бы их и
+    /// дублировала Room-подписки на каждый ре-рендер.
     @ViewBuilder
     private func destination(for route: Route, path: Binding<[Route]>) -> some View {
         switch route {
         case .main, .exercises, .more:
-            // Таб-маршруты не пушатся в стек; кейс нужен для полноты enum-паритета
-            SectionPlaceholderScreen(title: "Тренировки", section: nil)
+            // Таб-маршруты — корни стеков вкладок и в path не пушатся:
+            // ветка недостижима и нужна только для полноты switch
+            // (enum-паритет Screen.kt).
+            Color.clear
         case .overview:
-            // Хаб-экран-контейнер (design D4): под-VM конструируются корнем
-            // и передаются через init (контракт OverviewScreen).
-            OverviewScreen(
-                hubViewModel: OverviewHubViewModel(
-                    dataStore: deps.dataStore,
-                    analyticsProvider: deps.analyticsProvider
-                ),
-                statsViewModel: StatsViewModel(
-                    repository: deps.repository,
-                    analyticsProvider: deps.analyticsProvider
-                ),
-                recordsViewModel: RecordsViewModel(
-                    repository: deps.repository,
-                    analyticsProvider: deps.analyticsProvider
-                ),
-                activityViewModel: ActivityViewModel(
-                    repository: deps.repository,
-                    analyticsProvider: deps.analyticsProvider
-                ),
-                onOpenSettings: { path.wrappedValue.append(.overviewSettings) }
-            )
+            OverviewRouteView(dependencies: deps, path: path)
         case .overviewSettings:
-            OverviewSettingsScreen(
-                viewModel: OverviewSettingsViewModel(
-                    dataStore: deps.dataStore,
-                    analyticsProvider: deps.analyticsProvider
-                )
-            )
+            OverviewSettingsRouteView(dependencies: deps)
         case .appearance:
-            AppearanceScreen(
-                viewModel: AppearanceViewModel(
-                    dataStore: deps.dataStore,
-                    analyticsProvider: deps.analyticsProvider
-                )
-            )
+            AppearanceRouteView(dependencies: deps)
         case .appData:
-            AppDataScreen(
-                viewModel: AppDataViewModel(
-                    repository: deps.repository,
-                    dataStore: deps.dataStore,
-                    reviewCountersResetter: DataStoreReviewCountersResetter(
-                        dataStore: deps.reviewCountersDataStore
-                    ),
-                    exportUseCase: deps.exportBackupUseCase,
-                    importUseCase: deps.importBackupUseCase,
-                    analyticsProvider: deps.analyticsProvider,
-                    crashReporter: deps.crashReporter
-                )
-            )
+            AppDataRouteView(dependencies: deps)
         case .archivedExercises:
-            ArchivedExercisesScreen(
-                viewModel: ArchivedExercisesViewModel(
-                    repository: deps.repository,
-                    analyticsProvider: deps.analyticsProvider
-                )
-            )
+            ArchivedExercisesRouteView(dependencies: deps)
         case let .entryCreate(entryId):
-            EntryCreateScreen(
-                viewModel: EntryCreateViewModel(
-                    repository: deps.repository,
-                    entryId: entryId,
-                    dataStore: deps.dataStore,
-                    planReviewMilestone: {
-                        await deps.reviewAutoRequestCoordinator.requestReviewIfNeeded()
-                    }
-                ),
-                onBackClick: { path.wrappedValue.removeLast() },
-                onOpenSettings: { path.wrappedValue.append(.entrySettings) }
-            )
+            EntryCreateRouteView(entryId: entryId, dependencies: deps, path: path)
         case let .entryDetail(entryId):
-            EntryDetailScreen(
-                viewModel: EntryDetailViewModel(
-                    repository: deps.repository,
-                    entryId: entryId,
-                    analyticsProvider: deps.analyticsProvider,
-                    crashReporter: deps.crashReporter
-                ),
-                onBackClick: { path.wrappedValue.removeLast() },
-                onEditClick: { path.wrappedValue.append(.entryCreate(entryId: entryId)) }
-            )
+            EntryDetailRouteView(entryId: entryId, dependencies: deps, path: path)
         case let .exerciseCreate(exerciseId):
-            ExerciseCreateScreen(
-                viewModel: ExerciseCreateViewModel(
-                    repository: deps.repository,
-                    exerciseId: exerciseId,
-                    analyticsProvider: deps.analyticsProvider
-                ),
-                onBackClick: { path.wrappedValue.removeLast() }
-            )
+            ExerciseCreateRouteView(exerciseId: exerciseId, dependencies: deps, path: path)
         case let .categoryCreate(categoryId):
-            CategoryCreateScreen(
-                viewModel: CategoryCreateViewModel(
-                    repository: deps.repository,
-                    categoryId: categoryId,
-                    analyticsProvider: deps.analyticsProvider
-                ),
-                onBackClick: { path.wrappedValue.removeLast() }
-            )
+            CategoryCreateRouteView(categoryId: categoryId, dependencies: deps, path: path)
         case .entrySettings:
-            EntrySettingsScreen(
-                viewModel: EntrySettingsViewModel(
-                    dataStore: deps.dataStore,
-                    analyticsProvider: deps.analyticsProvider
-                )
-            )
+            EntrySettingsRouteView(dependencies: deps)
         }
-    }
-}
-
-// MARK: - Заглушки маршрутов секций 5/6
-
-/// Text-заглушка не-таб маршрута или таба своей секции (tasks.md 5/6):
-/// явная пометка секции, чтобы заглушку было видно в рантайме и превью.
-struct SectionPlaceholderScreen: View {
-    /// Готовый дев-титул заглушки (строковый ресурс — в своей секции).
-    let title: String
-
-    /// Секция tasks.md, где экран будет реализован (`nil` — без пометки).
-    let section: String?
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text(title)
-                .font(.title2)
-            Text(note)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var note: String {
-        guard let section else { return "" }
-        return "Заглушка — секция \(section)"
     }
 }
 

@@ -414,27 +414,20 @@ struct ExercisesScreenContent: View {
     }
 
     /// FAB — действует по активной вкладке (паритет ExercisesFab):
-    /// contentDescription/a11y-лейбл по вкладке.
+    /// contentDescription/a11y-лейбл по вкладке; визуально — общий FabButton.
     private var fab: some View {
-        Button(action: {
-            if selectedTab == .categories {
-                onAddCategoryClick()
-            } else {
-                onAddExerciseClick()
-            }
-        }) {
-            Image(systemName: "plus")
-                .font(.title2)
-                .foregroundStyle(.white)
-                .frame(width: 56, height: 56)
-                .background(Circle().fill(Color.accentColor))
-                .accessibilityLabel(
-                    selectedTab == .categories
-                        ? String(localized: "categories_add_category")
-                        : String(localized: "exercises_add_exercise")
-                )
-        }
-        .padding(24)
+        FabButton(
+            action: {
+                if selectedTab == .categories {
+                    onAddCategoryClick()
+                } else {
+                    onAddExerciseClick()
+                }
+            },
+            accessibilityLabel: selectedTab == .categories
+                ? String(localized: "categories_add_category")
+                : String(localized: "exercises_add_exercise")
+        )
     }
 
     // MARK: Тело — упражнения

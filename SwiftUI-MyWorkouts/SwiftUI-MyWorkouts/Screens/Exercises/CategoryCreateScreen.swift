@@ -44,8 +44,6 @@ struct CategoryCreateScreenContent: View {
     var onSaveClick: () -> Void = {}
     var onBackClick: () -> Void = {}
 
-    @State private var showConfirmDialog = false
-
     var body: some View {
         form
             .navigationTitle(
@@ -54,48 +52,13 @@ struct CategoryCreateScreenContent: View {
                     : String(localized: "category_create_title")
             )
             .navigationBarTitleDisplayMode(.inline)
-            // Системная back-кнопка (и свайп назад) — стандарт; кастомная
-            // стрелка с подтверждением появляется только при несохранённых
-            // изменениях (скрытие системной кнопки отключает и поп-жест).
-            .navigationBarBackButtonHidden(uiState.hasChanges)
-            .toolbar {
-                if uiState.hasChanges {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button(action: attemptClose) {
-                            Image(systemName: "chevron.backward")
-                                .accessibilityLabel(String(localized: "back"))
-                        }
-                    }
-                }
-            }
+            // Перехват закрытия при несохранённых изменениях — общий
+            // модификатор форм (паритет BackHandler + hasChanges; строки
+            // entry_confirm_close_* переиспользуются без новых ключей)
+            .unsavedChangesGuard(hasChanges: uiState.hasChanges, onClose: onBackClick)
             .safeAreaInset(edge: .bottom) {
                 saveBottomBar
             }
-            .alert(
-                String(localized: "entry_confirm_close_dialog_title"),
-                isPresented: $showConfirmDialog
-            ) {
-                Button(String(localized: "entry_confirm_close"), role: .destructive) {
-                    showConfirmDialog = false
-                    onBackClick()
-                }
-                Button(String(localized: "cancel"), role: .cancel) {
-                    showConfirmDialog = false
-                }
-            } message: {
-                Text(String(localized: "entry_confirm_close_dialog_message"))
-            }
-    }
-
-    /// Единая точка закрытия (стрелка и подтверждение back): паритет
-    /// attemptClose по `hasChanges` (имя или цвет отличаются от стартовой
-    /// линии).
-    private func attemptClose() {
-        if uiState.hasChanges {
-            showConfirmDialog = true
-        } else {
-            onBackClick()
-        }
     }
 
     /// Форма категории (паритет CategoryCreateForm): название + пикер цвета.

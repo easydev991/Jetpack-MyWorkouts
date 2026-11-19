@@ -16,23 +16,8 @@ require 'shellwords'
 require 'fileutils'
 
 # Проектные константы
-XCODE_PROJECT = "SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj"
 SCREENSHOTS_SCHEME = "SwiftUI-MyWorkouts"
 APP_BUNDLE_ID = "com.oleg991.SwiftUI-MyWorkouts"
-
-# Симуляторы скриншотов — паритет эталона SwiftUI-Days: семьи
-# скриншотов, которые App Store Connect принимает при fastlane-выгрузке
-# (iPhone 15 Pro Max — 6.9"/6.7", iPad Pro 12.9" 6th gen — 13"); рантайм
-# пары — iOS 26.5.
-SCREENSHOT_SIMS = {
-  "iPhone 15 Pro Max" => "E7D79E3C-8E54-4C35-9490-1BA70E008F21",
-  "iPad Pro (12.9-inch) (6th generation)" => "4215BBFC-AD53-4A76-97E1-13D37E9355C4",
-}
-
-# Локали набора: каталог → [язык, регион симулятора]. Каталог = локаль
-# deliver (upload_screenshots читает fastlane/screenshots/<локаль>/):
-# «ru» и «en-US» — канонические имена, паритет Snapfile SwiftUI-Days
-SCREENSHOT_LOCALES = { "ru" => ["ru", "ru_RU"], "en-US" => ["en", "en_US"] }
 
 SECRETS_REPO = "git@github.com:easydev991/ios-fastlane-secrets.git"
 
@@ -62,68 +47,29 @@ def load_common_module
   require common_path
 end
 
-load_common_module
-
+# Модуль секретов грузится ЛЕНИВО — только лейнами, которые его реально
+# используют (asc_key / build_and_upload_app): load при загрузке Fastfile
+# клонировал бы git-репозиторий секретов по SSH и ронял `fastlane lanes`
+# и лейн screenshots (секреты им не нужны) на машинах без SSH-доступа.
 platform :ios do
-  desc "Сгенерировать скриншоты ru/en на iPhone 15 Pro Max и iPad Pro 12.9\" (simctl-оркестрация: SnapshotHelper в UI-тестах нет, capture_screenshots не применим)"
+  desc "Сгенерировать маркетплейс-скриншоты ru/en на iPhone 15 Pro Max и iPad Pro 12.9\" (capture_screenshots + SnapshotHelper, флоу — ScreenshotsTests)"
   lane :screenshots do
-    # fastlane исполняет лейн с cwd=каталог fastlane/ — все пути ниже корне-относительные
-    Dir.chdir("..")
-    # 1. Сборка: xcframework ядра (:shared) + Debug-сборка приложения
-    # (те же шаги, что в make ios-build — design D7: make build/test зовут
-    # gradle/xcodebuild напрямую, fastlane — только скриншоты)
-    sh("./gradlew :shared:assembleXCFramework --console=plain")
-    sh("xcodebuild -project #{XCODE_PROJECT} -scheme #{SCREENSHOTS_SCHEME} -sdk iphonesimulator -configuration Debug " \
-       "-destination 'platform=iOS Simulator,id=#{SCREENSHOT_SIMS.values.first}' build")
-
-    # 2. Путь к собранному .app из build settings
-    settings = sh("xcodebuild -project #{XCODE_PROJECT} -scheme #{SCREENSHOTS_SCHEME} -configuration Debug " \
-                  "-sdk iphonesimulator -showBuildSettings 2>/dev/null")
-    built_products_dir = settings[/^\s*BUILT_PRODUCTS_DIR = (.+)$/, 1]&.strip
-    UI.user_error!("Не удалось определить BUILT_PRODUCTS_DIR из xcodebuild -showBuildSettings") if built_products_dir.nil?
-    app_path = File.join(built_products_dir, "#{SCREENSHOTS_SCHEME}.app")
-    UI.user_error!("Собранное приложение не найдено: #{app_path}") unless File.exist?(app_path)
-
-    # 3. Чистая установка и съём по каждому симулятору (паритет reinstall_app
-    # в Snapfile). Первый запуск устройства: создание контейнера данных и
-    # инициализация БД.
-    SCREENSHOT_SIMS.each do |device, udid|
-      sh("xcrun simctl bootstatus #{udid} -b")
-      sh("xcrun simctl uninstall #{udid} #{APP_BUNDLE_ID} 2>/dev/null || true")
-      sh("xcrun simctl install #{udid} #{Shellwords.escape(app_path)}")
-
-      # Набор скриншотов — светлая тема (паритет Android-скриншотам маркетплейса)
-      sh("xcrun simctl ui #{udid} appearance light")
-
-      sh("xcrun simctl launch #{udid} #{APP_BUNDLE_ID}")
-      sleep(10)
-      sh("xcrun simctl terminate #{udid} #{APP_BUNDLE_ID} 2>/dev/null || true")
-
-      # 4. Съём по локалям: язык — и в глобальном домене симулятора, и в
-      # домене приложения (per-app AppleLanguages применяется при следующем
-      # запуске без перезапуска SpringBoard)
-      SCREENSHOT_LOCALES.each do |locale, (language, apple_locale)|
-        UI.message("Устройство #{device}, локаль #{locale} (#{language}/#{apple_locale})...")
-        sh("xcrun simctl spawn #{udid} defaults write .GlobalPreferences AppleLanguages -array #{language}")
-        sh("xcrun simctl spawn #{udid} defaults write .GlobalPreferences AppleLocale -string #{apple_locale}")
-        sh("xcrun simctl spawn #{udid} defaults write #{APP_BUNDLE_ID} AppleLanguages -array #{language}")
-        sh("xcrun simctl spawn #{udid} launchctl stop com.apple.SpringBoard 2>/dev/null || true")
-        sh("xcrun simctl launch #{udid} #{APP_BUNDLE_ID}")
-        sleep(10)
-        out_dir = File.join("fastlane", "screenshots", locale)
-        FileUtils.mkdir_p(out_dir)
-        # Имя с устройством — convention snapshot («<устройство>-<сценарий>.png»,
-        # как в эталонах) и без коллизий iPhone/iPad в каталоге локали
-        sh("xcrun simctl io #{udid} screenshot #{Shellwords.escape(File.join(out_dir, "#{device}-01_main.png"))}")
-      end
-    end
-
-    UI.success("Скриншоты сняты: fastlane/screenshots/{ru,en-US}/<устройство>-01_main.png " \
-               "(набор валидации автоматизации — в репо не коммитится)")
+    # Без chdir: проект вложен — путь в capture_screenshots явный (иначе
+    # snapshot не находит проект и падает в интерактивный выбор), вывод —
+    # fastlane/screenshots/{ru,en-US}/ (дефолт, как у эталона Days)
+    # Сборка xcframework ядра до capture (capture_screenshots собирает
+    # scheme сам; :shared — только Debug-вариант, дев-флоу, паритет make ios-build)
+    sh("../gradlew :shared:assembleSharedKitDebugXCFramework --console=plain")
+    # Проект/устройства/локали/only_testing/reinstall/localize — Snapfile.
+    # Флоу теста гоняется и вне capture (паритет эталона: snapshot() вне
+    # fastlane PNG не сохраняет) — никаких env-маркеров не нужно.
+    capture_screenshots(scheme: SCREENSHOTS_SCHEME)
+    UI.success("Скриншоты сняты: fastlane/screenshots/{ru,en-US}/<устройство>-<N>-<имя>.png")
   end
 
   desc "Загрузить существующие скриншоты в App Store Connect"
   lane :upload_screenshots do
+    load_common_module
     upload_to_app_store(
       skip_metadata: true,
       skip_screenshots: false,
@@ -139,6 +85,9 @@ platform :ios do
 
   desc "Получить следующий номер сборки из TestFlight"
   lane :get_next_build_number do
+    # Модуль секретов нужен действию для аутентификации ASC; загрузка
+    # идемпотентна, git pull кэша — не блокирующий фактор release-флоу
+    load_common_module
     compute_next_build_number(
       app_identifier: APP_BUNDLE_ID,
       # Абсолютный путь: проект вложен в подпапку (у SwiftUI-Days он в
@@ -149,6 +98,7 @@ platform :ios do
 
   desc "Собрать и отправить сборку в TestFlight"
   lane :build_and_upload do
+    load_common_module
     # build_and_upload_app зовёт build_app без project: — gym ищет проект
     # в cwd; у нас он вложен (у SwiftUI-Days — в корне репо), поэтому
     # явный chdir в папку приложения. Артефакты лягут в
@@ -159,7 +109,7 @@ platform :ios do
       scheme: SCREENSHOTS_SCHEME,
       xcodeproj: "SwiftUI-MyWorkouts.xcodeproj",
       xcodeproj_for_version: "SwiftUI-MyWorkouts.xcodeproj",
-      gsp_path: File.expand_path("../SwiftUI-MyWorkouts/GoogleService-Info.plist", __dir__),
+      gsp_path: File.expand_path("../SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/GoogleService-Info.plist", __dir__),
       output_name: "SwiftUI-MyWorkouts"
     )
   end

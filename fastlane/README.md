@@ -21,7 +21,7 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 [bundle exec] fastlane ios screenshots
 ```
 
-Сгенерировать скриншоты ru/en на iPhone 15 Pro Max и iPad Pro 12.9" (simctl-оркестрация: SnapshotHelper в UI-тестах нет, capture_screenshots не применим)
+Сгенерировать маркетплейс-скриншоты ru/en на iPhone 15 Pro Max и iPad Pro 12.9" (capture_screenshots + SnapshotHelper, флоу — ScreenshotsTests)
 
 ### ios upload_screenshots
 

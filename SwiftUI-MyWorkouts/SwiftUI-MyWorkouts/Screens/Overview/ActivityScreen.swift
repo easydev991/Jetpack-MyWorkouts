@@ -22,10 +22,8 @@ private let heatmapGreens: [Color] = [
 private let streakOrangeStart = Color(red: 1, green: 0x57 / 255, blue: 0x22 / 255)
 private let streakOrangeEnd = Color(red: 1, green: 0x98 / 255, blue: 0)
 
-/// Дата календарного дня в UTC (LocalDate ↔ Date — граница без зоны).
-private func windowDate(_ date: LocalDate) -> Date {
-    Date(timeIntervalSince1970: Double(date.toEpochDays()) * 86400)
-}
+// Дата календарного дня в UTC — общий хелпер `windowDate` из
+// Utilities/DurationFormatter.swift (общий с окнами статистики).
 
 // MARK: - Вкладка «Активность»
 
