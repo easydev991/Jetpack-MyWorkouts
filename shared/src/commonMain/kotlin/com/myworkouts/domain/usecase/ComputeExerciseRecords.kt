@@ -76,8 +76,11 @@ private fun bestDay(
 fun computeExerciseRecords(
     entries: List<EntryWithExercise>,
     mode: RecordsMode
-): List<ExerciseRecordData> =
-    entries
+): List<ExerciseRecordData> {
+    // Зона одна на весь расчёт: на iOS каждый вызов currentSystemDefault
+    // перечитывает TZif-файл с диска — в цикле по упражнениям недопустимо.
+    val zone = TimeZone.currentSystemDefault()
+    return entries
         .groupBy { it.exerciseId }
         .mapNotNull { (_, perExercise) ->
             val sample =
@@ -97,7 +100,7 @@ fun computeExerciseRecords(
                 }
                 RecordsMode.PER_DAY -> {
                     val (total, firstEntry) =
-                        bestDay(perExercise, TimeZone.currentSystemDefault()) ?: return@mapNotNull null
+                        bestDay(perExercise, zone) ?: return@mapNotNull null
                     best = firstEntry
                     value = total
                 }
@@ -112,3 +115,4 @@ fun computeExerciseRecords(
         }.sortedWith(
             compareByDescending<ExerciseRecordData> { it.dateMillis }.thenBy { it.exerciseName }
         )
+}

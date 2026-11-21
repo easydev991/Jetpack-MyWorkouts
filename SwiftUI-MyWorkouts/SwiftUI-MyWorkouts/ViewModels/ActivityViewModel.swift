@@ -98,9 +98,12 @@ final class ActivityViewModel {
     /// Состояние собирается от текущих записей (паритет combine Android-VM).
     private func refresh() {
         guard hasLoaded else { return }
+        // Зона одна на весь пересчёт: на iOS каждый вызов
+        // currentSystemDefault перечитывает TZif-файл с диска.
+        let zone = TimeZone.companion.currentSystemDefault()
         let visibleActivity = VisiblePeriodsKt.visibleActivityPeriods(
             earliest: entries
-                .map { ComputeCategoryStatsKt.entryDay(entry: $0, zone: TimeZone.companion.currentSystemDefault()) }
+                .map { ComputeCategoryStatsKt.entryDay(entry: $0, zone: zone) }
                 .min { $0.toEpochDays() < $1.toEpochDays() },
             today: today
         )

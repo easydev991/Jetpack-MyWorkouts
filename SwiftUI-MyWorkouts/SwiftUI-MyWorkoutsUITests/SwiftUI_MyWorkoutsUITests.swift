@@ -117,6 +117,10 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         let repsField = app.textFields["Повторы (обязательно)"]
         XCTAssertTrue(repsField.waitForExistence(timeout: 5), "Поле «Повторы» не найдено")
         tapAndType(repsField, text: "12", in: app)
+        // iPad: элементный тап поверх поднятой клавиатуры синтезируется в
+        // клавиатурное окно (gotcha tapSave ниже) — гасим клавиатуру
+        // возвратом, иначе тап по шестерёнке не доходит и пуш не происходит.
+        repsField.typeText("\n")
 
         // Пуш «Настроить экран» → возврат
         let settingsButton = app.buttons["Настроить экран"]
