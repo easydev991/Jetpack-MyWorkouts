@@ -82,6 +82,9 @@
   `SwiftUI-MyWorkouts/GoogleService-Info.plist`, игнор прописан в
   `.gitignore`); подключение в Xcode-проект выполнено — plist включён
   в ресурсы таргета (target-membership в `project.xcproj`).
+  Обновлено 19.11 (design D5): путь —
+  `SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/GoogleService-Info.plist`
+  (в папке исходников приложения).
   Верификация: файл в bundle при Debug-сборке.
 - [x] 3.2 ТЕСТ (TDD): XCTest на моках Swift-протоколов: событие
   Swift-`AnalyticsEvent` маппится в ожидаемые параметры вызова
@@ -136,7 +139,9 @@
 - [x] 5.2 ТЕСТ (TDD, отложенная верификация фазы 3): Swift Testing
   (`@Test` по навыку swift-testing (проектный, .agents/skills), design D6) — en-словарь
   iosMain полон: каждый ключ шаблона `standardExercisesTemplate`
-  имеет непустое en-название.
+  имеет непустое en-название. Обновлено секцией 11 (design D6):
+  резолв локале-зависим — словари ru/en, тест проверяет непустое
+  название по локали (док-комментарии теста — 11.2).
 - [x] 5.3 Реализация: `ExercisesScreen` (табы упражнения/категории,
   контекстные меню, снекбар-ошибки, кнопка архива в TopAppBar при
   непустом архиве), `ArchivedExercisesScreen` (восстановление/удаление
@@ -147,7 +152,8 @@
   `Screens/Exercises/`, экранные ряды рядом с экраном (design D4);
   en-словарь
   ключей упражнений подключён к UI (первая рантайм-проверка, после
-  теста 5.2).
+  теста 5.2). Обновлено секцией 11 (design D6): резолв локале-зависим —
+  словари ru/en, выбор по локали устройства (non-ru получают en).
 - [x] 5.4 Верификация секции: unit+UI тесты зелёные, ручной осмотр
   ru/en; XCUITest «удаление упражнения с записями — ошибка» и
   «архив → восстановление упражнения» (привязка к 5.1).
@@ -155,9 +161,10 @@
 ## 6. ViewModel и экраны: overview-блок и настройки (design D3/D4/D8)
 
 - [x] 6.1 ТЕСТ (TDD): Swift Testing (`@Test` по навыку swift-testing (проектный, .agents/skills),
-  design D6) на `StatsVM` — окна периода, агрегаты из
+  design D6) на `StatsViewModel` — окна периода, агрегаты из
   ядра (паритет add-stats-period-pager: обратный пейджинг, пустое окно);
-  `RecordsVM`/`ActivityVM` — базовые состояния; `OverviewSettingsVM` —
+  `RecordsViewModel`/`ActivityViewModel` — базовые состояния;
+  `OverviewSettingsViewModel` —
   guard выключения последней включённой вкладки (паритет
   Android-теста `OverviewSettingsViewModelTest`).
 - [x] 6.2 ТЕСТ (TDD): Swift Testing (`@Test` по навыку swift-testing (проектный, .agents/skills),
@@ -235,7 +242,9 @@
   screenshots-lane прогон — 1 валидный набор ru/en (только валидация
   автоматизации: набор НЕ коммитится в репо и в metadata не идёт —
   чистовые скриншоты App Store отложены до дизайн-ревью и правок UI
-  после порта).
+  после порта). Обновлено секцией 10 (19.11, design D6): валидационный
+  набор закоммичен — `fastlane/screenshots/{ru,en-US}/`, 24 PNG;
+  в metadata не идёт.
 - [x] 7.6 Верификация секции: `make ios-test` зелёный с нуля;
   `make check` Android — регресс не сломан; `make format-ios` — чисто.
 
@@ -368,3 +377,30 @@ README (design D7; эталон SwiftUI-Days)
   `EntryCreateViewModelTests`, `EntryCreateEditModeViewModelTests`,
   `ExerciseCreateViewModelTests`), полный `make ios-test` зелёный,
   `make format-ios`; validate --strict.
+
+## 13. Стандартные пикеры и мгновенные состояния (замечания владельца 21.11, design D10)
+
+- [ ] 13.1 Пикеры формы записи и упражнения (design D10.1): выбор
+  упражнения и категории — `Menu { Picker("", selection:) }` с label
+  `OutlinedFieldBox`, иконки пунктов — `Label`; длительность —
+  `Picker(.pickerStyle(.navigationLink))` (системный экран с wheel),
+  значения 5..3600 шаг 5. Binding (custom get/set) → существующие
+  VM-колбэки, валидация/аналитика не меняются. Вёрстка — без TDD
+  (конвенция); существующие VM-тесты зелёные.
+- [ ] 13.2 Мгновенные состояния (design D10.2): локальный optimistic-стейт
+  тогглов «Настроить экран» (guard «последнюю вкладку не выключить» — по
+  локальному снапшоту, без `firstFlowValue`-хопа) и сегмента вкладок
+  «Обзора»; запись в DataStore фоном, персист сохраняется. TDD: юнит-тест
+  guard-логики (выключение последней вкладки отклоняется); правки сверить
+  с `swiftui-specialist`.
+- [ ] 13.3 Пейджер периодов (design D10.3): смена периода сегментом —
+  обновление selection без анимации сдвига; свайп между окнами сохранён.
+- [ ] 13.4 Комментарий записи (design D10.5): `TextField(axis: .vertical)`
+  + `lineLimit(1...4)`.
+- [ ] 13.5 Расследование и фикс критичного фриза (design D10.4): аудит
+  подозреваемых (DataStore-запись из body `RootView`,
+  `firstFlowValue`-await в `@MainActor`-задачах), инструментирование,
+  фикс корневой причины; TDD для воспроизводимой логики.
+- [ ] 13.6 Верификация секции: точечные прогоны затронутых VM-тестов,
+  полный `make ios-test` зелёный, `make format-ios`; validate --strict;
+  скриншоты новых пикеров владельцу; коммит секции.

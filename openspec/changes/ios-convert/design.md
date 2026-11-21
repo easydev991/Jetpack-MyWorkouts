@@ -22,14 +22,17 @@ embedded-подписывать, «XCFrameworks»-каталог не попад
 `visibleStatsPeriods`) и kotlinx-io (`Source`/`Sink` в сигнатурах
 бэкап-юзкейсов) — обе переведены из `implementation` в `api`
 (задача 1.2, `shared/build.gradle.kts:54,55`); без экспорта вызовы
-StatsVM (6.1/6.3) и бэкапа (6.4) из Swift не скомпилируются. Coroutines-типы (`Flow`/`CoroutineScope` в сигнатурах
+StatsViewModel (6.1/6.3) и бэкапа (6.4) из Swift не скомпилируются. Coroutines-типы (`Flow`/`CoroutineScope` в сигнатурах
 репозитория/фабрики) экспортированы: `export(libs.kotlinx.coroutines.core)`
 (`shared/build.gradle.kts:59`) — типы присутствуют в сгенерированном
-`SharedKit.h` (проверено rg по заголовку).
+`SharedKit.h` (проверено rg по заголовку). Кроме того,
+`export(libs.androidx.sqlite)` (`shared/build.gradle.kts:63`) —
+`SQLiteException` (базовый класс операционных исключений репозитория)
+нужен тестам дискриминации констрейнтов из Swift (задача 2.4, design D6).
 Точка вызова gradle для change'а — `./gradlew :shared:assembleXCFramework`
 (Debug-вариант для разработки; release-срез — на этап fastlane).
 Стаб-исходники экранов менять нельзя: каркас SwiftUI-MyWorkouts
-(714a87b) — база; первый smoke — замена `ContentView` на «пинг» ядра
+(сквош-коммит порта 381ba22) — база; первый smoke — замена `ContentView` на «пинг» ядра
 (например, счётчик стандартных упражнений из БД) — единственное
 изменение исходников в секции 1.
 
@@ -64,12 +67,12 @@ Swift; задача 2.1 сняла `private` и добавила публичн�
 По решению 14.11: тонкие Swift-VM, зеркалящие поля UiState
 Android-VM (`ui/state/`) и вызовы use-case'ов (сплит оговорён: один
 Android-VM может разбиваться на несколько тонких iOS-VM по подвью —
-`OverviewViewModel` → `StatsVM`/`RecordsVM`/`ActivityVM` по вкладкам
+`OverviewViewModel` → `StatsViewModel`/`RecordsViewModel`/`ActivityViewModel` по вкладкам
 хаба overview, каждый зеркалит свой sub-state `OverviewUiState`);
 `@Observable` (iOS 17); настройка app-таргета
 `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`
-(`project.xcproj:93`; тест-таргеты default-изоляцию не получают —
-VM-тесты помечают `@MainActor` сами) — VM
+(build-setting app-таргета в `project.xcproj`; тест-таргеты
+default-изоляцию не получают — VM-тесты помечают `@MainActor` сами) — VM
 MainActor по умолчанию; suspend-вызовы ядра — в `Task {}`; Flow-стримы —
 `AsyncStream`/`for await` в `Task`, отмена при deinit (`Task.cancel`).
 SKIE не подключается (обход Interop вручную: колбэки/стримы ядра
@@ -79,9 +82,8 @@ SKIE не подключается (обход Interop вручную: колб�
 Swift Testing (design D6); XCTest — только UI-автоматизация:
 логика состояния (инициализация, реакции на вызовы) —
 TDD для нетривиальных VM; тонкие проходные не тестируются отдельно
-(паритет Android: ui-тесты по факту); написанные на XCTest unit-тесты
-секций 1–4 (включая ping-тест каркаса из 1.1) мигрируются на Swift
-Testing follow-up вне change (оговорка D6).
+(паритет Android: ui-тесты по факту); миграция написанных на XCTest
+unit-тестов секций 1–4 на Swift Testing — см. D6.
 
 ## D4 — навигация и экраны: TabView + NavigationStack, паритет Screen
 
@@ -239,12 +241,12 @@ TDD-проверка отложенного D6 фазы 3 — два теста 
 через pre-check; реальное FK-сообщение не наблюдалось, расхождения
 не выявлено — fallback-дискриминатор не потребовался и не применялся;
 при будущей реальной гонке с несовпадением — fallback по оговорке
-фазы 3 (например, по коду ошибки SQLite). Полный en-словарь ключей упражнений
-(iosMain en-словарь, фаза 3 отложила) — TDD-тест: для каждого ключа
-шаблона en-название существует и непусто (тест по ключам
-`StandardExerciseTemplate` — паритет tasks 5.2; секция 11 сделала
-резолв локале-зависимым — словари ru/en, тест проверяет непустое
-название по локали). XCUITests (UITests-таргет) — smoke-сценарии: запуск, создание
+фазы 3 (например, по коду ошибки SQLite). Полнота словарей названий
+упражнений (словари ru/en в iosMain; проверку фаза 3 отложила) —
+TDD-тест: для каждого ключа `StandardExerciseTemplate` резолв
+возвращает непустое название по локали устройства (ru на
+ru-устройствах, en на остальных — секция 11 сделала резолв
+локале-зависимым, паритет tasks 5.2). XCUITests (UITests-таргет) — smoke-сценарии: запуск, создание
 и сохранение записи, удаление упражнения (в т.ч. с записями — ошибка),
 архив → восстановление упражнения, экспорт→импорт round-trip,
 смоук на iPad-симуляторе; набор сценариев — tasks 4.3/5.4/6.4/7.5.
@@ -269,9 +271,8 @@ UDID 94CFFB4C-5EA2-46AC-A124-EC19E6E14A39, iPad Pro 11-inch (M5) —
 UDID 1BEDA20D-7854-4713-A7D0-39C370AF708F; destination задаётся явно),
 `ios-screenshots`
 (fastlane). Минимальная поддерживаемая версия iOS — deployment target
-17 (`IPHONEOS_DEPLOYMENT_TARGET = 17` у всех трёх таргетов,
-`SwiftUI-MyWorkouts.xcodeproj/project.xcproj:79,119,154`; проект-level
-27.2 перекрыт таргетами) — покрывает рантайм-требование `@Observable`
+17 (`IPHONEOS_DEPLOYMENT_TARGET = 17` у всех трёх таргетов
+`project.xcproj`; проект-level 27.2 перекрыт таргетами) — покрывает рантайм-требование `@Observable`
 (iOS 17); `SWIFT_DEFAULT_ACTOR_ISOLATION` — build-setting тулчейна
 (Xcode 26+/Swift), от deployment target не зависит (D3). Fastlane — лейны
 по паттерну SwiftUI-Days: `screenshots` (обновлено 19.11 — секция 10:
@@ -285,10 +286,10 @@ iPhone 15 Pro Max + iPad Pro 12.9" 6th generation, ru/en-US;
 (TestFlight; доставка — хелперы `asc_key`/`build_and_upload_app` из
 fastlane_common.rb секрета-репо, проект вложен в подпапку — gym-лейн
 делает chdir в папку приложения). Appfile: `app_identifier` +
-`itc_team_id` 127738690 (паритет эталонов). (там make build/test зовут xcodebuild
-напрямую, fastlane — только screenshots; secrets —
-ios-fastlane-secrets). Направление вызовов: make `ios-build`/`ios-test`
-— gradle/xcodebuild напрямую, `ios-screenshots` — fastlane lane. Форматирование Swift-кода —
+`itc_team_id` 127738690 (паритет эталонов). Направление вызовов:
+make `ios-build`/`ios-test` — gradle/xcodebuild напрямую,
+`ios-screenshots` — fastlane lane (fastlane-секреты — репо
+ios-fastlane-secrets). Форматирование Swift-кода —
 swiftformat по образцу SwiftUI-Days: `.swiftformat` в корне репо (конфиг
 Days + исключение build-артефактов), цель `format-ios` отдельная от
 Android-`format` (ktlint + detekt + markdownlint), установка через brew
@@ -297,7 +298,9 @@ Android-`format` (ktlint + detekt + markdownlint), установка через
 (структура, цели, конвенции SwiftUI-части). Гейт change'а: зелёные
 `ios-build`/`ios-test`, `make check` (Android не трогается — регресс),
 ручной smoke владельцем на симуляторе; validate --strict.
-ASC/TestFlight, иконка, release-срез фреймворка — вне change.
+ASC/TestFlight, release-срез фреймворка — вне change; иконка —
+подключение appiconset в объёме (proposal «Иконка приложения»),
+вне change — только сам png (локальный файл владельца) и доводка.
 
 ## D8 — объём и риск: что не переносим
 
@@ -375,3 +378,63 @@ NSError-канал жив для не-Result бросков и собирает�
 `ExercisesViewModel` при NSError-канале без `kotlinException` больше не
 теряет текст ошибки (было «nil» в message) — теперь message = описание
 NSError, как в `AppDataViewModel`.
+
+## D10 — стандартные пикеры и мгновенные состояния (секция 13)
+
+Замечания владельца 21.11 (полный список с исследованием эталонов —
+`.zcode/plans/kmp-ios-port.md`, секция 13; в design/tasks — только
+пункты, влияющие на поведение, косметика — по решению владельца вне
+change'а). Эталоны: `SwiftUI-WorkoutApp`, `SwiftUI-SotkaApp`.
+
+Проблемы:
+
+- Выбор упражнения/категории/длительности сделан `Menu` с ручными
+  `Button` (длительность — 720 пунктов, 5..3600 шаг 5) — нестандартно,
+  «выглядит как костыль».
+- Тогглы «Настроить экран» и вкладки «Обзора» обновляются round-trip'ом
+  через DataStore (запись → эмиссия flow → refresh) — визуальная задержка,
+  «иногда не работает».
+- При смене периода сегментом контент «едет»: `TabView(.page)` анимирует
+  сдвиг selection, когда одновременно скачут число страниц (`maxOffset`)
+  и индекс.
+- Критичный разовый фриз: «Скрыть вкладку Упражнения» и пикеры замерли
+  до перезапуска приложения.
+
+Решения:
+
+1. **Пикеры** (паритет эталонов): выбор упражнения и категории —
+   `Menu { Picker("", selection:) { … } } label: { OutlinedFieldBox }`
+   (паттерн WorkoutApp; иконки пунктов упражнения — `Label` в строках
+   Picker); длительность — `Picker(.pickerStyle(.navigationLink))` —
+   система сама пушит экран с wheel-пикером (паттерн SotkaApp «Длительность»,
+   своего экрана в эталоне нет), значения те же 5..3600 шаг 5. Значение
+   пишется через Binding (custom get/set → существующие VM-колбэки
+   `onExerciseChange`/`onDurationChange`/`onCategoryChange`), валидация и
+   аналитика не меняются.
+2. **Мгновенные состояния**: тогглы «Настроить экран» и сегмент вкладок
+   «Обзора» биндятся на локальный optimistic-стейт (`@State`), контент —
+   switch по нему (паттерн WorkoutApp `Picker(.segmented)` + `@State`);
+   запись в DataStore уходит фоном, персист выбранного таба/видимости
+   сохраняется (паритет Android); guard «последнюю вкладку не выключить»
+   считается по локальному снапшоту без чтения флоу. Правки сверяются с
+   навыком `swiftui-specialist`.
+3. **Пейджер периодов остаётся** (решение 19.11, свайп между окнами не
+   трогаем); при смене периода сегментом selection обновляется без
+   анимации сдвига (решение владельца 21.11).
+4. **Фриз**: баг однократный (владелец); расследование по подозреваемым
+   аудита прямых DataStore/suspend-вызовов из UI — запись
+   `setShowExercisesTab` прямо из body `RootView` (без VM/Task, паритет
+   Android — suspend-setter из корня) и `firstFlowValue`-await'ы внутри
+   `@MainActor`-задач (зависший continuation при несработавшей эмиссии =
+   сценарий мёртв до перезапуска). Фикс — корневая причина, TDD для
+   воспроизводимой логики.
+5. **Комментарий записи** — растущее поле: `TextField(axis: .vertical)` +
+   `lineLimit(1...4)` (паритет `ExerciseCreateScreen`, лимит по заданию
+   владельца).
+
+Косметика вне design/tasks (правится в коде секции 13 без записи в
+change, решение владельца 21.11): бледность выбранной иконки в сетке
+(системное затемнение `.disabled(isSelected)`; обводка уже accent 2pt),
+кастомные серые → `.secondary` (после пересборки из HEAD и сверки —
+названные места уже `.secondary`), отступы разделителя дней (сверка с
+Android).
