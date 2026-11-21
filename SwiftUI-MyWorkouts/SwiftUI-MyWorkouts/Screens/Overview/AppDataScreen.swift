@@ -186,9 +186,11 @@ struct AppDataScreenContent: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("Данные приложения — светлая") {
+// MARK: - Превью (locale ru)
+
+#Preview("Данные приложения") {
     NavigationStack {
         AppDataScreenContent(
             hasData: true,
@@ -201,16 +203,4 @@ struct AppDataScreenContent: View {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Данные приложения — тёмная") {
-    NavigationStack {
-        AppDataScreenContent(
-            hasData: true,
-            isBusy: false,
-            onExportClick: {},
-            onRestoreClick: {},
-            onDeleteClick: {}
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

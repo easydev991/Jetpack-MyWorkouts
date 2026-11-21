@@ -104,27 +104,27 @@ struct ExerciseCreateScreenContent: View {
         }
     }
 
-    /// Выпадающий список категорий (паритет CategoryDropdownField):
-    /// локализованные лейблы стандартных, кастомные — имя как есть; пока
-    /// категория не выбрана — плейсхолдер.
+    /// Выбор категории (паритет CategoryDropdownField): пикер с пушем
+    /// системного экрана (`NavigationFieldPicker`, 13.1) в рамке поля;
+    /// локализованные лейблы стандартных, кастомные — имя как есть.
     private var categoryField: some View {
-        Menu {
-            ForEach(uiState.dropdownCategories, id: \.id) { category in
-                Button(categoryLabel(category.name)) {
-                    onCategoryChange(category.name)
+        OutlinedFieldBox(label: String(localized: "exercise_field_category")) {
+            NavigationFieldPicker(
+                title: "",
+                selection: Binding(
+                    get: { uiState.categoryName },
+                    set: {
+                        if let category = $0 {
+                            onCategoryChange(category)
+                        }
+                    }
+                ),
+                options: uiState.dropdownCategories.map { category in
+                    FieldPickerOption(value: category.name, label: categoryLabel(category.name))
                 }
-            }
-        } label: {
-            OutlinedFieldBox(label: String(localized: "exercise_field_category")) {
-                Text(
-                    uiState.categoryName.map { categoryLabel($0) }
-                        ?? String(localized: "exercise_field_category_select")
-                )
-                .foregroundStyle(uiState.categoryName == nil ? .secondary : .primary)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            )
+            .labelsHidden()
+            .accessibilityIdentifier("exercise_category_picker")
         }
     }
 
@@ -148,7 +148,9 @@ struct ExerciseCreateScreenContent: View {
     /// «упражнение не найдено» (edit-режим guard) и ошибка сохранения.
     private var saveBottomBar: some View {
         VStack(spacing: 4) {
-            Button(action: onSaveClick) {
+            Button {
+                onSaveClick()
+            } label: {
                 Text(String(localized: "entry_save"))
                     .frame(maxWidth: .infinity)
             }
@@ -263,7 +265,9 @@ private struct ExerciseIconPickerCell<Content: View>: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
+
+// MARK: - Превью (locale ru)
 
 private extension ExerciseCreateScreenContent {
     /// Форма превью с опциональным предзаполнением (edit-режим).
@@ -290,22 +294,14 @@ private extension ExerciseCreateScreenContent {
     }
 }
 
-#Preview("Новое упражнение — пустая форма (светлая)") {
+#Preview("Новое упражнение — пустая форма") {
     NavigationStack {
         ExerciseCreateScreenContent(uiState: ExerciseCreateScreenContent.previewState())
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Новое упражнение — пустая форма (тёмная)") {
-    NavigationStack {
-        ExerciseCreateScreenContent(uiState: ExerciseCreateScreenContent.previewState())
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Новое упражнение — заполнено (светлая)") {
+#Preview("Новое упражнение — заполнено") {
     NavigationStack {
         ExerciseCreateScreenContent(
             uiState: ExerciseCreateScreenContent.previewState(
@@ -318,21 +314,7 @@ private extension ExerciseCreateScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Новое упражнение — заполнено (тёмная)") {
-    NavigationStack {
-        ExerciseCreateScreenContent(
-            uiState: ExerciseCreateScreenContent.previewState(
-                name: "Разводка гантелей",
-                categoryName: "PUSH",
-                iconNumber: 9
-            )
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Изменение упражнения (светлая)") {
+#Preview("Изменение упражнения") {
     NavigationStack {
         ExerciseCreateScreenContent(
             uiState: ExerciseCreateScreenContent.previewState(
@@ -346,7 +328,7 @@ private extension ExerciseCreateScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Упражнение не найдено (тёмная)") {
+#Preview("Упражнение не найдено") {
     NavigationStack {
         ExerciseCreateScreenContent(
             uiState: ExerciseCreateScreenContent.previewState(
@@ -357,19 +339,13 @@ private extension ExerciseCreateScreenContent {
             )
         )
     }
-    .environment(\.colorScheme, .dark)
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Пикер иконки — выбрана (светлая)") {
+#Preview("Пикер иконки — выбрана") {
     ExerciseIconPickerSection(selectedIconNumber: 9, onIconSelect: { _ in })
         .padding(16)
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Пикер иконки — выбрана (тёмная)") {
-    ExerciseIconPickerSection(selectedIconNumber: 9, onIconSelect: { _ in })
-        .padding(16)
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

@@ -1,12 +1,7 @@
 {
   "sourceLanguage" : "ru",
   "strings" : {
-    "" : {
-
-    },
-    "🔥" : {
-
-    },
+    "" : {},
     "a11y_activity_heatmap" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1010,23 +1005,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "мин"
-          }
-        }
-      }
-    },
-    "entry_duration_not_selected" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not selected"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Не выбрана"
           }
         }
       }
@@ -2510,6 +2488,22 @@
         }
       }
     },
+    "field_not_selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not selected"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не выбрано"
+          }
+        }
+      }
+    },
     "github_button" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3127,7 +3121,8 @@
           }
         }
       }
-    }
+    },
+    "🔥" : {}
   },
   "version" : "1.0"
 }

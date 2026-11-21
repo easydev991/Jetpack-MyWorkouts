@@ -715,7 +715,9 @@ private func demoEntry(
     )
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru; одно состояние — одно превью)
+#if DEBUG
+
+// MARK: - Превью (locale ru; одно состояние — одно превью)
 
 private struct StatsScreenPreviewContainer: View {
     let state: StatsUiState
@@ -725,57 +727,29 @@ private struct StatsScreenPreviewContainer: View {
     }
 }
 
-#Preview("Статистика — неделя с данными (светлая)") {
+#Preview("Статистика — неделя с данными") {
     StatsScreenPreviewContainer(state: demoStatsState(period: .week))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Статистика — неделя с данными (тёмная)") {
-    StatsScreenPreviewContainer(state: demoStatsState(period: .week))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Статистика — пустое окно (светлая)") {
+#Preview("Статистика — пустое окно") {
     StatsScreenPreviewContainer(state: StatsUiState(period: .week))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Статистика — пустое окно (тёмная)") {
-    StatsScreenPreviewContainer(state: StatsUiState(period: .week))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Статистика — drill-down PUSH (светлая)") {
+#Preview("Статистика — drill-down PUSH") {
     StatsScreenPreviewContainer(state: demoStatsState(period: .week, selected: "PUSH"))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Статистика — drill-down PUSH (тёмная)") {
-    StatsScreenPreviewContainer(state: demoStatsState(period: .week, selected: "PUSH"))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Статистика — прошлое окно недели (светлая)") {
+#Preview("Статистика — прошлое окно недели") {
     StatsScreenPreviewContainer(state: demoStatsState(period: .week, windowOffset: 1))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Статистика — прошлое окно недели (тёмная)") {
-    StatsScreenPreviewContainer(state: demoStatsState(period: .week, windowOffset: 1))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Статистика — один видимый период, пикер скрыт (светлая)") {
+#Preview("Статистика — один видимый период, пикер скрыт") {
     StatsScreenPreviewContainer(state: demoStatsState(period: .month, visiblePeriods: [.month]))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Статистика — один видимый период, пикер скрыт (тёмная)") {
-    StatsScreenPreviewContainer(state: demoStatsState(period: .month, visiblePeriods: [.month]))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

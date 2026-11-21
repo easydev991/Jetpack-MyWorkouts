@@ -193,19 +193,22 @@ struct MoreScreen: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("Ещё — светлая") {
+// MARK: - Превью (locale ru)
+
+#Preview("Ещё") {
     NavigationStack {
         MoreScreen(showExercisesTab: true)
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Ещё — тёмная") {
+#Preview("Ещё") {
     NavigationStack {
         MoreScreen(showExercisesTab: false)
     }
-    .environment(\.colorScheme, .dark)
     .environment(\.locale, Locale(identifier: "ru"))
 }
+
+#endif

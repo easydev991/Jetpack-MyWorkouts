@@ -277,7 +277,9 @@ struct MainScreenContent: View {
         .toolbar {
             if hasEntries {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onOverviewClick) {
+                    Button {
+                        onOverviewClick()
+                    } label: {
                         Image(systemName: "chart.pie.fill")
                             .accessibilityLabel(String(localized: "a11y_open_overview"))
                     }
@@ -402,7 +404,9 @@ extension DateFormatter {
     }()
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
+
+// MARK: - Превью (locale ru)
 
 private extension MainScreenContent {
     /// Фикстура записей за два дня: сегодня (без заголовка) и прошлый год
@@ -435,28 +439,16 @@ private extension MainScreenContent {
     }
 }
 
-#Preview("Главный экран — список (светлая)") {
+#Preview("Главный экран — список") {
     MainScreenContent.makePreview(
         uiState: .success(entries: MainScreenContent.previewEntries(), pendingDeleteId: nil)
     )
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Главный экран — список (тёмная)") {
-    MainScreenContent.makePreview(
-        uiState: .success(entries: MainScreenContent.previewEntries(), pendingDeleteId: nil)
-    )
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Главный экран — пустое состояние (светлая)") {
+#Preview("Главный экран — пустое состояние") {
     MainScreenContent.makePreview(uiState: .success(entries: [], pendingDeleteId: nil))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Главный экран — пустое состояние (тёмная)") {
-    MainScreenContent.makePreview(uiState: .success(entries: [], pendingDeleteId: nil))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

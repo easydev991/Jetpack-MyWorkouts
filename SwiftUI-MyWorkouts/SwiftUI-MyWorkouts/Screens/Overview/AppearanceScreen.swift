@@ -56,9 +56,11 @@ struct AppearanceScreen: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("Оформление — светлая") {
+// MARK: - Превью (locale ru)
+
+#Preview("Оформление") {
     NavigationStack {
         AppearanceScreen(
             viewModel: AppearanceViewModel(
@@ -70,15 +72,4 @@ struct AppearanceScreen: View {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Оформление — тёмная") {
-    NavigationStack {
-        AppearanceScreen(
-            viewModel: AppearanceViewModel(
-                dataStore: nil,
-                analyticsProvider: NoopAnalyticsProvider()
-            )
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

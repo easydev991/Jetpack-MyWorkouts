@@ -167,7 +167,9 @@ struct ArchivedExercisesScreenContent: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
+
+// MARK: - Превью (locale ru)
 
 private extension ArchivedExercisesScreenContent {
     static func previewExercises() -> [Exercise] {
@@ -198,7 +200,7 @@ private extension ArchivedExercisesScreenContent {
     }
 }
 
-#Preview("Архив — обе вкладки — светлая") {
+#Preview("Архив — обе вкладки") {
     NavigationStack {
         ArchivedExercisesScreenContent.makePreview(
             uiState: .success(
@@ -212,22 +214,7 @@ private extension ArchivedExercisesScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Архив — обе вкладки — тёмная") {
-    NavigationStack {
-        ArchivedExercisesScreenContent.makePreview(
-            uiState: .success(
-                ArchivedExercisesSuccessState(
-                    exercises: ArchivedExercisesScreenContent.previewExercises(),
-                    categories: ArchivedExercisesScreenContent.previewCategories()
-                )
-            )
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Архив — только упражнения — светлая") {
+#Preview("Архив — только упражнения") {
     NavigationStack {
         ArchivedExercisesScreenContent.makePreview(
             uiState: .success(
@@ -240,7 +227,7 @@ private extension ArchivedExercisesScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Архив — только категории — тёмная") {
+#Preview("Архив — только категории") {
     NavigationStack {
         ArchivedExercisesScreenContent.makePreview(
             uiState: .success(
@@ -250,11 +237,10 @@ private extension ArchivedExercisesScreenContent {
             )
         )
     }
-    .environment(\.colorScheme, .dark)
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Архив пуст — светлая") {
+#Preview("Архив пуст") {
     NavigationStack {
         ArchivedExercisesScreenContent.makePreview(
             uiState: .success(ArchivedExercisesSuccessState())
@@ -263,12 +249,4 @@ private extension ArchivedExercisesScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Архив пуст — тёмная") {
-    NavigationStack {
-        ArchivedExercisesScreenContent.makePreview(
-            uiState: .success(ArchivedExercisesSuccessState())
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

@@ -90,7 +90,9 @@ struct CategoryCreateScreenContent: View {
     /// найдена» не нужна — кнопка недостижимо disabled по canSave).
     private var saveBottomBar: some View {
         VStack(spacing: 4) {
-            Button(action: onSaveClick) {
+            Button {
+                onSaveClick()
+            } label: {
                 Text(String(localized: "entry_save"))
                     .frame(maxWidth: .infinity)
             }
@@ -122,7 +124,9 @@ struct CategoryColorPicker: View {
         HStack {
             Text(String(localized: "category_field_color"))
             Spacer(minLength: 8)
-            Button(action: onRegenerateColorClick) {
+            Button {
+                onRegenerateColorClick()
+            } label: {
                 Image(systemName: "arrow.triangle.2.circlepath")
                     .accessibilityLabel(String(localized: "category_color_regenerate"))
             }
@@ -134,7 +138,9 @@ struct CategoryColorPicker: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
+
+// MARK: - Превью (locale ru)
 
 private extension CategoryCreateScreenContent {
     static func previewState(
@@ -154,22 +160,14 @@ private extension CategoryCreateScreenContent {
     }
 }
 
-#Preview("Новая категория — пустая форма (светлая)") {
+#Preview("Новая категория — пустая форма") {
     NavigationStack {
         CategoryCreateScreenContent(uiState: CategoryCreateScreenContent.previewState())
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Новая категория — пустая форма (тёмная)") {
-    NavigationStack {
-        CategoryCreateScreenContent(uiState: CategoryCreateScreenContent.previewState())
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Новая категория — дубликат имени (светлая)") {
+#Preview("Новая категория — дубликат имени") {
     NavigationStack {
         CategoryCreateScreenContent(
             uiState: CategoryCreateScreenContent.previewState(
@@ -182,7 +180,7 @@ private extension CategoryCreateScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Изменение категории (тёмная)") {
+#Preview("Изменение категории") {
     NavigationStack {
         CategoryCreateScreenContent(
             uiState: CategoryCreateScreenContent.previewState(
@@ -192,11 +190,10 @@ private extension CategoryCreateScreenContent {
             )
         )
     }
-    .environment(\.colorScheme, .dark)
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Ошибка сохранения (светлая)") {
+#Preview("Ошибка сохранения") {
     NavigationStack {
         CategoryCreateScreenContent(
             uiState: CategoryCreateScreenContent.previewState(
@@ -209,9 +206,10 @@ private extension CategoryCreateScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Пикер без цвета (тёмная)") {
+#Preview("Пикер без цвета") {
     CategoryColorPicker(colorArgb: nil, onRegenerateColorClick: {})
         .padding(16)
-        .environment(\.colorScheme, .dark)
         .environment(\.locale, Locale(identifier: "ru"))
 }
+
+#endif

@@ -52,7 +52,9 @@ struct EntrySettingsScreenContent: View {
                 }
 
                 if hasAnyDisabled {
-                    Button(action: onEnableAll) {
+                    Button {
+                        onEnableAll()
+                    } label: {
                         Text(String(localized: "entry_visibility_enable_all"))
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
@@ -115,24 +117,18 @@ private extension EntryField {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("Настроить экран — все поля включены (светлая)") {
+// MARK: - Превью (locale ru)
+
+#Preview("Настроить экран — все поля включены") {
     NavigationStack {
         EntrySettingsScreenContent(visibility: [:])
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Настроить экран — все поля включены (тёмная)") {
-    NavigationStack {
-        EntrySettingsScreenContent(visibility: [:])
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Настроить экран — часть полей скрыта (светлая)") {
+#Preview("Настроить экран — часть полей скрыта") {
     NavigationStack {
         EntrySettingsScreenContent(visibility: [
             .weight: false,
@@ -142,13 +138,4 @@ private extension EntryField {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Настроить экран — часть полей скрыта (тёмная)") {
-    NavigationStack {
-        EntrySettingsScreenContent(visibility: [
-            .weight: false,
-            .comment: false
-        ])
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

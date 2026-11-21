@@ -56,7 +56,9 @@ struct OverviewSettingsScreenContent: View {
                 }
 
                 if hasAnyDisabled {
-                    Button(action: onEnableAll) {
+                    Button {
+                        onEnableAll()
+                    } label: {
                         Text(String(localized: "entry_visibility_enable_all"))
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
@@ -97,34 +99,22 @@ private extension OverviewTab {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("Настройки обзора — все вкладки включены (светлая)") {
+// MARK: - Превью (locale ru)
+
+#Preview("Настройки обзора — все вкладки включены") {
     NavigationStack {
         OverviewSettingsScreenContent(visibility: [:])
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Настройки обзора — все вкладки включены (тёмная)") {
-    NavigationStack {
-        OverviewSettingsScreenContent(visibility: [:])
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Настройки обзора — часть вкладок скрыта (светлая)") {
+#Preview("Настройки обзора — часть вкладок скрыта") {
     NavigationStack {
         OverviewSettingsScreenContent(visibility: [.records: false, .activity: false])
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Настройки обзора — часть вкладок скрыта (тёмная)") {
-    NavigationStack {
-        OverviewSettingsScreenContent(visibility: [.records: false, .activity: false])
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

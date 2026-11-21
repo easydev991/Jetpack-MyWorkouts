@@ -380,11 +380,14 @@ README (design D7; эталон SwiftUI-Days)
 
 ## 13. Стандартные пикеры и мгновенные состояния (замечания владельца 21.11, design D10)
 
-- [ ] 13.1 Пикеры формы записи и упражнения (design D10.1): выбор
-  упражнения и категории — `Menu { Picker("", selection:) }` с label
-  `OutlinedFieldBox`, иконки пунктов — `Label`; длительность —
-  `Picker(.pickerStyle(.navigationLink))` (системный экран с wheel),
-  значения 5..3600 шаг 5. Binding (custom get/set) → существующие
+- [x] 13.1 Пикеры формы записи и упражнения (design D10.1): все три поля
+  (упражнение/длительность — EntryCreateScreen, категория —
+  ExerciseCreateScreen) через переиспользуемый компонент
+  `Utilities/NavigationFieldPicker.swift` — `Picker(.navigationLink)`
+  (системный экран со списком опций), иконки пунктов — `Label`, обёртка
+  `OutlinedFieldBox`, значения длительности 5..3600 шаг 5, заглушка
+  «Не выбрано» (`field_not_selected`) — условная nil-строка, исчезающая
+  со списка после выбора. Binding (custom get/set) → существующие
   VM-колбэки, валидация/аналитика не меняются. Вёрстка — без TDD
   (конвенция); существующие VM-тесты зелёные.
 - [ ] 13.2 Мгновенные состояния (design D10.2): локальный optimistic-стейт

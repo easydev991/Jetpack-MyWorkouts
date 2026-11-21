@@ -312,7 +312,9 @@ struct ExercisesScreenContent: View {
         .toolbar {
             if hasArchived {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onArchivedExercisesClick) {
+                    Button {
+                        onArchivedExercisesClick()
+                    } label: {
                         Image(systemName: "archivebox")
                             .accessibilityLabel(String(localized: "archive_title"))
                     }
@@ -661,7 +663,9 @@ extension View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
+
+// MARK: - Превью (locale ru)
 
 private extension ExercisesScreenContent {
     /// Фикстура каталога: два стандартных + одно кастомное упражнение.
@@ -702,7 +706,7 @@ private extension ExercisesScreenContent {
     }
 }
 
-#Preview("Каталог — светлая") {
+#Preview("Каталог") {
     NavigationStack {
         ExercisesScreenContent.makePreview(
             uiState: .success(
@@ -716,22 +720,7 @@ private extension ExercisesScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Каталог — тёмная") {
-    NavigationStack {
-        ExercisesScreenContent.makePreview(
-            uiState: .success(
-                ExercisesSuccessState(
-                    exercises: ExercisesScreenContent.previewExercises(),
-                    categories: ExercisesScreenContent.previewCategories()
-                )
-            )
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Вкладка категорий — светлая") {
+#Preview("Вкладка категорий") {
     NavigationStack {
         ExercisesScreenContent.makePreview(
             uiState: .success(
@@ -746,23 +735,7 @@ private extension ExercisesScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Вкладка категорий — тёмная") {
-    NavigationStack {
-        ExercisesScreenContent.makePreview(
-            uiState: .success(
-                ExercisesSuccessState(
-                    exercises: ExercisesScreenContent.previewExercises(),
-                    categories: ExercisesScreenContent.previewCategories(),
-                    selectedTab: .categories
-                )
-            )
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Пустой каталог — светлая") {
+#Preview("Пустой каталог") {
     NavigationStack {
         ExercisesScreenContent.makePreview(
             uiState: .success(
@@ -776,17 +749,4 @@ private extension ExercisesScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Пустой каталог — тёмная") {
-    NavigationStack {
-        ExercisesScreenContent.makePreview(
-            uiState: .success(
-                ExercisesSuccessState(
-                    exercises: [],
-                    categories: []
-                )
-            )
-        )
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

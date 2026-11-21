@@ -747,9 +747,11 @@ private extension Color {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("Иконка есть — светлая") {
+// MARK: - Превью (locale ru)
+
+#Preview("Иконка есть") {
     HStack(spacing: 12) {
         ExerciseIconView(iconNumber: 13) // паритет ExerciseIcons.PULLUPS
         Text("Подтягивания").font(.body)
@@ -758,17 +760,7 @@ private extension Color {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Иконка есть — тёмная") {
-    HStack(spacing: 12) {
-        ExerciseIconView(iconNumber: 13) // паритет ExerciseIcons.PULLUPS
-        Text("Подтягивания").font(.body)
-    }
-    .padding(16)
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Иконки нет — светлая") {
+#Preview("Иконки нет") {
     HStack(spacing: 12) {
         ExerciseIconView(iconNumber: nil)
         Text("Без иконки").font(.body)
@@ -777,12 +769,4 @@ private extension Color {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Иконки нет — тёмная") {
-    HStack(spacing: 12) {
-        ExerciseIconView(iconNumber: nil)
-        Text("Без иконки").font(.body)
-    }
-    .padding(16)
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

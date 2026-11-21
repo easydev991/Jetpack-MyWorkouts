@@ -88,7 +88,9 @@ struct EntryCreateScreenContent: View {
             // на экран настроек (паритет actions TopAppBar)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onOpenSettings) {
+                    Button {
+                        onOpenSettings()
+                    } label: {
                         Image(systemName: "gearshape")
                             .accessibilityLabel(String(localized: "entry_settings_content_description"))
                     }
@@ -192,64 +194,58 @@ struct EntryCreateScreenContent: View {
         }
     }
 
-    /// Выпадающий список упражнений каталога (паритет
-    /// `ExerciseDropdownField`): меню с опциями каталога; опция с известным
-    /// номером иконки — иконка перед названием (паритет leadingIcon
-    /// DropdownMenuItem), `nil`/неизвестный — только текст (слот иконки
-    /// не занимает места).
+    /// Выбор упражнения (паритет `ExerciseDropdownField`): пикер с пушем
+    /// системного экрана (`NavigationFieldPicker`, 13.1) в рамке поля;
+    /// опция с известным номером иконки — иконка перед названием (паритет
+    /// leadingIcon DropdownMenuItem), `nil`/неизвестный — только текст.
     private var exerciseField: some View {
-        Menu {
-            ForEach(uiState.exercises, id: \.id) { exercise in
-                if let icon = ExerciseMenuIcons.image(for: exercise.iconNumber.map { Int($0.intValue) }, isDark: colorScheme == .dark) {
-                    Button {
-                        onExerciseChange(exercise)
-                    } label: {
-                        Label {
-                            Text(exercise.name)
-                        } icon: {
-                            Image(uiImage: icon)
+        OutlinedFieldBox(label: String(localized: "entry_field_exercise")) {
+            NavigationFieldPicker(
+                title: "",
+                selection: Binding(
+                    get: { uiState.selectedExercise },
+                    set: {
+                        if let exercise = $0 {
+                            onExerciseChange(exercise)
                         }
                     }
-                } else {
-                    Button(exercise.name) {
-                        onExerciseChange(exercise)
-                    }
+                ),
+                options: uiState.exercises.map { exercise in
+                    FieldPickerOption(
+                        value: exercise,
+                        label: exercise.name,
+                        icon: ExerciseMenuIcons.image(
+                            for: exercise.iconNumber.map { Int($0.intValue) },
+                            isDark: colorScheme == .dark
+                        )
+                    )
                 }
-            }
-        } label: {
-            OutlinedFieldBox(label: String(localized: "entry_field_exercise")) {
-                Text(uiState.selectedExercise?.name ?? String(localized: "entry_hint_select_exercise"))
-                    .foregroundStyle(uiState.selectedExercise == nil ? .secondary : .primary)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            )
+            .labelsHidden()
+            .accessibilityIdentifier("entry_exercise_picker")
         }
     }
 
-    /// Выпадающий список длительности (паритет `DurationDropdownField`):
-    /// значения 5..3600 с шагом 5, отображение через форматтер длительности.
-    /// Набор из 720 опций и их локализованные подписи кэшируются один раз:
-    /// SwiftUI строит содержимое `Menu` на каждый рендер формы — форматы
-    /// (plurals-ресурсы) в каждом вводе символа давали осязаемый лаг.
+    /// Выбор длительности (паритет `DurationDropdownField`): пикер с пушем
+    /// системного экрана выбора (13.1); значения
+    /// 5..3600 с шагом 5, отображение через форматтер длительности. Набор
+    /// из 720 опций и их локализованные подписи кэшируются один раз: SwiftUI
+    /// строит содержимое пикера на каждый рендер формы — форматы (plurals-
+    /// ресурсы) в каждом вводе символа давали осязаемый лаг.
     private var durationField: some View {
-        Menu {
-            ForEach(Self.durationOptions, id: \.seconds) { option in
-                Button(option.label) {
-                    onDurationChange(option.seconds)
+        OutlinedFieldBox(label: String(localized: "entry_field_duration")) {
+            NavigationFieldPicker(
+                title: "",
+                selection: Binding(
+                    get: { uiState.durationSec },
+                    set: { onDurationChange($0) }
+                ),
+                options: Self.durationOptions.map {
+                    FieldPickerOption(value: $0.seconds, label: $0.label)
                 }
-            }
-        } label: {
-            OutlinedFieldBox(label: String(localized: "entry_field_duration")) {
-                Text(
-                    uiState.durationSec.map { DurationFormatter.formatDurationLocalized($0) }
-                        ?? String(localized: "entry_duration_not_selected")
-                )
-                .foregroundStyle(uiState.durationSec == nil ? .secondary : .primary)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            )
+            .labelsHidden()
+            .accessibilityIdentifier("entry_duration_picker")
         }
     }
 
@@ -300,7 +296,9 @@ struct EntryCreateScreenContent: View {
     /// ошибка сохранения.
     private var saveBottomBar: some View {
         VStack(spacing: 4) {
-            Button(action: onSaveClick) {
+            Button {
+                onSaveClick()
+            } label: {
                 Text(String(localized: "entry_save"))
                     .frame(maxWidth: .infinity)
             }
@@ -363,7 +361,9 @@ struct EntryCreateScreenContent: View {
         }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
+
+// MARK: - Превью (locale ru)
 
 private extension EntryCreateScreenContent {
     /// Форма превью: поля `date`/`openMomentMillis` UiState не имеют
@@ -424,22 +424,14 @@ private extension EntryCreateScreenContent {
     }
 }
 
-#Preview("Новая запись — пустая форма (светлая)") {
+#Preview("Новая запись — пустая форма") {
     NavigationStack {
         EntryCreateScreenContent(uiState: EntryCreateScreenContent.previewFormState())
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Новая запись — пустая форма (тёмная)") {
-    NavigationStack {
-        EntryCreateScreenContent(uiState: EntryCreateScreenContent.previewFormState())
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Новая запись — REPS выбрано (светлая)") {
+#Preview("Новая запись — REPS выбрано") {
     NavigationStack {
         EntryCreateScreenContent(
             uiState: EntryCreateScreenContent.previewFormState(
@@ -454,7 +446,7 @@ private extension EntryCreateScreenContent {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Новая запись — TIME не выбрана длительность (тёмная)") {
+#Preview("Новая запись — TIME не выбрана длительность") {
     NavigationStack {
         EntryCreateScreenContent(
             uiState: EntryCreateScreenContent.previewFormState(
@@ -463,6 +455,7 @@ private extension EntryCreateScreenContent {
             )
         )
     }
-    .environment(\.colorScheme, .dark)
     .environment(\.locale, Locale(identifier: "ru"))
 }
+
+#endif

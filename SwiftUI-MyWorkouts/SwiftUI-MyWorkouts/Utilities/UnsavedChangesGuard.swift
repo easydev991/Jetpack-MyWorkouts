@@ -23,7 +23,9 @@ struct UnsavedChangesGuard: ViewModifier {
             .toolbar {
                 if hasChanges {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(action: attemptClose) {
+                        Button {
+                            attemptClose()
+                        } label: {
                             Image(systemName: "chevron.backward")
                                 .accessibilityLabel(String(localized: "back"))
                         }

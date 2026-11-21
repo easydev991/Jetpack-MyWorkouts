@@ -58,9 +58,7 @@ final class ScreenshotsTests: XCTestCase {
 
         // Упражнение «Отжимания» (точное совпадение — не путается
         // с «Отжимания на брусьях»/«на коленях», паритет Android)
-        let exerciseMenu = app.buttons.containing(
-            NSPredicate(format: "label CONTAINS %@", loc("Выберите упражнение", "Select an exercise"))
-        ).firstMatch
+        let exerciseMenu = app.buttons["entry_exercise_picker"]
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
         let pushups = app.buttons[loc("Отжимания", "Push-ups")].firstMatch

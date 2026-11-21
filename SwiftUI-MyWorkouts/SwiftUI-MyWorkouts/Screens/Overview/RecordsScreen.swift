@@ -157,7 +157,9 @@ let demoRecords: [ExerciseRecordData] = {
     ]
 }()
 
-// MARK: - Превью (светлая + тёмная, locale ru; одно состояние — одно превью)
+#if DEBUG
+
+// MARK: - Превью (locale ru; одно состояние — одно превью)
 
 private struct RecordsScreenPreviewContainer: View {
     let state: RecordsUiState
@@ -167,35 +169,19 @@ private struct RecordsScreenPreviewContainer: View {
     }
 }
 
-#Preview("Рекорды — за подход (светлая)") {
+#Preview("Рекорды — за подход") {
     RecordsScreenPreviewContainer(state: RecordsUiState(mode: .perSet, records: demoRecords))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Рекорды — за подход (тёмная)") {
-    RecordsScreenPreviewContainer(state: RecordsUiState(mode: .perSet, records: demoRecords))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Рекорды — за день (светлая)") {
+#Preview("Рекорды — за день") {
     RecordsScreenPreviewContainer(state: RecordsUiState(mode: .perDay, records: demoRecords))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Рекорды — за день (тёмная)") {
-    RecordsScreenPreviewContainer(state: RecordsUiState(mode: .perDay, records: demoRecords))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Рекорды — пусто (светлая)") {
+#Preview("Рекорды — пусто") {
     RecordsScreenPreviewContainer(state: RecordsUiState())
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Рекорды — пусто (тёмная)") {
-    RecordsScreenPreviewContainer(state: RecordsUiState())
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

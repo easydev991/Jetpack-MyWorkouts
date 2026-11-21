@@ -408,19 +408,15 @@ struct RootView: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("Корень — светлая") {
+// MARK: - Превью (locale ru)
+
+#Preview("Корень") {
     let dependencies = AppDependencies()
     return RootView(dependencies: dependencies)
         .environment(dependencies)
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Корень — тёмная") {
-    let dependencies = AppDependencies()
-    return RootView(dependencies: dependencies)
-        .environment(dependencies)
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

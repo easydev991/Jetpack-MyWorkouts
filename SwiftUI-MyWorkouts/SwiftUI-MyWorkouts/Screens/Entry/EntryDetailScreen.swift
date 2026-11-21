@@ -77,13 +77,17 @@ struct EntryDetailScreenContent: View {
         .toolbar {
             if showActions {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onEditClick) {
+                    Button {
+                        onEditClick()
+                    } label: {
                         Image(systemName: "pencil")
                             .accessibilityLabel(String(localized: "entry_list_menu_edit"))
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: onDeleteClick) {
+                    Button {
+                        onDeleteClick()
+                    } label: {
                         Image(systemName: "trash")
                             .accessibilityLabel(String(localized: "entry_list_menu_delete"))
                     }
@@ -177,7 +181,9 @@ struct EntryDetailContentView: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
+
+// MARK: - Превью (locale ru)
 
 private extension EntryDetailScreenContent {
     /// Фикстура деталей: REPS с иконкой, весом и комментарием.
@@ -196,32 +202,18 @@ private extension EntryDetailScreenContent {
     }
 }
 
-#Preview("Детали записи — Success (светлая)") {
+#Preview("Детали записи — Success") {
     NavigationStack {
         EntryDetailScreenContent(uiState: .success(data: EntryDetailScreenContent.previewItem()))
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Детали записи — Success (тёмная)") {
-    NavigationStack {
-        EntryDetailScreenContent(uiState: .success(data: EntryDetailScreenContent.previewItem()))
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Детали записи — запись не найдена (светлая)") {
+#Preview("Детали записи — запись не найдена") {
     NavigationStack {
         EntryDetailScreenContent(uiState: .error)
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Детали записи — запись не найдена (тёмная)") {
-    NavigationStack {
-        EntryDetailScreenContent(uiState: .error)
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

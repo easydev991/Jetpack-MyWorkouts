@@ -91,7 +91,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
     /// (Should 7: VM маршрута живёт в @State контейнера). До фикса VM
     /// пересоздавалась на каждый рендер корня (пуш мутирует mainPath —
     /// RootView.body пересчитывается) — несохранённые поля сбрасывались
-    /// (форма возвращалась к «Выберите упражнение»).
+    /// (форма возвращалась к заглушке «Не выбрано»).
     @MainActor
     func testEntryCreateEditsPersistAcrossSettingsPush() {
         let app = launchTestApp()
@@ -105,9 +105,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         )
 
         // Выбор упражнения открывает поля подходов/повторов (паритет смоука)
-        let exerciseMenu = app.buttons.containing(
-            NSPredicate(format: "label CONTAINS %@", "Выберите упражнение")
-        ).firstMatch
+        let exerciseMenu = app.buttons["entry_exercise_picker"]
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
         let pushups = app.buttons["Отжимания"]
@@ -133,7 +131,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
 
         // Правки живы: VM маршрута не пересоздавалась (при баге форма
-        // возвращается к «Выберите упражнение» — поле исчезает)
+        // возвращается к заглушке «Не выбрано» — поле исчезает)
         XCTAssertTrue(repsField.waitForExistence(timeout: 5), "Поле «Повторы» исчезло: VM маршрута пересоздана")
         XCTAssertEqual(repsField.value as? String, "12", "Несохранённые правки формы потеряны при возврате")
     }
@@ -158,9 +156,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         // Каталог локале-зависим (паритет R.string Android), launchTestApp
         // форсирует ru — «Отжимания» (точное совпадение, не «на брусьях»/
         // «на коленях»)
-        let exerciseMenu = app.buttons.containing(
-            NSPredicate(format: "label CONTAINS %@", "Выберите упражнение")
-        ).firstMatch
+        let exerciseMenu = app.buttons["entry_exercise_picker"]
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
 
@@ -537,9 +533,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
 
         // Категория обязательна для canSave (паритет Android): дропдаун →
         // первая стандартная категория
-        let categoryMenu = app.buttons.containing(
-            NSPredicate(format: "label CONTAINS %@", "Выберите категорию")
-        ).firstMatch
+        let categoryMenu = app.buttons["exercise_category_picker"]
         XCTAssertTrue(categoryMenu.waitForExistence(timeout: 5), "Поле выбора категории не найдено")
         categoryMenu.tap()
         let categoryItem = app.buttons["Толкающие"]
@@ -574,9 +568,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
             "Экран создания записи не открылся"
         )
 
-        let exerciseMenu = app.buttons.containing(
-            NSPredicate(format: "label CONTAINS %@", "Выберите упражнение")
-        ).firstMatch
+        let exerciseMenu = app.buttons["entry_exercise_picker"]
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
 

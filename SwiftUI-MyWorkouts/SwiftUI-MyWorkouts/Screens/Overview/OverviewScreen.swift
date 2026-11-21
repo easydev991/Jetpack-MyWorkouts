@@ -175,7 +175,9 @@ struct OverviewScreenContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button(action: onOpenSettings) {
+                Button {
+                    onOpenSettings()
+                } label: {
                     Image(systemName: "gearshape")
                         .accessibilityLabel(String(localized: "a11y_overview_settings"))
                 }
@@ -221,7 +223,9 @@ private extension OverviewTab {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru; одно состояние — одно превью)
+#if DEBUG
+
+// MARK: - Превью (locale ru; одно состояние — одно превью)
 
 /// Демо-состояние хаба (паритет OverviewTabPreview).
 private func demoHubState(
@@ -263,77 +267,39 @@ private struct OverviewScreenPreviewContainer: View {
     }
 }
 
-#Preview("Обзор — вкладка «Статистика» (светлая)") {
+#Preview("Обзор — вкладка «Статистика»") {
     NavigationStack {
         OverviewScreenPreviewContainer(selectedTab: .stats)
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Обзор — вкладка «Статистика» (тёмная)") {
-    NavigationStack {
-        OverviewScreenPreviewContainer(selectedTab: .stats)
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Обзор — вкладка «Рекорды» (светлая)") {
+#Preview("Обзор — вкладка «Рекорды»") {
     NavigationStack {
         OverviewScreenPreviewContainer(selectedTab: .records)
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Обзор — вкладка «Рекорды» (тёмная)") {
-    NavigationStack {
-        OverviewScreenPreviewContainer(selectedTab: .records)
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Обзор — вкладка «Активность» (светлая)") {
+#Preview("Обзор — вкладка «Активность»") {
     NavigationStack {
         OverviewScreenPreviewContainer(selectedTab: .activity)
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Обзор — вкладка «Активность» (тёмная)") {
-    NavigationStack {
-        OverviewScreenPreviewContainer(selectedTab: .activity)
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Обзор — единственная вкладка: пикер скрыт (светлая)") {
+#Preview("Обзор — единственная вкладка: пикер скрыт") {
     NavigationStack {
         OverviewScreenPreviewContainer(selectedTab: .stats, visibleTabs: [.stats])
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Обзор — единственная вкладка: пикер скрыт (тёмная)") {
-    NavigationStack {
-        OverviewScreenPreviewContainer(selectedTab: .stats, visibleTabs: [.stats])
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Обзор — «Статистика» на прошлом окне (светлая)") {
+#Preview("Обзор — «Статистика» на прошлом окне") {
     NavigationStack {
         OverviewScreenPreviewContainer(selectedTab: .stats, statsWindowOffset: 1)
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Обзор — «Статистика» на прошлом окне (тёмная)") {
-    NavigationStack {
-        OverviewScreenPreviewContainer(selectedTab: .stats, statsWindowOffset: 1)
-    }
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

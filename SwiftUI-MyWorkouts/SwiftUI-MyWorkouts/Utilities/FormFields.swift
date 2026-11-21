@@ -34,7 +34,13 @@ struct FabButton: View {
     let accessibilityLabel: String
 
     var body: some View {
-        Button(action: action) {
+        // Trailing-closure форма (не `Button(action: action)`): thunk превью
+        // Xcode 27.2 падает «ambiguous use of '__designTimeSelection'» на
+        // передаче closure-параметра как функции (тот же баг, что ломал
+        // превью эталона Days на своих Button(action:)).
+        Button {
+            action()
+        } label: {
             Image(systemName: "plus")
                 .font(.title2)
                 .foregroundStyle(.white)
@@ -46,9 +52,11 @@ struct FabButton: View {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru)
+#if DEBUG
 
-#Preview("OutlinedFieldBox — светлая") {
+// MARK: - Превью (locale ru)
+
+#Preview("OutlinedFieldBox") {
     OutlinedFieldBox(label: String(localized: "entry_field_exercise")) {
         Text(String(localized: "entry_hint_select_exercise"))
             .foregroundStyle(.secondary)
@@ -60,26 +68,9 @@ struct FabButton: View {
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("OutlinedFieldBox — тёмная") {
-    OutlinedFieldBox(label: String(localized: "entry_field_exercise")) {
-        Text(String(localized: "entry_hint_select_exercise"))
-            .foregroundStyle(.secondary)
-        Image(systemName: "chevron.up.chevron.down")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-    }
-    .padding(16)
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("FabButton — светлая") {
+#Preview("FabButton") {
     FabButton(action: {}, accessibilityLabel: String(localized: "add_workout"))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("FabButton — тёмная") {
-    FabButton(action: {}, accessibilityLabel: String(localized: "add_workout"))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif

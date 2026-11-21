@@ -357,7 +357,9 @@ private extension Int32 {
     }
 }
 
-// MARK: - Превью (светлая + тёмная, locale ru; одно состояние — одно превью)
+#if DEBUG
+
+// MARK: - Превью (locale ru; одно состояние — одно превью)
 
 private struct ActivityScreenPreviewContainer: View {
     let state: ActivityUiState
@@ -385,61 +387,31 @@ private func activeStreakState(
     )
 }
 
-#Preview("Активность — месяц, серия идёт (светлая)") {
+#Preview("Активность — месяц, серия идёт") {
     ActivityScreenPreviewContainer(state: activeStreakState(period: .month))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Активность — месяц, серия идёт (тёмная)") {
-    ActivityScreenPreviewContainer(state: activeStreakState(period: .month))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Активность — серия приостановлена: Pending (светлая)") {
+#Preview("Активность — серия приостановлена: Pending") {
     ActivityScreenPreviewContainer(state: activeStreakState(period: .month, streakDays: 3, recordStreakDays: 7, streakState: .pending))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Активность — серия приостановлена: Pending (тёмная)") {
-    ActivityScreenPreviewContainer(state: activeStreakState(period: .month, streakDays: 3, recordStreakDays: 7, streakState: .pending))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Активность — серия прервана: Lost (светлая)") {
+#Preview("Активность — серия прервана: Lost") {
     ActivityScreenPreviewContainer(state: activeStreakState(period: .month, streakDays: 0, recordStreakDays: 3, streakState: .lost))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Активность — серия прервана: Lost (тёмная)") {
-    ActivityScreenPreviewContainer(state: activeStreakState(period: .month, streakDays: 0, recordStreakDays: 3, streakState: .lost))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Активность — без данных (светлая)") {
+#Preview("Активность — без данных") {
     ActivityScreenPreviewContainer(
         state: activeStreakState(period: .month, streakDays: 0, recordStreakDays: 0, streakState: .lost, heatmap: [])
     )
     .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Активность — без данных (тёмная)") {
-    ActivityScreenPreviewContainer(
-        state: activeStreakState(period: .month, streakDays: 0, recordStreakDays: 0, streakState: .lost, heatmap: [])
-    )
-    .environment(\.colorScheme, .dark)
-    .environment(\.locale, Locale(identifier: "ru"))
-}
-
-#Preview("Активность — один видимый период, шапка месяцев (светлая)") {
+#Preview("Активность — один видимый период, шапка месяцев") {
     ActivityScreenPreviewContainer(state: activeStreakState(period: .halfyear, visiblePeriods: [.halfyear]))
         .environment(\.locale, Locale(identifier: "ru"))
 }
 
-#Preview("Активность — один видимый период, шапка месяцев (тёмная)") {
-    ActivityScreenPreviewContainer(state: activeStreakState(period: .halfyear, visiblePeriods: [.halfyear]))
-        .environment(\.colorScheme, .dark)
-        .environment(\.locale, Locale(identifier: "ru"))
-}
+#endif
