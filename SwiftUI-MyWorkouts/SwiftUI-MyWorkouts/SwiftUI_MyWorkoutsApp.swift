@@ -39,7 +39,11 @@ struct SwiftUI_MyWorkoutsApp: App {
         // включает его в бандл (в репо не хранится — .gitignore). Без плиста
         // configure() бросает NSException — на новой машине файл нужно
         // скачать из Firebase-консоли ДО первого запуска (паритет Days).
-        FirebaseApp.configure()
+        // Preview-агент Xcode исключён: SDK (Crashlytics/Analytics) в среде
+        // превью крэшит процесс на старте — телеметрия в превью не нужна.
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" {
+            FirebaseApp.configure()
+        }
         // Прогрев: БД открывается при первом старте (prepopulate стандартного
         // набора), файлы DataStore создаются — верификация tasks.md 2.3
         // (workout_database/*.preferences_pb в NSDocumentDirectory).

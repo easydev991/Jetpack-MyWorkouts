@@ -1,17 +1,27 @@
 # Design — ios-convert (фаза 4 KMP-порта)
 
-## D1 — XCFramework: статический SharedKit, одна gradle-задача
+## D1 — XCFramework: динамический SharedKit (embed), одна gradle-задача
 
 `shared/build.gradle.kts`: `configure` над обоими iOS-таргетами —
-`binaries.framework { baseName = "SharedKit"; isStatic = true }`;
+`binaries.framework { baseName = "SharedKit"; isStatic = false }`;
 gradle-цель `assembleXCFramework` (из коробки KMP-плагина) кладёт
 `SharedKit.xcframework` (срезы `ios-arm64` + `ios-arm64-simulator`:
 iosX64 не подключается — Intel-симуляторы не используются, x86_64-среза
 нет) в `shared/build/XCFrameworks/debug|release` — каталог по
 конфигурации, имена строчные (NativeBuildType.name; фактически `debug/`
 и `release/` — подтверждено прогоном задачи 1.2).
-Статический — проще всего: линковка на этапе сборки app, нечего
-embedded-подписывать, «XCFrameworks»-каталог не попадает в бандл.
+Динамический — замена принятого при каркасе статического (правка 21.11,
+после завершения секции 12): статический Kotlin-архив влинковывается в
+`SwiftUI-MyWorkouts.debug.dylib` (архитектура «лаунчер + debug.dylib»
+Xcode 27), и JIT-бутстрап Xcode Previews падает SIGBUS до старта кода
+приложения — любое превью любого экрана, известный баг KT-77872
+(youtrack.jetbrains.com/issue/KT-77872). Динамический + embed в бандл
+(copy-фаза «Embed Frameworks» с `code-sign-on-copy` в project.xcproj)
+— превью рендерятся (проверено RenderPreview 21.11). Цена: фреймворк
+embedded-подписывается и кладётся в бандл; проект в JSON-формате —
+embed выражается copy-фазой `{"kind": "copy", "bundle-base-path":
+"frameworks-directory", ...}` + membership-объектом
+`{"build-phase": ".../copy/Embed Frameworks", "code-sign-on-copy": true}`.
 `export(...)`: собственные публичные декларации `:shared` (use-case'ы,
 порты, модели, фабрика `WorkoutDatabaseFactory`, классы DataStore)
 попадают в ObjC-заголовок по умолчанию, но типы зависимостей в

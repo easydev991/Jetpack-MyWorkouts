@@ -49,7 +49,13 @@ kotlin {
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.framework {
             baseName = "SharedKit"
-            isStatic = true
+            // Динамический фреймворк (embed в бандл из Xcode-проекта):
+            // статический архив Kotlin-кода в debug.dylib ломает JIT-бутстрап
+            // Xcode Previews (SIGBUS до старта кода приложения) — известный
+            // баг KT-77872 (youtrack.jetbrains.com/issue/KT-77872); у эталонов
+            // без KMP проблемы нет. Эксперимент 21.11: динамический + embed —
+            // превью рендерятся.
+            isStatic = false
             sharedKit.add(this)
             export(libs.kotlinx.datetime)
             export(libs.kotlinx.io.core)

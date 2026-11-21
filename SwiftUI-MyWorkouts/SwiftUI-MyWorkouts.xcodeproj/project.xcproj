@@ -39,8 +39,13 @@
     { "kind": "folder", "path": "SwiftUI-MyWorkoutsTests", "target-membership": [ "SwiftUI-MyWorkoutsTests" ] },
     { "kind": "folder", "path": "SwiftUI-MyWorkoutsUITests", "target-membership": [ "SwiftUI-MyWorkoutsUITests" ] },
     { "kind": "folder", "path": "../shared/build/XCFrameworks/$(CONFIGURATION)" },
-    { "path": "../shared/build/XCFrameworks/$(CONFIGURATION)/SharedKit.xcframework", "target-membership": [ "SwiftUI-MyWorkouts/frameworks" ] },
     {
+      "path": "../shared/build/XCFrameworks/$(CONFIGURATION)/SharedKit.xcframework",
+      "target-membership": [
+        "SwiftUI-MyWorkouts/frameworks",
+        { "build-phase": "SwiftUI-MyWorkouts/copy/Embed Frameworks", "code-sign-on-copy": true },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
@@ -63,6 +68,11 @@
       "build-phases": [
         "compile-sources",
         "frameworks",
+        {
+          "kind": "copy",
+          "name": "Embed Frameworks",
+          "bundle-base-path": "frameworks-directory",
+        },
         "resources",
       ],
       "package-product-members": [

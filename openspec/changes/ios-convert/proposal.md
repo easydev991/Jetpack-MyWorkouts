@@ -16,8 +16,10 @@
 ## What Changes
 
 - **XCFramework**: gradle-задача `assembleXCFramework` в `:shared`
-  (статический фреймворк SharedKit со срезами ios-arm64-девайс и
-  ios-arm64-simulator — iosX64 не подключается); подключение к
+  (динамический фреймворк SharedKit со срезами ios-arm64-девайс и
+  ios-arm64-simulator — iosX64 не подключается; был статическим при
+  каркасе, переведён в динамический с embed 21.11 — preview-крэш
+  KT-77872, design D1); подключение к
   таргету `SwiftUI-MyWorkouts` —
   первый вызов общего кода из Swift.
 - **Композиционный корень iOS**: сборка зависимостей в Swift
