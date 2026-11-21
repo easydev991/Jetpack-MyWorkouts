@@ -146,7 +146,6 @@ more. Donut-диаграммы и heatmap — Canvas/Swift Charts по мест�
 дефолтные `values/` — ru); сеется названием локали при первом создании
 БД, существующие инсталляции имена не меняют (prepopulate-once).
 
-
 **Порт-карта экранов↔VM** (паритет Android → iOS; актуальность —
 codebase map и `Screens/`):
 
@@ -314,3 +313,65 @@ SharedPreferences-эквиваленты отсутствуют —
 KMP-маппингом имён (пакеты срезаются), VM/экраны зовут их через
 `SharedKit`-модуль — нейминг-таблица в doc-комментарии
 `AppDependencies`.
+
+## D9 — интероп-дискриминация исходов suspend-Result: единый фасад
+
+Проблема (замечание ревью, Should 6): исходы suspend-вызовов ядра приходят
+в Swift opaque-боксом (SKIE нет) — доступны два канала: NSError (бросок
+через мост, оригинальное исключение в `kotlinException`) и возвращённый
+Result-бокс «Failure(...Exception...)», где класс исключения виден только
+текстом. Дискриминация продублирована в четырёх VM: эталон
+`AppDataViewModel` (`invokeUseCase`/`isFailure`/`asThrowable`/
+`isBackupException`), копия `ExercisesViewModel` (`outcomeDescription`/
+`asThrowable`/`lastActiveException` + маппинг причин) и по копии
+`isFailureBox` в `EntryCreateViewModel` и `ExerciseCreateViewModel`.
+Правило расходится: `AppDataViewModel` при NSError-канале без
+`kotlinException` кладёт в message текст ошибки, `ExercisesViewModel` —
+описание бокса (при пустом outcome — «nil», текст ошибки теряется).
+
+Android-паритет (проверено 21.11): Android отдаёт в телеметрию один и тот же
+объект `Throwable` — в Crashlytics (`logException(error, контекст)`) и в
+аналитику (`AppError(operation, error)`, `error_domain` =
+`throwable.javaClass.name`); текст = `message` исключения. Значит
+унифицировать надо так, чтобы iOS давал тот же один источник: **одно
+правило получения throwable из пары «значение | ошибка» для всех VM**, а не
+два.
+
+Решение (владелец 21.11): унифицировать по Android-паритету; отдельный
+openspec-change не нужен — работа идёт внутри change'а `ios-convert`
+(секция 12, прецедент доработок 9–11); фасад — в
+`SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/Utilities/CoreOutcome.swift`
+(`Utilities/` — общие хелперы приложения: `DurationFormatter`,
+`EntryValueFormatter`).
+
+Правило фасада `CoreOutcome` (три канала — одно правило):
+
+| Канал | `throwable` (телеметрия) | `exceptionDescription` (строковые проверки и логи) |
+|---|---|---|
+| NSError с `kotlinException` | оригинальный `KotlinThrowable` (класс + message — полный паритет) | имя класса исключения |
+| NSError без `kotlinException` | синтез `KotlinThrowable(message: описание NSError)` | описание NSError (класс неизвестен) |
+| Result-бокс «Failure(...)» | синтез `KotlinThrowable(message: описание бокса)` | описание бокса (класс виден текстом) |
+
+Производные: `isFailure` (NSError ≠ nil либо бокс с префиксом «Failure(»);
+`isException(named:)` — `contains` по `exceptionDescription` (для
+NSError-канала это Android-паритет `error is X`, для бокс-канала —
+единственно возможная строковая проверка). Маппинг причин
+(`deleteExerciseError`/`deleteCategoryError`, `isBackupException`) остаётся
+в VM — это доменная логика, не интероп; на фасад переезжает только способ
+получения описания.
+
+Рантайм-факт (прогон 12.1, Kotlin 2.4.21 / Xcode 27): suspend-функции,
+**возвращающие `Result`**, отдают failure боксом в значении канала
+завершения — NSError-канал остаётся nil (бросок через мост не происходит).
+NSError-канал жив для не-Result бросков и собирается в тестах кругом
+`asError()` ↔ `kotlinException`; для Result-вызовов бокс-канал — рабочий.
+
+Известное ограничение (следствие opaque-бокса, не чинится): в
+бокс-канале `error_domain` аналитики = класс синтезированного
+`KotlinThrowable` (в Android — реальный класс исключения); имя класса
+при этом остаётся в тексте `message` и в описании бокса.
+
+Поведение меняется ровно в одном месте (согласовано с владельцем 21.11):
+`ExercisesViewModel` при NSError-канале без `kotlinException` больше не
+теряет текст ошибки (было «nil» в message) — теперь message = описание
+NSError, как в `AppDataViewModel`.

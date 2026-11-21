@@ -145,9 +145,9 @@ final class DataStoreReviewCountersResetter: ReviewCountersResetting {
 ///
 /// Интероп против Android-VM (бокс kotlin.Result непрозрачен,
 /// DatabaseInteropSmokeTests.swift:44-48): исход suspend-вызовов
-/// дискриминируется по каналу завершения — NSError (бросок через мост,
-/// оригинальное исключение через `kotlinException`) либо неразвёрнутый
-/// Result-бокс «Failure(...Exception...)». Настройки бэкапа v2 для
+/// дискриминируется фасадом `CoreOutcome` (Utilities, design D9) —
+/// NSError-канал (бросок через мост) либо неразвёрнутый Result-бокс
+/// «Failure(...Exception...)». Настройки бэкапа v2 для
 /// `applyBackupSettings` берутся чистым парсингом ядра того же файла
 /// (`BackupFileDtoKt.parseBackupJson`), что и use-case, — из
 /// Result-бокса значение недоступно.
@@ -355,19 +355,20 @@ final class AppDataViewModel {
             // guard launchOperation: ERROR_EXPORT, use-case не вызывается
             return .errorExport
         }
-        let (outcome, error) = await invokeUseCase { completion in
+        let (value, error) = await invokeUseCase { completion in
             exportUseCase.invoke(
                 settings: settings,
                 openStream: ExportStreamFactory(url: url),
                 completionHandler: completion
             )
         }
-        if Self.isFailure(error: error, outcome: outcome) {
+        let outcome = CoreOutcome(error: error, outcome: value)
+        if outcome.isFailure {
             // Любой сбой экспорта мапится в ошибку экспорта: BackupException
             // use-case'а типизирован EXPORT, прочие — fallback (паритет
             // toAppDataResult)
             onOperationFailure(
-                throwable: Self.asThrowable(error: error, outcome: outcome),
+                throwable: outcome.throwable,
                 operation: .CREATE_BACKUP,
                 message: "Экспорт резервной копии"
             )
@@ -386,7 +387,7 @@ final class AppDataViewModel {
         // Файл читается в память: байты уходят в use-case источником,
         // настройки бэкапа v2 снимаются с тех же байт чистым парсингом ядра
         let raw = try? String(contentsOf: url, encoding: .utf8)
-        let (outcome, error) = await invokeUseCase { completion in
+        let (value, error) = await invokeUseCase { completion in
             if let raw {
                 importUseCase.invoke(
                     openStream: ImportStreamFactory(data: Data(raw.utf8)),
@@ -401,13 +402,13 @@ final class AppDataViewModel {
                 )
             }
         }
-        if Self.isFailure(error: error, outcome: outcome) {
-            let throwable = Self.asThrowable(error: error, outcome: outcome)
-            onOperationFailure(throwable: throwable, operation: .RESTORE_BACKUP, message: "Восстановление резервной копии")
+        let outcome = CoreOutcome(error: error, outcome: value)
+        if outcome.isFailure {
+            onOperationFailure(throwable: outcome.throwable, operation: .RESTORE_BACKUP, message: "Восстановление резервной копии")
             // BackupException (включая INVALID_FILE от недоступного потока)
             // — ошибка формата файла, прочие сбои БД «как есть» — ошибка
             // импорта (паритет toAppDataResult)
-            return Self.isBackupException(error: error, outcome: outcome) ? .errorInvalidFile : .errorImport
+            return outcome.isException(named: "BackupException") ? .errorInvalidFile : .errorImport
         }
         // Настройки применяются только после успешного восстановления
         // (design D8): напрямую из результата недоступны (бокс suspend-
@@ -426,12 +427,13 @@ final class AppDataViewModel {
     }
 
     private func deleteOperation() async -> AppDataResult {
-        let (outcome, error) = await invokeUseCase { completion in
+        let (value, error) = await invokeUseCase { completion in
             repository.deleteAllData(completionHandler: completion)
         }
-        if Self.isFailure(error: error, outcome: outcome) {
+        let outcome = CoreOutcome(error: error, outcome: value)
+        if outcome.isFailure {
             onOperationFailure(
-                throwable: Self.asThrowable(error: error, outcome: outcome),
+                throwable: outcome.throwable,
                 operation: .DELETE_ALL_DATA,
                 message: "Удаление всех данных"
             )
@@ -526,10 +528,11 @@ final class AppDataViewModel {
             || archivedCategories.contains { $0.isCustom }
     }
 
-    // MARK: Приватно: дискриминация исходов ядра (интероп без SKIE)
+    // MARK: Приватно: мост suspend-вызовов (интероп без SKIE)
 
     /// Мост suspend-вызова use-case'а/репозитория в async: пара
-    /// «значение | ошибка» без SKIE (прецедент AppDependencies.countersError).
+    /// «значение | ошибка» для фасада `CoreOutcome` (прецедент
+    /// AppDependencies.countersError).
     private func invokeUseCase(
         _ call: (@escaping (Any?, (any Error)?) -> Void) -> Void
     ) async -> (Any?, (any Error)?) {
@@ -538,41 +541,5 @@ final class AppDataViewModel {
                 continuation.resume(returning: (outcome, error))
             }
         }
-    }
-
-    /// Исход suspend-вызова, возвращающего Kotlin Result: failure приходит
-    /// либо NSError'ом (бросок через мост), либо неразвёрнутым Result-боксом
-    /// «Failure(...Exception...)» (возвращённый Result.failure). Успех —
-    /// нераспаковываемый бокс «Success(...)»: значение из бокса из Swift
-    /// недоступно, поэтому настройки снимаются парсингом сырого файла.
-    private static func isFailure(error: (any Error)?, outcome: Any?) -> Bool {
-        if error != nil {
-            return true
-        }
-        guard let outcome else { return false }
-        return String(describing: outcome).hasPrefix("Failure(")
-    }
-
-    /// KotlinThrowable для телеметрии: оригинал из NSError-канала либо
-    /// синтезированный из описания канала завершения (прецедент
-    /// ExercisesViewModel.asThrowable).
-    private static func asThrowable(error: (any Error)?, outcome: Any?) -> KotlinThrowable {
-        if let nsError = error as NSError?,
-           let exception = nsError.kotlinException as? KotlinThrowable
-        {
-            return exception
-        }
-        let description = error.map(String.init(describing:)) ?? String(describing: outcome)
-        return KotlinThrowable(message: description)
-    }
-
-    /// Признак BackupException в каналах завершения: типизированная
-    /// проверка по `kotlinException` (NSError-канал) либо имя класса в
-    /// описании Result-бокса.
-    private static func isBackupException(error: (any Error)?, outcome: Any?) -> Bool {
-        if let nsError = error as NSError?, nsError.kotlinException is BackupException {
-            return true
-        }
-        return String(describing: outcome).contains("BackupException")
     }
 }

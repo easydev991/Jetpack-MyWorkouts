@@ -52,8 +52,7 @@ private val ruNames: Map<String, String> =
  * (AppleLanguages), которой управляет локаль-механика скриншот-лейна
  * и пользовательские настройки языка приложения.
  */
-private fun isRuLocale(): Boolean =
-    (NSLocale.preferredLanguages.firstOrNull() as? String)?.startsWith("ru") == true
+private fun isRuLocale(): Boolean = (NSLocale.preferredLanguages.firstOrNull() as? String)?.startsWith("ru") == true
 
 /**
  * iOS-резолв шаблона [standardExercisesTemplate] в [StandardExercise]

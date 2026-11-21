@@ -94,9 +94,10 @@ struct ExercisesSuccessState {
 /// Особенности интеропа против Android-VM (бокс kotlin.Result непрозрачен,
 /// DatabaseInteropSmokeTests.swift:44-48): исход suspend-вызовов
 /// (`deleteExercise`/`setArchived`/`deleteCategory`/`setCategoryArchived`)
-/// дискриминируется по каналу завершения — NSError (оригинальное исключение
-/// через `kotlinException`) либо неразвёрнутый Result-бокс (класс исключения
-/// виден в описании «Failure(...Exception...)»). Loading снимается после
+/// дискриминируется фасадом `CoreOutcome` (Utilities, design D9) —
+/// NSError-канал (оригинальное исключение через `kotlinException`) либо
+/// неразвёрнутый Result-бокс (класс исключения виден в описании
+/// «Failure(...Exception...)»). Loading снимается после
 /// первых эмиссий всех пяти потоков — списков каталога/категорий/архива и
 /// pre-check кешей: паритет stateIn(WhileSubscribed) с небольшим запасом,
 /// гарантирующим прогрев pre-check кешей к первому тапу (на Android их
@@ -239,18 +240,19 @@ final class ExercisesViewModel {
     func confirmDelete() {
         guard let id = pendingDeleteId else { return }
         analyticsProvider.log(event: .UserAction(action: .DELETE, value: nil))
-        repository.deleteExercise(id: id) { [weak self] outcome, error in
+        repository.deleteExercise(id: id) { [weak self] value, error in
             Task { @MainActor in
                 guard let self else { return }
                 self.pendingDeleteId = nil
-                if let mapped = Self.deleteExerciseError(error: error, outcome: outcome) {
-                    let throwable = Self.asThrowable(error: error, outcome: outcome)
+                let outcome = CoreOutcome(error: error, outcome: value)
+                if let mapped = Self.deleteExerciseError(outcome: outcome) {
+                    let throwable = outcome.throwable
                     self.crashReporter.logException(throwable: throwable, message: "Удаление упражнения")
                     self.analyticsProvider.log(
                         event: .AppError(operation: .DELETE_EXERCISE, throwable: throwable)
                     )
                     NSLog(
-                        "deleteExercise failed for id=\(id): \(Self.outcomeDescription(error: error, outcome: outcome))"
+                        "deleteExercise failed for id=\(id): \(outcome.exceptionDescription)"
                     )
                     self.deleteError = mapped
                 } else {
@@ -363,18 +365,19 @@ final class ExercisesViewModel {
     func confirmCategoryDelete() {
         guard let id = pendingCategoryDeleteId else { return }
         analyticsProvider.log(event: .UserAction(action: .DELETE_CATEGORY, value: nil))
-        repository.deleteCategory(id: id) { [weak self] outcome, error in
+        repository.deleteCategory(id: id) { [weak self] value, error in
             Task { @MainActor in
                 guard let self else { return }
                 self.pendingCategoryDeleteId = nil
-                if let mapped = Self.deleteCategoryError(error: error, outcome: outcome) {
-                    let throwable = Self.asThrowable(error: error, outcome: outcome)
+                let outcome = CoreOutcome(error: error, outcome: value)
+                if let mapped = Self.deleteCategoryError(outcome: outcome) {
+                    let throwable = outcome.throwable
                     self.crashReporter.logException(throwable: throwable, message: "Удаление категории")
                     self.analyticsProvider.log(
                         event: .AppError(operation: .DELETE_CATEGORY, throwable: throwable)
                     )
                     NSLog(
-                        "deleteCategory failed for id=\(id): \(Self.outcomeDescription(error: error, outcome: outcome))"
+                        "deleteCategory failed for id=\(id): \(outcome.exceptionDescription)"
                     )
                     self.categoryDeleteError = mapped
                 } else {
@@ -499,11 +502,10 @@ final class ExercisesViewModel {
     /// (LastActiveExerciseException) выставляет archiveError с телеметрией;
     /// race «не найдено» остаётся тихим — повторный запрос.
     private func handleExerciseArchiveOutcome(error: Error?, outcome: Any?, id: Int64) {
-        let throwable = Self.lastActiveException(
-            error: error,
-            outcome: outcome,
-            exceptionType: "LastActiveExerciseException"
-        )
+        let result = CoreOutcome(error: error, outcome: outcome)
+        let throwable: KotlinThrowable? = result.isException(named: "LastActiveExerciseException")
+            ? result.throwable
+            : nil
         onArchiveGuardFailure(
             throwable: throwable,
             operation: .ARCHIVE_EXERCISE,
@@ -515,11 +517,10 @@ final class ExercisesViewModel {
 
     /// Аналог для категорий (LastActiveCategoryException → categoryArchiveError).
     private func handleCategoryArchiveOutcome(error: Error?, outcome: Any?, id: Int64) {
-        let throwable = Self.lastActiveException(
-            error: error,
-            outcome: outcome,
-            exceptionType: "LastActiveCategoryException"
-        )
+        let result = CoreOutcome(error: error, outcome: outcome)
+        let throwable: KotlinThrowable? = result.isException(named: "LastActiveCategoryException")
+            ? result.throwable
+            : nil
         onArchiveGuardFailure(
             throwable: throwable,
             operation: .ARCHIVE_CATEGORY,
@@ -546,54 +547,14 @@ final class ExercisesViewModel {
         setError()
     }
 
-    // MARK: - Дискриминация исходов ядра (интероп без SKIE)
-
-    /// Описание исхода suspend-вызова ядра, возвращающего Kotlin Result:
-    /// бокс непрозрачен (DatabaseInteropSmokeTests.swift:44-48) — failure
-    /// приходит либо NSError'ом (оригинальное исключение через
-    /// `kotlinException`), либо неразвёрнутым Result-боксом — класс
-    /// исключения виден только в описании «Failure(...Exception...)».
-    private static func outcomeDescription(error: Error?, outcome: Any?) -> String {
-        if let nsError = error as NSError?, let exception = nsError.kotlinException {
-            return String(describing: type(of: exception))
-        }
-        return String(describing: outcome)
-    }
-
-    /// KotlinThrowable для телеметрии: оригинал из NSError-канала либо
-    /// синтезированный из описания Result-бокса.
-    private static func asThrowable(error: Error?, outcome: Any?) -> KotlinThrowable {
-        if let nsError = error as NSError?,
-           let exception = nsError.kotlinException as? KotlinThrowable
-        {
-            return exception
-        }
-        return KotlinThrowable(message: outcomeDescription(error: error, outcome: outcome))
-    }
-
-    /// Извлекает исключение указанного типа из каналов завершения (паритет
-    /// `if (error is LastActiveExerciseException)`); `nil` — не оно.
-    private static func lastActiveException(
-        error: Error?,
-        outcome: Any?,
-        exceptionType: String
-    ) -> KotlinThrowable? {
-        let description = outcomeDescription(error: error, outcome: outcome)
-        guard description.contains(exceptionType) else { return nil }
-        if let nsError = error as NSError?,
-           let exception = nsError.kotlinException as? KotlinThrowable
-        {
-            return exception
-        }
-        return KotlinThrowable(message: description)
-    }
+    // MARK: - Дискриминация исходов ядра (фасад CoreOutcome, design D9)
 
     /// Маппинг failure-ветки deleteExercise в причину снекбара (паритет
     /// confirmDelete): LinkedEntries → HasLinkedEntries, Standard →
     /// StandardExercise, LastActive → LastActive, прочий failure → Other;
     /// success (известных исключений нет) → nil.
-    private static func deleteExerciseError(error: Error?, outcome: Any?) -> DeleteExerciseError? {
-        let description = outcomeDescription(error: error, outcome: outcome)
+    private static func deleteExerciseError(outcome: CoreOutcome) -> DeleteExerciseError? {
+        let description = outcome.exceptionDescription
         if description.contains("LinkedEntriesDeletionException") {
             return DeleteExerciseError.HasLinkedEntries.shared
         }
@@ -603,7 +564,7 @@ final class ExercisesViewModel {
         if description.contains("LastActiveExerciseException") {
             return DeleteExerciseError.LastActive.shared
         }
-        if error != nil || description.contains("DeletionException") {
+        if outcome.isFailure || description.contains("DeletionException") {
             return DeleteExerciseError.Other.shared
         }
         return nil
@@ -612,8 +573,8 @@ final class ExercisesViewModel {
     /// Маппинг failure-ветки deleteCategory (паритет confirmCategoryDelete):
     /// CategoryInUse → UsedByExercises, Standard → StandardCategory,
     /// LastActive → LastActive, прочий failure → Other.
-    private static func deleteCategoryError(error: Error?, outcome: Any?) -> DeleteCategoryError? {
-        let description = outcomeDescription(error: error, outcome: outcome)
+    private static func deleteCategoryError(outcome: CoreOutcome) -> DeleteCategoryError? {
+        let description = outcome.exceptionDescription
         if description.contains("CategoryInUseDeletionException") {
             return DeleteCategoryError.UsedByExercises.shared
         }
@@ -623,7 +584,7 @@ final class ExercisesViewModel {
         if description.contains("LastActiveCategoryException") {
             return DeleteCategoryError.LastActive.shared
         }
-        if error != nil || description.contains("DeletionException") {
+        if outcome.isFailure || description.contains("DeletionException") {
             return DeleteCategoryError.Other.shared
         }
         return nil

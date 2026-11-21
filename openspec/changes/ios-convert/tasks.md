@@ -292,7 +292,7 @@ add-workout-шортката; эталон SwiftUI-Days)
   cold, warm и warm-над-деталью открывают форму (файл-лог
   `Documents/quickaction.log`).
 
-## 10. Маркетплейс-скриншоты iOS: SnapshotHelper, фикстура Android,
+## 10. Маркетплейс-скриншоты iOS: SnapshotHelper, фикстура Android
 README (design D7; эталон SwiftUI-Days)
 
 - [x] 10.1 Сидер demo-данных (DEBUG, app-side): порт фикстуры Android
@@ -344,3 +344,27 @@ README (design D7; эталон SwiftUI-Days)
 - [x] 11.3 Верификация секции: сборка + словарный юнит-тест зелёные,
   полный `make ios-test` зелёный, перегенерация набора скриншотов —
   ru-кадры с русскими именами, en-кадры без изменений; коммит набора.
+
+## 12. Фасад интероп-дискриминации исходов suspend-Result (Should 6, design D9)
+
+- [x] 12.1 Фасад `CoreOutcome` —
+  `SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/Utilities/CoreOutcome.swift`:
+  пара «значение | ошибка» → `isFailure`, `exceptionDescription`,
+  `throwable`, `isException(named:)` по правилу D9 (три канала — одно
+  правило). Юнит-тесты `CoreOutcomeTests` (Swift Testing): NSError-канал
+  (реальный вызов ядра — прецедент `ConstraintViolationTests`:
+  `deleteExercise` с FK-конфликтом даёт NSError с `kotlinException`),
+  бокс-канал (сфабрикованное описание «Failure(...)» — прецедент
+  `DatabaseInteropSmokeTests`), негативные кейсы (Success-бокс,
+  не-`BackupException`, пустой outcome).
+- [x] 12.2 Перенос четырёх VM на фасад: `AppDataViewModel` (эталон),
+  `ExercisesViewModel` (удалить копии `outcomeDescription`/`asThrowable`/
+  `lastActiveException`; маппинг причин `deleteExerciseError`/
+  `deleteCategoryError` остаётся в VM), `EntryCreateViewModel` и
+  `ExerciseCreateViewModel` (`isFailureBox` → фасад). NSLog в
+  `ExercisesViewModel` печатает описание исхода из фасада.
+- [x] 12.3 Верификация секции: точечные прогоны юнит-тестов затронутых VM
+  (`AppDataViewModelTests`, `ExercisesViewModelTests`,
+  `EntryCreateViewModelTests`, `EntryCreateEditModeViewModelTests`,
+  `ExerciseCreateViewModelTests`), полный `make ios-test` зелёный,
+  `make format-ios`; validate --strict.

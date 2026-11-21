@@ -224,10 +224,10 @@ final class ExerciseCreateViewModel {
 
     /// Сохраняет форму сборщиком draftOf: в режиме редактирования —
     /// updateExercise с `id`/`createdAt`/`isCustom`/`isArchived` оригинала
-    /// (исход — по каналу завершения, паритет дискриминации AppDataViewModel),
-    /// в режиме создания — addExercise как пользовательское (`isCustom =
-    /// true`, `createdAt` — момент сохранения; исход проверяется реактивно —
-    /// в каталоге появилось упражнение с id больше максимума до записи).
+    /// (исход — фасадом `CoreOutcome`, design D9), в режиме создания —
+    /// addExercise как пользовательское (`isCustom = true`, `createdAt` —
+    /// момент сохранения; исход проверяется реактивно — в каталоге
+    /// появилось упражнение с id больше максимума до записи).
     /// Успех → onSaved (навигация назад), провал → isSaveError, экран открыт.
     func save(onSaved: @escaping () -> Void) {
         guard uiState.canSave, let draft = draftOf(uiState, originalExercise: originalExercise) else { return }
@@ -235,10 +235,10 @@ final class ExerciseCreateViewModel {
         let action = originalExercise != nil ? UserActionType.EDIT : UserActionType.CREATE
         analyticsProvider.log(event: .UserAction(action: action, value: nil))
         if originalExercise != nil {
-            repository.updateExercise(exercise: draft) { [weak self] outcome, error in
+            repository.updateExercise(exercise: draft) { [weak self] value, error in
                 Task { @MainActor in
                     guard let self else { return }
-                    if error == nil, !Self.isFailureBox(outcome) {
+                    if !CoreOutcome(error: error, outcome: value).isFailure {
                         onSaved()
                     } else {
                         self.uiState.isSaveError = true
@@ -373,13 +373,5 @@ final class ExerciseCreateViewModel {
             && draft.isArchived == original.isArchived
             && draft.createdAt == original.createdAt
             && draft.iconNumber?.intValue == original.iconNumber?.intValue
-    }
-
-    /// Признак failure в Result-боксе канала завершения (паритет isFailure
-    /// AppDataViewModel.swift:508): failure приходит либо NSError'ом (бросок
-    /// через мост), либо неразвёрнутым боксом «Failure(...)».
-    private static func isFailureBox(_ outcome: Any?) -> Bool {
-        guard let outcome else { return false }
-        return String(describing: outcome).hasPrefix("Failure(")
     }
 }

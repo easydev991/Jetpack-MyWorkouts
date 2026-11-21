@@ -103,9 +103,8 @@ struct EntryCreateUiState {
 /// ставит репозиторий), review-планирование не вызывается.
 ///
 /// Исход addEntry проверяется реактивно — в списке появляется запись с id
-/// больше максимума до записи; исход updateEntry — по описанию бокса
-/// канала завершения (NSError с kotlinException либо «Failure(...)»,
-/// паритет дискриминации AppDataViewModel).
+/// больше максимума до записи; исход updateEntry — фасадом `CoreOutcome`
+/// (Utilities, design D9: NSError-канал либо бокс «Failure(...)»).
 ///
 /// Не портировано (паритет-гэп против Android-VM): предзаполнение полей из
 /// истории упражнения (`exerciseHistory`) в create-режиме.
@@ -334,10 +333,10 @@ final class EntryCreateViewModel {
     func save(onSaved: @escaping () -> Void) {
         guard uiState.canSave, let draft = draftOf(uiState, originalEntry: originalEntry) else { return }
         if let original = originalEntry {
-            repository.updateEntry(entry: draft) { [weak self] outcome, error in
+            repository.updateEntry(entry: draft) { [weak self] value, error in
                 Task { @MainActor in
                     guard let self else { return }
-                    if error == nil, !Self.isFailureBox(outcome) {
+                    if !CoreOutcome(error: error, outcome: value).isFailure {
                         onSaved()
                     } else {
                         self.uiState.isSaveError = true
@@ -540,15 +539,6 @@ final class EntryCreateViewModel {
             && draft.durationSec?.intValue == original.durationSec?.intValue
             && draft.weightKg?.doubleValue == original.weightKg?.doubleValue
             && draft.comment == original.comment
-    }
-
-    /// Признак failure в Result-боксе канала завершения: бокс приходит
-    /// неразвёрнутым с описанием «Success(...)/Failure(...)», NSError-канал —
-    /// бросок через мост с kotlinException (паритет isFailure
-    /// AppDataViewModel).
-    private static func isFailureBox(_ outcome: Any?) -> Bool {
-        guard let outcome else { return false }
-        return String(describing: outcome).hasPrefix("Failure(")
     }
 
     /// Дата записи: `LocalDate + час/минута` в epoch millis системной зоны
