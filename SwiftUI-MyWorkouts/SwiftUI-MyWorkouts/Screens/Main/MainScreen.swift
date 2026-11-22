@@ -374,11 +374,17 @@ struct MainScreenContent: View {
                         archiveFormatter: archiveFormatter
                     ) {
                         SectionHeaderView(title: label)
+                            // Граничный сепаратор секции рисуется на
+                            // строке-хедере; Android-паритет без линий.
+                            .listRowSeparator(.hidden)
                     }
                 }
             }
         }
         .listStyle(.plain)
+        // Межсекционный зазор List не входит в Android-паритет
+        // (LazyColumn: весь зазор — паддинги строки и хедера).
+        .listSectionSpacing(0)
     }
 }
 

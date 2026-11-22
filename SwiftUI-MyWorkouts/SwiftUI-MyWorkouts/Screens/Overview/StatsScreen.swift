@@ -573,6 +573,13 @@ struct StatsScreen: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            // Смена периода сегментом — без анимации сдвига (design D10.3):
+            // сброс windowOffset скачет selection, а внутреннюю анимацию
+            // selection у TabView(.page) модификатор .animation не глушит —
+            // пересоздание по identity не анимируется ни в одну сторону.
+            // Свайп между окнами не затронут: identity стабильна внутри
+            // периода.
+            .id(state.period)
         }
     }
 

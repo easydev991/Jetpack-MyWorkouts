@@ -167,7 +167,8 @@ struct EntryCreateScreenContent: View {
                         text: Binding(
                             get: { uiState.comment },
                             set: { onCommentChange($0) }
-                        )
+                        ),
+                        growingRange: 1 ... 4
                     )
                 }
             }
@@ -256,16 +257,27 @@ struct EntryCreateScreenContent: View {
     private func labeledTextField(
         label: String,
         text: Binding<String>,
-        keyboard: UIKeyboardType = .default
+        keyboard: UIKeyboardType = .default,
+        growingRange: ClosedRange<Int>? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            TextField("", text: text)
-                .keyboardType(keyboard)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel(label)
+            if let range = growingRange {
+                // Растущее поле (design D10.5): вертикальная ось с лимитом
+                // высоты — растёт до 4 строк, дальше скроллится.
+                TextField("", text: text, axis: .vertical)
+                    .lineLimit(range)
+                    .keyboardType(keyboard)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(label)
+            } else {
+                TextField("", text: text)
+                    .keyboardType(keyboard)
+                    .textFieldStyle(.roundedBorder)
+                    .accessibilityLabel(label)
+            }
         }
     }
 
