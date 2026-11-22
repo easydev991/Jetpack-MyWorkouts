@@ -81,7 +81,7 @@ struct OverviewSettingsScreenContent: View {
                 set: { onTabToggle(tab, $0) }
             )
         ) {
-            Text(NSLocalizedString(tab.labelKey, comment: ""))
+            Text(String(localized: String.LocalizationValue(tab.labelKey)))
         }
     }
 }

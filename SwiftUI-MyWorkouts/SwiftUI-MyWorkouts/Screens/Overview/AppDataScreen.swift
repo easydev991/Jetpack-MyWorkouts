@@ -67,16 +67,16 @@ struct AppDataScreen: View {
             )
         }
         .confirmationDialog(
-            NSLocalizedString("delete_all_dialog_text", comment: ""),
+            String(localized: "delete_all_dialog_text"),
             isPresented: $isDeleteDialogVisible,
             titleVisibility: .visible
         ) {
             Button(
-                NSLocalizedString("delete", comment: ""),
+                String(localized: "delete"),
                 role: .destructive,
                 action: viewModel.deleteAllData
             )
-            Button(NSLocalizedString("cancel", comment: ""), role: .cancel) {}
+            Button(String(localized: "cancel"), role: .cancel) {}
         }
         // Одноразовый результат операции — алерт с системной кнопкой
         // «OK» (паритет Toast), после показа канал сбрасывается (паритет
@@ -128,13 +128,13 @@ struct AppDataScreen: View {
     /// маппинга textResId в AppDataScreen.kt).
     private func resultMessage(_ result: AppDataResult) -> String {
         switch result {
-        case .exported: NSLocalizedString("backup_created", comment: "")
-        case .restored: NSLocalizedString("backup_restored", comment: "")
-        case .deleted: NSLocalizedString("all_data_deleted", comment: "")
-        case .errorExport: NSLocalizedString("error_export_failed", comment: "")
-        case .errorInvalidFile: NSLocalizedString("error_invalid_backup", comment: "")
-        case .errorImport: NSLocalizedString("error_import_failed", comment: "")
-        case .errorDelete: NSLocalizedString("error_delete_failed", comment: "")
+        case .exported: String(localized: "backup_created")
+        case .restored: String(localized: "backup_restored")
+        case .deleted: String(localized: "all_data_deleted")
+        case .errorExport: String(localized: "error_export_failed")
+        case .errorInvalidFile: String(localized: "error_invalid_backup")
+        case .errorImport: String(localized: "error_import_failed")
+        case .errorDelete: String(localized: "error_delete_failed")
         }
     }
 }
@@ -158,21 +158,21 @@ struct AppDataScreenContent: View {
         VStack(spacing: 16) {
             if hasData {
                 Button(
-                    NSLocalizedString("create_backup", comment: ""),
+                    String(localized: "create_backup"),
                     action: onExportClick
                 )
                 .disabled(isBusy)
             }
 
             Button(
-                NSLocalizedString("restore_from_backup", comment: ""),
+                String(localized: "restore_from_backup"),
                 action: onRestoreClick
             )
             .disabled(isBusy)
 
             if hasData {
                 Button(
-                    NSLocalizedString("delete_all_data", comment: ""),
+                    String(localized: "delete_all_data"),
                     role: .destructive,
                     action: onDeleteClick
                 )
@@ -181,7 +181,7 @@ struct AppDataScreenContent: View {
         }
         .buttonStyle(.borderedProminent)
         .animation(.default, value: hasData)
-        .navigationTitle(NSLocalizedString("app_data", comment: ""))
+        .navigationTitle(String(localized: "app_data"))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

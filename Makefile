@@ -224,6 +224,7 @@ ios-screenshots:
 scripts-test:
 	python3 -m unittest discover -s scripts -p "*_test.py"
 	python3 -m unittest discover -s tools/release/scripts -p "*_test.py"
+	python3 -m unittest discover -s .agents/skills/ios-localization/scripts -p "*_test.py"
 
 # Анализ кода
 ## lint: Запуск ktlint, detekt и markdownlint (проверка)
@@ -251,6 +252,10 @@ format-ios: _check_swiftformat
 	@printf "$(YELLOW)Форматирование Swift-кода...$(RESET)\n"
 	@swiftformat .
 	@printf "$(GREEN)Форматирование Swift-кода завершено!$(RESET)\n"
+
+## lint-ios-l10n: Проверка дрейфа локализации iOS (ключи кода против каталога .xcstrings)
+lint-ios-l10n:
+	python3 -I .agents/skills/ios-localization/scripts/check_xcstrings_drift.py
 
 # Сборка и запуск всех проверок
 ## check: Полная проверка (сборка + тесты + линтер)
@@ -451,4 +456,4 @@ setup_git_hooks:
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test guard_domain scripts-test lint format format-ios check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots setup _check_jdk _check_markdownlint _check_swiftformat update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
+.PHONY: help build clean test guard_domain scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots setup _check_jdk _check_markdownlint _check_swiftformat update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab

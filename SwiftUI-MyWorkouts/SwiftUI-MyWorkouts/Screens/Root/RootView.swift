@@ -249,7 +249,7 @@ struct RootView: View {
             ForEach(visibleTabs, id: \.self) { tab in
                 tabStack(tab)
                     .tabItem {
-                        Label(NSLocalizedString(tab.titleKey, comment: ""), systemImage: tab.systemImage)
+                        Label(String(localized: String.LocalizationValue(tab.titleKey)), systemImage: tab.systemImage)
                     }
                     .tag(tab)
             }

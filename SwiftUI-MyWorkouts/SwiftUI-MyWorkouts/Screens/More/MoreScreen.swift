@@ -58,10 +58,10 @@ struct MoreScreen: View {
             }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .navigationTitle(NSLocalizedString("more_title", comment: ""))
+        .navigationTitle(String(localized: "more_title"))
         .navigationBarTitleDisplayMode(.inline)
         .alert(
-            NSLocalizedString("feedback_no_email_client", comment: ""),
+            String(localized: "feedback_no_email_client"),
             isPresented: $isNoEmailClientAlertVisible
         ) {}
     }
@@ -70,14 +70,14 @@ struct MoreScreen: View {
 
     private var appearanceButton: some View {
         Button(
-            NSLocalizedString("appearance_title", comment: ""),
+            String(localized: "appearance_title"),
             action: onNavigateAppearance
         )
     }
 
     private var appDataButton: some View {
         Button(
-            NSLocalizedString("app_data", comment: ""),
+            String(localized: "app_data"),
             action: onNavigateAppData
         )
     }
@@ -86,10 +86,7 @@ struct MoreScreen: View {
     /// Decision 8): текст зависит от состояния.
     private var exercisesTabButton: some View {
         Button(
-            NSLocalizedString(
-                showExercisesTab ? "more_exercises_tab_hide" : "more_exercises_tab_show",
-                comment: ""
-            )
+            String(localized: showExercisesTab ? "more_exercises_tab_hide" : "more_exercises_tab_show")
         ) {
             onShowExercisesTab(show: !showExercisesTab)
         }
@@ -97,14 +94,14 @@ struct MoreScreen: View {
 
     private var feedbackButton: some View {
         Button(
-            NSLocalizedString("feedback_send", comment: ""),
+            String(localized: "feedback_send"),
             action: sendFeedback
         )
     }
 
     private var githubButton: some View {
         Button(
-            NSLocalizedString("github_button", comment: ""),
+            String(localized: "github_button"),
             action: openGitHub
         )
     }
@@ -133,11 +130,11 @@ struct MoreScreen: View {
             event: .UserAction(action: .SEND_FEEDBACK, value: nil)
         )
         let subject = String(
-            format: NSLocalizedString("feedback_subject", comment: ""),
+            format: String(localized: "feedback_subject"),
             appDisplayName
         )
         let body = String(
-            format: NSLocalizedString("feedback_body", comment: ""),
+            format: String(localized: "feedback_body"),
             UIDevice.current.systemVersion,
             appVersion
         )
@@ -187,7 +184,7 @@ struct MoreScreen: View {
 
     private var appVersionText: String {
         String(
-            format: NSLocalizedString("app_version", comment: ""),
+            format: String(localized: "app_version"),
             appVersion
         )
     }

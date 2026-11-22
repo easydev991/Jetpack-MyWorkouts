@@ -201,7 +201,7 @@ private struct StatsLegendRow {
 /// формат — ресурсом по локали (ru «N %», en «N%»).
 private func percentText(totalSets: Int32, baseSets: Int32) -> String {
     let percent = ComputeCategoryStatsKt.percentOf(totalSets: totalSets, baseSets: baseSets)
-    return String(format: NSLocalizedString("overview_legend_percent", comment: ""), Int(percent))
+    return String(format: String(localized: "overview_legend_percent"), Int(percent))
 }
 
 /// Секторы доната: обзор — по категориям (цвет `colorArgb` из модели),
@@ -545,7 +545,7 @@ struct StatsScreen: View {
                     )
                 ) {
                     ForEach(state.visiblePeriods, id: \.name) { period in
-                        Text(NSLocalizedString(period.labelKey, comment: "")).tag(period)
+                        Text(String(localized: String.LocalizationValue(period.labelKey))).tag(period)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -589,7 +589,7 @@ struct StatsScreen: View {
             window: state.window,
             period: state.period,
             locale: .current,
-            separator: NSLocalizedString("overview_months_separator", comment: "")
+            separator: String(localized: "overview_months_separator")
         )
     }
 }

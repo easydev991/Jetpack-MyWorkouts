@@ -340,7 +340,7 @@ struct EntryCreateScreenContent: View {
         }
         let hintKey = saveHintKey
         if let hintKey, !uiState.canSave {
-            Text(NSLocalizedString(hintKey, comment: ""))
+            Text(String(localized: String.LocalizationValue(hintKey)))
                 .font(.caption)
         }
     }

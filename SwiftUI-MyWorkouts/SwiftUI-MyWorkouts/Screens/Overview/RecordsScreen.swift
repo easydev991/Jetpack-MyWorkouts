@@ -73,7 +73,7 @@ private struct RecordRowView: View {
     private var valueText: String {
         if record.measuredBy == .reps {
             return String.localizedStringWithFormat(
-                NSLocalizedString("overview_unit_reps", comment: ""),
+                String(localized: "overview_unit_reps"),
                 Int(record.value)
             )
         }

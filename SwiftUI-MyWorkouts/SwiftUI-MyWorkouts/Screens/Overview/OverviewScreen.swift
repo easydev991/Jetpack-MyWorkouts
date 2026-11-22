@@ -156,14 +156,14 @@ struct OverviewScreenContent: View {
                     )
                 ) {
                     ForEach(hubState.visibleTabs, id: \.name) { tab in
-                        Text(NSLocalizedString(tab.labelKey, comment: "")).tag(tab)
+                        Text(String(localized: String.LocalizationValue(tab.labelKey))).tag(tab)
                     }
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
             } else if let singleTab = hubState.visibleTabs.first {
                 // Единственная видимая вкладка: подзаголовок в шапке.
-                Text(NSLocalizedString(singleTab.labelKey, comment: ""))
+                Text(String(localized: String.LocalizationValue(singleTab.labelKey)))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 16)

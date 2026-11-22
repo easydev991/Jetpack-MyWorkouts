@@ -78,9 +78,9 @@ struct EntrySettingsScreenContent: View {
             )
         ) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(NSLocalizedString(field.labelKey, comment: ""))
+                Text(String(localized: String.LocalizationValue(field.labelKey)))
                 if let hintKey = field.hintKey {
-                    Text(NSLocalizedString(hintKey, comment: ""))
+                    Text(String(localized: String.LocalizationValue(hintKey)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

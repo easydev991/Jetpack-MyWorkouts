@@ -205,6 +205,11 @@ screenshots-лейн запускаются с launch-аргументом `-uiT
 DEBUG-глушитель анимаций `Services/UiTestConfigurator.swift` (он же
 сбрасывает БД перед UI-прогоном).
 
+**Локализация** — навык `ios-localization`
+(`.agents/skills/ios-localization`): единый `String(localized:)`
+(`NSLocalizedString` не используется), каталог
+`SupportingFiles/Localizable.xcstrings` (sourceLanguage ru).
+
 **xcode MCP** — взаимодействие с симулятором (запуск/установка,
 скриншоты, дерево UI) и точечные прогоны тестов — через xcode MCP с
 ЯВНЫМ destination (дефолт недопустим); канонический гейт —

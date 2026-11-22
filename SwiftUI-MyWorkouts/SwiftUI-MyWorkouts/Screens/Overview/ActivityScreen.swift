@@ -46,7 +46,7 @@ struct ActivityScreen: View {
                         )
                     ) {
                         ForEach(state.visiblePeriods, id: \.name) { period in
-                            Text(NSLocalizedString(period.labelKey, comment: "")).tag(period)
+                            Text(String(localized: String.LocalizationValue(period.labelKey))).tag(period)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -99,7 +99,7 @@ struct ActivityScreen: View {
     /// и подписи на карточке (паритет recordLabel).
     private var recordLabel: String {
         let days = String.localizedStringWithFormat(
-            NSLocalizedString("overview_streak_days", comment: ""),
+            String(localized: "overview_streak_days"),
             state.recordStreakDays
         )
         return "\(String(localized: "overview_streak_record")) \(days)"
@@ -114,7 +114,7 @@ struct ActivityScreen: View {
         formatter.locale = .current
         formatter.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
         formatter.dateFormat = "LLLL"
-        let separator = NSLocalizedString("overview_months_separator", comment: "")
+        let separator = String(localized: "overview_months_separator")
         var seen: Set<Int64> = []
         return heatmap
             .filter { $0.count > 0 }
@@ -197,14 +197,14 @@ private struct StreakCardView: View {
     private var title: String {
         let key = streakDays == 1 ? "overview_streak_days" : "overview_streak_days_in_a_row"
         return String.localizedStringWithFormat(
-            NSLocalizedString(key, comment: ""),
+            String(localized: String.LocalizationValue(key)),
             streakDays
         )
     }
 
     private var recordLabel: String {
         let days = String.localizedStringWithFormat(
-            NSLocalizedString("overview_streak_days", comment: ""),
+            String(localized: "overview_streak_days"),
             recordStreakDays
         )
         return "\(String(localized: "overview_streak_record")) \(days)"
@@ -276,7 +276,7 @@ private struct HeatmapCardView: View {
     private var heatmapAccessibilityLabel: String {
         let activeDays = heatmap.filter { $0.level > 0 }.count
         return String.localizedStringWithFormat(
-            NSLocalizedString("a11y_activity_heatmap", comment: ""),
+            String(localized: "a11y_activity_heatmap"),
             activeDays
         )
     }
