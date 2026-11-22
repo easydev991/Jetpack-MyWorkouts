@@ -23,11 +23,9 @@ struct FieldPickerOption<Option: Hashable> {
 /// `categoryName != nil`).
 ///
 /// Компонент без собственного оформления строки: внутри `Form`/`List`
-/// рендерится системной строкой; на экранах с кастомной версткой
-/// оборачивается в `OutlinedFieldBox` (паритет остальных полей формы).
+/// рендерится системной строкой с заголовком `title`.
 struct NavigationFieldPicker<Option: Hashable>: View {
-    /// Заголовок (лейбл строки в `Form`/пушнутого экрана; на кастомных
-    /// экранах передаётся пустым — подпись даёт обёртка поля).
+    /// Заголовок (лейбл строки в `Form`/пушнутого экрана).
     let title: String
     @Binding var selection: Option?
     let options: [FieldPickerOption<Option>]

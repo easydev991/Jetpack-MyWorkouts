@@ -1,7 +1,12 @@
 {
   "sourceLanguage" : "ru",
   "strings" : {
-    "" : {},
+    "" : {
+
+    },
+    "🔥" : {
+
+    },
     "a11y_activity_heatmap" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1083,13 +1088,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Duration (mandatory)"
+            "value" : "Duration"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Длительность (обязательно)"
+            "value" : "Длительность"
           }
         }
       }
@@ -3121,8 +3126,7 @@
           }
         }
       }
-    },
-    "🔥" : {}
+    }
   },
   "version" : "1.0"
 }

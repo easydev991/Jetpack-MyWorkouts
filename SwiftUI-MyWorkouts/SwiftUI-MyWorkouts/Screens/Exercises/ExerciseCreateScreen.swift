@@ -73,59 +73,51 @@ struct ExerciseCreateScreenContent: View {
             }
     }
 
-    /// Скроллящаяся форма (паритет ExerciseCreateForm): название, пикер
-    /// иконки, категория, тип измерения, комментарий.
+    /// Форма (паритет ExerciseCreateForm): название, пикер иконки,
+    /// категория, тип измерения, комментарий.
     private var form: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                TextField(String(localized: "exercise_field_name"), text: Binding(
-                    get: { uiState.name ?? "" },
-                    set: { onNameChange($0) }
-                ))
-                .textFieldStyle(.roundedBorder)
+        Form {
+            TextField(String(localized: "exercise_field_name"), text: Binding(
+                get: { uiState.name ?? "" },
+                set: { onNameChange($0) }
+            ))
 
-                ExerciseIconPickerSection(
-                    selectedIconNumber: uiState.iconNumber,
-                    onIconSelect: onIconNumberChange
-                )
+            ExerciseIconPickerSection(
+                selectedIconNumber: uiState.iconNumber,
+                onIconSelect: onIconNumberChange
+            )
 
-                categoryField
+            categoryField
 
-                measuredByField
+            measuredByField
 
-                TextField(String(localized: "exercise_field_comment"), text: Binding(
-                    get: { uiState.comment ?? "" },
-                    set: { onCommentChange($0) }
-                ), axis: .vertical)
-                    .lineLimit(2 ... 4)
-                    .textFieldStyle(.roundedBorder)
-            }
-            .padding(16)
+            TextField(String(localized: "exercise_field_comment"), text: Binding(
+                get: { uiState.comment ?? "" },
+                set: { onCommentChange($0) }
+            ), axis: .vertical)
+                .lineLimit(2 ... 4)
         }
     }
 
     /// Выбор категории (паритет CategoryDropdownField): пикер с пушем
-    /// системного экрана (`NavigationFieldPicker`, 13.1) в рамке поля;
-    /// локализованные лейблы стандартных, кастомные — имя как есть.
+    /// системного экрана (`NavigationFieldPicker`, 13.1); локализованные
+    /// лейблы стандартных, кастомные — имя как есть.
     private var categoryField: some View {
-        OutlinedFieldBox(label: String(localized: "exercise_field_category")) {
-            NavigationFieldPicker(
-                title: "",
-                selection: Binding(
-                    get: { uiState.categoryName },
-                    set: {
-                        if let category = $0 {
-                            onCategoryChange(category)
-                        }
+        NavigationFieldPicker(
+            title: String(localized: "exercise_field_category"),
+            selection: Binding(
+                get: { uiState.categoryName },
+                set: {
+                    if let category = $0 {
+                        onCategoryChange(category)
                     }
-                ),
-                options: uiState.dropdownCategories.map { category in
-                    FieldPickerOption(value: category.name, label: categoryLabel(category.name))
                 }
-            )
-            .labelsHidden()
-            .accessibilityIdentifier("exercise_category_picker")
-        }
+            ),
+            options: uiState.dropdownCategories.map { category in
+                FieldPickerOption(value: category.name, label: categoryLabel(category.name))
+            }
+        )
+        .accessibilityIdentifier("exercise_category_picker")
     }
 
     /// Тип измерения — сегментный пикер (паритет
@@ -141,7 +133,6 @@ struct ExerciseCreateScreenContent: View {
             Text(String(localized: "exercise_measured_by_time")).tag(1)
         }
         .pickerStyle(.segmented)
-        .labelsHidden()
     }
 
     /// Нижняя панель (паритет SaveBottomBar): «Сохранить», подсказка

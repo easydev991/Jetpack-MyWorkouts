@@ -351,14 +351,22 @@ struct MainScreenContent: View {
                                 onOpenDetails(item.id)
                             }
                             .contextMenu {
-                                Button(String(localized: "entry_list_menu_view")) {
+                                // Иконки — паритет Android DropdownMenuItem
+                                // (глаз/карандаш/корзина) и меню каталога
+                                Button {
                                     onOpenDetails(item.id)
+                                } label: {
+                                    Label(String(localized: "entry_list_menu_view"), systemImage: "eye")
                                 }
-                                Button(String(localized: "entry_list_menu_edit")) {
+                                Button {
                                     onEditEntryClick(item.id)
+                                } label: {
+                                    Label(String(localized: "entry_list_menu_edit"), systemImage: "pencil")
                                 }
-                                Button(String(localized: "entry_list_menu_delete"), role: .destructive) {
+                                Button(role: .destructive) {
                                     onRequestDelete(item)
+                                } label: {
+                                    Label(String(localized: "entry_list_menu_delete"), systemImage: "trash")
                                 }
                             }
                             .listRowSeparator(.hidden)

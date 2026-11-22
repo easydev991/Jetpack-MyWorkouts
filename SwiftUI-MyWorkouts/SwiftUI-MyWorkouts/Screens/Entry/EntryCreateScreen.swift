@@ -105,74 +105,71 @@ struct EntryCreateScreenContent: View {
     /// выполнения — только после выбора упражнения; видимость подходов и
     /// веса подчиняется настройкам, типозависимое поле — всегда.
     private var form: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                exerciseField
+        Form {
+            exerciseField
 
-                if uiState.selectedExercise != nil {
-                    if uiState.isSetsFieldVisible {
-                        labeledTextField(
-                            label: String(localized: "entry_field_sets"),
-                            text: Binding(
-                                get: { uiState.setsText },
-                                set: { onSetsChange($0) }
-                            ),
-                            keyboard: .numberPad
-                        )
-                    }
-
-                    measuredByField
-
-                    if uiState.isWeightFieldVisible {
-                        labeledTextField(
-                            label: String(localized: "entry_field_weight"),
-                            text: Binding(
-                                get: { uiState.weightText },
-                                set: { onWeightChange($0) }
-                            ),
-                            keyboard: .decimalPad
-                        )
-                    }
-                }
-
-                if uiState.isDateFieldVisible {
-                    DatePicker(
-                        String(localized: "entry_field_date"),
-                        selection: Binding(
-                            // Интероп-мост Kotlin LocalDate → Foundation Date:
-                            // компоненты даты в текущем календаре (обратная
-                            // конвертация Date → LocalDate — в onDateChange VM).
-                            get: {
-                                let components = uiState.date.toNSDateComponents()
-                                return Calendar.current.date(from: components) ?? Date()
-                            },
-                            set: { onDateChange($0) }
-                        ),
-                        in: Date.distantPast ... endOfOpenDay,
-                        displayedComponents: .date
-                    )
-                }
-
-                if uiState.isTimeFieldVisible {
-                    DatePicker(
-                        String(localized: "entry_field_time"),
-                        selection: timeBinding,
-                        displayedComponents: .hourAndMinute
-                    )
-                }
-
-                if uiState.isCommentFieldVisible {
+            if uiState.selectedExercise != nil {
+                if uiState.isSetsFieldVisible {
                     labeledTextField(
-                        label: String(localized: "entry_field_comment"),
+                        label: String(localized: "entry_field_sets"),
                         text: Binding(
-                            get: { uiState.comment },
-                            set: { onCommentChange($0) }
+                            get: { uiState.setsText },
+                            set: { onSetsChange($0) }
                         ),
-                        growingRange: 1 ... 4
+                        keyboard: .numberPad
+                    )
+                }
+
+                measuredByField
+
+                if uiState.isWeightFieldVisible {
+                    labeledTextField(
+                        label: String(localized: "entry_field_weight"),
+                        text: Binding(
+                            get: { uiState.weightText },
+                            set: { onWeightChange($0) }
+                        ),
+                        keyboard: .decimalPad
                     )
                 }
             }
-            .padding(16)
+
+            if uiState.isDateFieldVisible {
+                DatePicker(
+                    String(localized: "entry_field_date"),
+                    selection: Binding(
+                        // Интероп-мост Kotlin LocalDate → Foundation Date:
+                        // компоненты даты в текущем календаре (обратная
+                        // конвертация Date → LocalDate — в onDateChange VM).
+                        get: {
+                            let components = uiState.date.toNSDateComponents()
+                            return Calendar.current.date(from: components) ?? Date()
+                        },
+                        set: { onDateChange($0) }
+                    ),
+                    in: Date.distantPast ... endOfOpenDay,
+                    displayedComponents: .date
+                )
+            }
+
+            if uiState.isTimeFieldVisible {
+                DatePicker(
+                    String(localized: "entry_field_time"),
+                    selection: timeBinding,
+                    displayedComponents: .hourAndMinute
+                )
+            }
+
+            if uiState.isCommentFieldVisible {
+                labeledTextField(
+                    label: String(localized: "entry_field_comment"),
+                    text: Binding(
+                        get: { uiState.comment },
+                        set: { onCommentChange($0) }
+                    ),
+                    growingRange: 1 ... 4
+                )
+            }
         }
     }
 
@@ -200,31 +197,28 @@ struct EntryCreateScreenContent: View {
     /// опция с известным номером иконки — иконка перед названием (паритет
     /// leadingIcon DropdownMenuItem), `nil`/неизвестный — только текст.
     private var exerciseField: some View {
-        OutlinedFieldBox(label: String(localized: "entry_field_exercise")) {
-            NavigationFieldPicker(
-                title: "",
-                selection: Binding(
-                    get: { uiState.selectedExercise },
-                    set: {
-                        if let exercise = $0 {
-                            onExerciseChange(exercise)
-                        }
+        NavigationFieldPicker(
+            title: String(localized: "entry_field_exercise"),
+            selection: Binding(
+                get: { uiState.selectedExercise },
+                set: {
+                    if let exercise = $0 {
+                        onExerciseChange(exercise)
                     }
-                ),
-                options: uiState.exercises.map { exercise in
-                    FieldPickerOption(
-                        value: exercise,
-                        label: exercise.name,
-                        icon: ExerciseMenuIcons.image(
-                            for: exercise.iconNumber.map { Int($0.intValue) },
-                            isDark: colorScheme == .dark
-                        )
-                    )
                 }
-            )
-            .labelsHidden()
-            .accessibilityIdentifier("entry_exercise_picker")
-        }
+            ),
+            options: uiState.exercises.map { exercise in
+                FieldPickerOption(
+                    value: exercise,
+                    label: exercise.name,
+                    icon: ExerciseMenuIcons.image(
+                        for: exercise.iconNumber.map { Int($0.intValue) },
+                        isDark: colorScheme == .dark
+                    )
+                )
+            }
+        )
+        .accessibilityIdentifier("entry_exercise_picker")
     }
 
     /// Выбор длительности (паритет `DurationDropdownField`): пикер с пушем
@@ -234,50 +228,39 @@ struct EntryCreateScreenContent: View {
     /// строит содержимое пикера на каждый рендер формы — форматы (plurals-
     /// ресурсы) в каждом вводе символа давали осязаемый лаг.
     private var durationField: some View {
-        OutlinedFieldBox(label: String(localized: "entry_field_duration")) {
-            NavigationFieldPicker(
-                title: "",
-                selection: Binding(
-                    get: { uiState.durationSec },
-                    set: { onDurationChange($0) }
-                ),
-                options: Self.durationOptions.map {
-                    FieldPickerOption(value: $0.seconds, label: $0.label)
-                }
-            )
-            .labelsHidden()
-            .accessibilityIdentifier("entry_duration_picker")
-        }
+        NavigationFieldPicker(
+            title: String(localized: "entry_field_duration"),
+            selection: Binding(
+                get: { uiState.durationSec },
+                set: { onDurationChange($0) }
+            ),
+            options: Self.durationOptions.map {
+                FieldPickerOption(value: $0.seconds, label: $0.label)
+            }
+        )
+        .accessibilityIdentifier("entry_duration_picker")
     }
 
-    /// Текстовое поле с подписью (паритет `NumberEntryField`): на Android
-    /// у поля только плавающий label без placeholder — подпись живёт
-    /// сверху (стиль `outlinedFieldBox`), поле ввода остаётся пустым,
-    /// новые тексты не вводятся. Санитайзинг — на стороне VM.
+    /// Текстовое поле формы (паритет `NumberEntryField`): строка Form
+    /// с подписью-плейсхолдером, санитайзинг — на стороне VM.
+    @ViewBuilder
     private func labeledTextField(
         label: String,
         text: Binding<String>,
         keyboard: UIKeyboardType = .default,
         growingRange: ClosedRange<Int>? = nil
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let range = growingRange {
-                // Растущее поле (design D10.5): вертикальная ось с лимитом
-                // высоты — растёт до 4 строк, дальше скроллится.
-                TextField("", text: text, axis: .vertical)
-                    .lineLimit(range)
-                    .keyboardType(keyboard)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(label)
-            } else {
-                TextField("", text: text)
-                    .keyboardType(keyboard)
-                    .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel(label)
-            }
+        if let range = growingRange {
+            // Растущее поле (design D10.5): вертикальная ось с лимитом
+            // высоты — растёт до 4 строк, дальше скроллится.
+            TextField(label, text: text, axis: .vertical)
+                .lineLimit(range)
+                .keyboardType(keyboard)
+                .accessibilityLabel(label)
+        } else {
+            TextField(label, text: text)
+                .keyboardType(keyboard)
+                .accessibilityLabel(label)
         }
     }
 

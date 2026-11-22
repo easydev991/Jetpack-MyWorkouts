@@ -206,6 +206,44 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         )
     }
 
+    /// Изоляция ввода полей формы записи (регрессия Form-реворка
+    /// EntryCreateScreen): ввод в «Подходы» не должен попадать в
+    /// «Повторы» и «Комментарий» — при баге все TextField формы были
+    /// привязаны к состоянию комментария, и текст появлялся во всех полях.
+    @MainActor
+    func testEntryCreateFieldInputsAreIsolated() {
+        let app = launchTestApp()
+
+        let fab = app.buttons["Добавить тренировку"]
+        XCTAssertTrue(fab.waitForExistence(timeout: 10), "Главный экран не открылся")
+        fab.tap()
+        XCTAssertTrue(
+            app.navigationBars["Новая запись"].waitForExistence(timeout: 5),
+            "Экран создания записи не открылся"
+        )
+
+        let exerciseMenu = app.buttons["entry_exercise_picker"]
+        XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
+        exerciseMenu.tap()
+        let pushups = app.buttons["Отжимания"]
+        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в меню")
+        pushups.tap()
+
+        let setsField = app.textFields["Подходы"]
+        XCTAssertTrue(setsField.waitForExistence(timeout: 5), "Поле «Подходы» не найдено")
+        tapAndType(setsField, text: "3", in: app)
+
+        // Пустое поле в Form-строке отдаёт value = плейсхолдер (не "") —
+        // проверяем отсутствие утёкшего ввода «3»
+        let repsField = app.textFields["Повторы (обязательно)"]
+        XCTAssertTrue(repsField.waitForExistence(timeout: 5), "Поле «Повторы» не найдено")
+        XCTAssertNotEqual(repsField.value as? String, "3", "Ввод «Подходов» попал в поле «Повторы»")
+
+        let commentField = app.textFields["Комментарий"]
+        XCTAssertTrue(commentField.waitForExistence(timeout: 5), "Поле «Комментарий» не найдено")
+        XCTAssertNotEqual(commentField.value as? String, "3", "Ввод «Подходов» попал в «Комментарий»")
+    }
+
     // MARK: - Секция 5: exercises-флоу (tasks.md 5.4)
 
     /// Удаление упражнения, использованного в тренировках, — ошибка
