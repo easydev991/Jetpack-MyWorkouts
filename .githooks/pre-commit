@@ -35,11 +35,21 @@ if git diff --cached --name-only | grep -qE '^(app/src/(main|test)/java|shared/s
     fi
 fi
 
-echo "Обновляю версии в README.md..."
-if ./gradlew updateReadmeVersions --no-configuration-cache --quiet; then
-    echo "✓ Версии обновлены успешно"
+# Гейт дрейфа локализации iOS: ключи Swift-кода против Localizable.xcstrings
+# (компилятор каталог не проверяет). Запускается, только когда коммит трогает
+# Swift-код или каталог строк iOS, либо сам скрипт гейта; прогон ~<1 c.
+if git diff --cached --name-only | grep -qE '^(SwiftUI-MyWorkouts/.*\.(swift|xcstrings)|\.agents/skills/ios-localization/scripts/check_xcstrings_drift\.py)$'; then
+    if ! python3 -I .agents/skills/ios-localization/scripts/check_xcstrings_drift.py; then
+        echo "✗ Гейт дрейфа локализации iOS не прошёл: ключ из кода отсутствует в каталоге, нет перевода ru+en или неполный набор plural-форм (список выше)."
+        exit 1
+    fi
+fi
+
+# Обновление бейджей версий README — без gradle (старт daemon из GUI-клиентов
+# занимает десятки секунд). Логика дублирует задачу updateReadmeVersions
+# (gradle/updateReadmeVersions.gradle.kts) — менять обе синхронно; тесты — scripts/update_readme_versions_test.py
+if bash "$(git rev-parse --show-toplevel)/scripts/update_readme_versions.sh" "$(git rev-parse --show-toplevel)"; then
     git add README.md
 else
-    echo "✗ Не удалось обновить версии"
     exit 1
 fi

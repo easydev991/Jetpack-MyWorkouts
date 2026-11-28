@@ -357,7 +357,7 @@ _check_markdownlint:
 ## update_readme_versions: Обновить бейджи версий в README.md (Kotlin, Android SDK, Gradle, AGP)
 update_readme_versions:
 	@printf "$(YELLOW)Обновляю версии в README.md...$(RESET)\n"
-	./gradlew updateReadmeVersions --no-configuration-cache --quiet
+	@bash "$$(git rev-parse --show-toplevel)/scripts/update_readme_versions.sh" "$$(git rev-parse --show-toplevel)"
 	@printf "$(GREEN)Версии обновлены успешно$(RESET)\n"
 
 ## setup_git_hooks: Настроить Git hooks (schema-guard Room, домен-guard, версии в README)
