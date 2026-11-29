@@ -24,7 +24,7 @@ struct ArchivedExercisesViewModelTests {
     }
 
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 
@@ -95,7 +95,7 @@ struct ArchivedExercisesViewModelTests {
                 }
             }
         }
-        let value = await firstFlowValue(of: repository.categories())
+        let value = await FlowCollectors.firstFlowValue(of: repository.categories())
         let categories = (value as? NSArray) as? [SharedKit.Category] ?? []
         return try #require(categories.first { $0.name == name }?.id, "Категория «\(name)» не появилась")
     }

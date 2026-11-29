@@ -821,7 +821,7 @@ struct AppDataViewModelTests {
             countersStore.incrementCreatedEntriesCount { continuation.resume(returning: $0) }
         }
         #expect(incrementError == nil, "Инкремент счётчика не должен падать")
-        let before = await firstFlowValue(of: countersStore.counters)
+        let before = await FlowCollectors.firstFlowValue(of: countersStore.counters)
         let beforeCount = (before as? ReviewCounters)?.createdEntriesCount ?? 0
         #expect(beforeCount >= 1, "Счётчик incremented до удаления")
 
@@ -837,7 +837,7 @@ struct AppDataViewModelTests {
             { viewModel.uiState.result == .deleted },
             "Удаление завершено успешно"
         )
-        let after = await firstFlowValue(of: countersStore.counters)
+        let after = await FlowCollectors.firstFlowValue(of: countersStore.counters)
         let afterCount = (after as? ReviewCounters)?.createdEntriesCount ?? 0
         #expect(afterCount == 0, "Счётчики review сброшены ровно после успешного удаления")
     }

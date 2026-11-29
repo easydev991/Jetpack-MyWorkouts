@@ -94,7 +94,7 @@ final class OverviewSettingsViewModel {
     /// (`<вкладка>_on|<вкладка>_off`, design D11) и запись.
     func setTabVisible(tab: OverviewTab, visible: Bool) {
         Task {
-            let current = await (firstFlowValue(of: store.overviewTabVisibility) as? NSDictionary)
+            let current = await (FlowCollectors.firstFlowValue(of: store.overviewTabVisibility) as? NSDictionary)
                 as? [OverviewTab: Bool] ?? [:]
             let enabledCount = current.values.filter(\.self).count
             guard visible || enabledCount > 1 else { return }

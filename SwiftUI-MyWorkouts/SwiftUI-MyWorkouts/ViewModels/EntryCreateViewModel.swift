@@ -426,7 +426,7 @@ final class EntryCreateViewModel {
 
     /// Свежий снимок реактивного списка записей (первая эмиссия нового collect).
     private func firstEntries() async -> [EntryListItem]? {
-        let value = await firstFlowValue(of: repository.entries())
+        let value = await FlowCollectors.firstFlowValue(of: repository.entries())
         return (value as? NSArray) as? [EntryListItem]
     }
 

@@ -105,24 +105,15 @@ struct ActivityScreen: View {
 
     // MARK: - Шапка месяцев (паритет MonthsHeader, один видимый период)
 
-    /// Уникальные месяцы записей из хитмапа по возрастанию, standalone-
-    /// названия ICU по локали, первая буква каждого — заглавная.
+    /// Уникальные месяцы записей из хитмапа по возрастанию — чистая
+    /// функция для unit-тестов (паритет StatsWindowFormatter: андроид
+    /// покрывает шапку androidTest'ами, здесь — Swift Testing).
     private var monthsHeader: String {
-        let formatter = DateFormatter()
-        formatter.locale = .current
-        formatter.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-        formatter.dateFormat = "LLLL"
-        let separator = String(localized: "overview_months_separator")
-        var seen: Set<Int64> = []
-        return heatmap
-            .filter { $0.count > 0 }
-            .compactMap { day -> String? in
-                let epochDays = day.date.toEpochDays()
-                guard seen.insert(epochDays).inserted else { return nil }
-                let name = formatter.string(from: windowDate(day.date))
-                return name.prefix(1).uppercased() + name.dropFirst()
-            }
-            .joined(separator: separator)
+        OverviewFormatting.formatMonthsHeader(
+            heatmap: heatmap,
+            separator: String(localized: "overview_months_separator"),
+            locale: .current
+        )
     }
 
     /// Подписи дней недели слева от хитмапа: локализованные сокращения ICU
@@ -332,29 +323,6 @@ private extension ActivityPeriod {
     }
 }
 
-// MARK: - Демо-данные превью (паритет demoHeatmap)
-
-/// Детерминированная волна уровней 0..4, окно заканчивается сегодня
-/// (переиспользуется превью контейнера OverviewScreen).
-func demoHeatmap(period: ActivityPeriod) -> [HeatmapDayData] {
-    let today = todayLocalDate()
-    return (0 ..< period.days).map { index in
-        let level = Int32((abs(sin(Double(index) * 0.7 + 1.3)) * 5).rounded(.down)).clampedToHeatmapLevel()
-        return HeatmapDayData(
-            date: today.minus(value: period.days - 1 - index, unit: DateTimeUnit.companion.DAY),
-            count: level,
-            level: level
-        )
-    }
-}
-
-private extension Int32 {
-    /// Уровень хитмапа 0..4.
-    func clampedToHeatmapLevel() -> Int32 {
-        self < 0 ? 0 : (self > 4 ? 4 : self)
-    }
-}
-
 #if DEBUG
 
 // MARK: - Превью (locale ru; одно состояние — одно превью)
@@ -381,7 +349,7 @@ private func activeStreakState(
         streakState: streakState,
         period: period,
         visiblePeriods: visiblePeriods,
-        heatmap: heatmap ?? demoHeatmap(period: period)
+        heatmap: heatmap ?? OverviewDemoData.demoHeatmap(period: period)
     )
 }
 

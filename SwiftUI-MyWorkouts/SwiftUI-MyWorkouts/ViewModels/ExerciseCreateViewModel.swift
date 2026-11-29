@@ -279,7 +279,7 @@ final class ExerciseCreateViewModel {
 
     /// Свежий снимок реактивного каталога (первая эмиссия нового collect).
     private func firstCatalog() async -> [Exercise]? {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise]
     }
 

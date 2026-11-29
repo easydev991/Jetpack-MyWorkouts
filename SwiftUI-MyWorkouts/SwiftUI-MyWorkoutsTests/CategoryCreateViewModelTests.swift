@@ -26,7 +26,7 @@ struct CategoryCreateViewModelTests {
     }
 
     private func firstCategories(of repository: RoomWorkoutDataRepository) async -> [SharedKit.Category] {
-        let value = await firstFlowValue(of: repository.categories())
+        let value = await FlowCollectors.firstFlowValue(of: repository.categories())
         return (value as? NSArray) as? [SharedKit.Category] ?? []
     }
 
@@ -438,7 +438,7 @@ struct CategoryColorGeneratorTests {
     /// pickCategoryHue ветки empty).
     @Test("Пустой список hue — значение из injectable случайности")
     func emptyExistingHuesReturnsRandomHue() {
-        let hue = pickCategoryHue(existingHues: [], random: constantRandom(0.5))
+        let hue = CategoryColorGenerator.pickCategoryHue(existingHues: [], random: constantRandom(0.5))
         #expect(hue == 180, "random() = 0.5 → 0.5 × 360 = 180")
     }
 
@@ -446,7 +446,7 @@ struct CategoryColorGeneratorTests {
     /// отступ ≥ 15° от соседа (паритет largest gap-ветки).
     @Test("Один существующий hue — hue внутри наибольшего зазора с отступом 15°")
     func singleExistingHuePicksInsideLargestGap() {
-        let hue = pickCategoryHue(existingHues: [120], random: constantRandom(0.5))
+        let hue = CategoryColorGenerator.pickCategoryHue(existingHues: [120], random: constantRandom(0.5))
         #expect(hue == 300, "Зазор [120, 480) = 360°: 120 + 15 + 0.5 × (360 − 30) = 300")
     }
 
@@ -454,7 +454,7 @@ struct CategoryColorGeneratorTests {
     /// в обходе, паритет tie-break Kotlin).
     @Test("Два существующих hue — первый максимальный зазор")
     func twoExistingHuesPickFirstLargestGap() {
-        let hue = pickCategoryHue(existingHues: [0, 180], random: constantRandom(0.5))
+        let hue = CategoryColorGenerator.pickCategoryHue(existingHues: [0, 180], random: constantRandom(0.5))
         #expect(hue == 90, "Зазоры равны (180°), первый побеждает: 0 + 15 + 0.5 × 150 = 90")
     }
 
@@ -463,7 +463,7 @@ struct CategoryColorGeneratorTests {
     @Test("Зазор ровно 30° — hue в центре зазора при любом random")
     func thirtyDegreeGapPicksCenterRegardlessOfRandom() {
         let evenlyTwelve = (0 ..< 12).map { Double($0) * 30 }
-        let hue = pickCategoryHue(existingHues: evenlyTwelve, random: constantRandom(0.9))
+        let hue = CategoryColorGenerator.pickCategoryHue(existingHues: evenlyTwelve, random: constantRandom(0.9))
         #expect(hue == 15, "Первый зазор [0, 30): 0 + 15 + 0.9 × 0 = 15")
     }
 
@@ -475,23 +475,23 @@ struct CategoryColorGeneratorTests {
         // зазоры равны точно и tie-break «первый максимальный» устойчив
         // к float-шуму делимого 360/13)
         let evenlySpacedThirty = (0 ..< 30).map { Double($0) * 12 }
-        let hue = pickCategoryHue(existingHues: evenlySpacedThirty, random: constantRandom(0.5))
+        let hue = CategoryColorGenerator.pickCategoryHue(existingHues: evenlySpacedThirty, random: constantRandom(0.5))
         #expect(hue == 6, "Все зазоры 12° — центр первого (наибольшего) зазора")
     }
 
     /// Извлечение hue — порт android.graphics.Color.colorToHSV: базовые цвета.
     @Test("argbToHue извлекает hue базовых цветов (красный 0, зелёный 120, синий 240)")
     func argbToHueExtractsPrimaryHues() {
-        #expect(argbToHue(argb: Int32(bitPattern: 0xFFFF_0000)) == 0, "Красный — hue 0")
-        #expect(argbToHue(argb: Int32(bitPattern: 0xFF00_FF00)) == 120, "Зелёный — hue 120")
-        #expect(argbToHue(argb: Int32(bitPattern: 0xFF00_00FF)) == 240, "Синий — hue 240")
+        #expect(CategoryColorGenerator.argbToHue(argb: Int32(bitPattern: 0xFFFF_0000)) == 0, "Красный — hue 0")
+        #expect(CategoryColorGenerator.argbToHue(argb: Int32(bitPattern: 0xFF00_FF00)) == 120, "Зелёный — hue 120")
+        #expect(CategoryColorGenerator.argbToHue(argb: Int32(bitPattern: 0xFF00_00FF)) == 240, "Синий — hue 240")
     }
 
     /// Упаковка HSV→ARGB — порт android.graphics.Color.HSVToColor: hue 180,
     /// фиксированные S/V 0.55 → alpha 0xFF и компоненты p/q/v.
     @Test("hsvToArgb упаковывает hue 180 с фиксированными S/V в непрозрачный ARGB")
     func hsvToArgbPacksHsvIntoOpaqueArgb() {
-        let color = hsvToArgb(h: 180, s: 0.55, v: 0.55)
+        let color = CategoryColorGenerator.hsvToArgb(h: 180, s: 0.55, v: 0.55)
         let bits = UInt32(bitPattern: color)
         #expect((bits >> 24) & 0xFF == 0xFF, "Alpha непрозрачный (0xFF)")
         #expect((bits >> 16) & 0xFF == 63, "Красная компонента p = v × (1 − s)")
@@ -506,10 +506,10 @@ struct CategoryColorGeneratorTests {
     @Test("generateCategoryColor учитывает hue существующих цветов и упаковывает результат")
     func generateCategoryColorUsesExistingHuesAndPacksArgb() {
         let pushRed = Int32(bitPattern: 0xFFFF_5252)
-        let color = generateCategoryColor(existingColors: [pushRed], random: constantRandom(0.0))
+        let color = CategoryColorGenerator.generateCategoryColor(existingColors: [pushRed], random: constantRandom(0.0))
 
         #expect(
-            abs(argbToHue(argb: color) - 15) < 1,
+            abs(CategoryColorGenerator.argbToHue(argb: color) - 15) < 1,
             "Красный (hue 0) → 0 + 15 + 0 × (360 − 30), допуск квантизации < 1°"
         )
         #expect((UInt32(bitPattern: color) >> 24) & 0xFF == 0xFF, "Alpha непрозрачный")

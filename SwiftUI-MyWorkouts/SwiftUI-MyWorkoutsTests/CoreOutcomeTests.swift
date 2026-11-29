@@ -195,7 +195,7 @@ struct CoreOutcomeTests {
                 }
             }
         }
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         let catalog = (value as? NSArray) as? [Exercise] ?? []
         let customId = try #require(
             catalog.first { $0.name == "Становая тяга" }?.id,

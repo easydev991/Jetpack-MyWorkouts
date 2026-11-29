@@ -28,22 +28,22 @@ struct ExercisesViewModelTests {
     }
 
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 
     private func firstCategories(of repository: RoomWorkoutDataRepository) async -> [SharedKit.Category] {
-        let value = await firstFlowValue(of: repository.categories())
+        let value = await FlowCollectors.firstFlowValue(of: repository.categories())
         return (value as? NSArray) as? [SharedKit.Category] ?? []
     }
 
     private func firstArchived(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.archivedExercises())
+        let value = await FlowCollectors.firstFlowValue(of: repository.archivedExercises())
         return (value as? NSArray) as? [Exercise] ?? []
     }
 
     private func firstArchivedCategories(of repository: RoomWorkoutDataRepository) async -> [SharedKit.Category] {
-        let value = await firstFlowValue(of: repository.archivedCategories())
+        let value = await FlowCollectors.firstFlowValue(of: repository.archivedCategories())
         return (value as? NSArray) as? [SharedKit.Category] ?? []
     }
 

@@ -30,13 +30,13 @@ struct ObserveEntryInteropTests {
     /// Снимок каталога (первая эмиссия exercises-флоу) — после него БД
     /// открыта и prepopulate отработал.
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 
     /// Id единственной вставленной записи (первая эмиссия entries-флоу).
     private func firstEntryId(of repository: RoomWorkoutDataRepository) async -> Int64? {
-        let value = await firstFlowValue(of: repository.entries())
+        let value = await FlowCollectors.firstFlowValue(of: repository.entries())
         let items = (value as? NSArray) as? [EntryListItem] ?? []
         return items.first?.id
     }
@@ -96,7 +96,7 @@ struct ObserveEntryInteropTests {
         try await addEntry(repository, exercise: exercise)
         let id = try #require(await firstEntryId(of: repository), "Запись вставлена")
 
-        let value = await firstFlowValue(of: repository.observeEntry(id: id))
+        let value = await FlowCollectors.firstFlowValue(of: repository.observeEntry(id: id))
         let entry = try #require(value as? ExerciseEntry, "observeEntry вернул запись, а не nil")
         #expect(entry.id == id, "Id записи совпадает")
         #expect(entry.exerciseId == exercise.id, "Упражнение записи совпадает")

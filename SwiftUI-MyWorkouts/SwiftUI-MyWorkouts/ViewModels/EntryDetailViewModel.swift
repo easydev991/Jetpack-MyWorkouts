@@ -94,7 +94,7 @@ final class EntryDetailViewModel {
         repository.deleteEntry(id: entryId) { [weak self] _, error in
             Task { @MainActor in
                 guard let self, error == nil else { return }
-                let item = await firstFlowValue(of: self.repository.entryById(id: self.entryId))
+                let item = await FlowCollectors.firstFlowValue(of: self.repository.entryById(id: self.entryId))
                 if item == nil {
                     self.pendingDelete = false
                     onDeleted()

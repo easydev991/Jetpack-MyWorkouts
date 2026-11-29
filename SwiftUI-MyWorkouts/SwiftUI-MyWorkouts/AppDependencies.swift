@@ -25,7 +25,7 @@ import SharedKit
 /// | `ReviewMilestoneDecider()` | `ReviewMilestoneDecider()` |
 /// | `decide(counters, hasSessionAutoRequestRun)` | `decide(counters:hasSessionAutoRequestRun:)` |
 /// | `ReviewMilestoneDecision.Plan(n)` / `.None` | `ReviewMilestoneDecisionPlan(milestone:)` / `ReviewMilestoneDecisionNone.shared` |
-/// | `counters.first()` (Flow) | `firstFlowValue(of:)` (коллектор первого значения, sentinel-остановка, без SKIE) |
+/// | `counters.first()` (Flow) | `FlowCollectors.firstFlowValue(of:)` (коллектор первого значения, sentinel-остановка, без SKIE) |
 /// | `suspend launch(): ReviewFlowOutcome` | `launch(completionHandler:)` (completion-бокс, без SKIE) |
 /// | `ReviewFlowOutcome.Shown` / `.Error(e)` | `ReviewFlowOutcomeShown.shared` / `ReviewFlowOutcomeError(errorType:)` |
 /// | `REVIEW_COUNTERS_FAILURE_CONTEXT` | `ReviewCountersDataStore.companion.REVIEW_COUNTERS_FAILURE_CONTEXT` |

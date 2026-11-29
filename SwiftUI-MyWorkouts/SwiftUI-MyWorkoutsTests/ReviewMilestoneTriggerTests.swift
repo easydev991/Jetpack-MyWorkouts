@@ -97,7 +97,7 @@ struct ReviewMilestoneTriggerTests {
     }
 
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 

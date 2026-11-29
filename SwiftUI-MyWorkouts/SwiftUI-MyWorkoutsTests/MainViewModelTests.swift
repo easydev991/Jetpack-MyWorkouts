@@ -28,12 +28,12 @@ struct MainViewModelTests {
     /// Снимок каталога (первая эмиссия exercises-флоу) — после него БД
     /// открыта и prepopulate отработал.
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 
     private func firstEntries(of repository: RoomWorkoutDataRepository) async -> [EntryListItem] {
-        let value = await firstFlowValue(of: repository.entries())
+        let value = await FlowCollectors.firstFlowValue(of: repository.entries())
         return (value as? NSArray) as? [EntryListItem] ?? []
     }
 

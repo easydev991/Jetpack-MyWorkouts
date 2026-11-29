@@ -287,7 +287,7 @@ final class ExercisesViewModel {
         }
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let raw = await firstFlowValue(of: dataStore.dontShowArchiveDialog)
+            let raw = await FlowCollectors.firstFlowValue(of: dataStore.dontShowArchiveDialog)
             if (raw as? NSNumber)?.boolValue ?? false {
                 // Диалог не показывается: фактическое действие — здесь
                 // (design D10 — user_action на точке действия).
@@ -409,7 +409,7 @@ final class ExercisesViewModel {
         }
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let raw = await firstFlowValue(of: dataStore.dontShowCategoryArchiveDialog)
+            let raw = await FlowCollectors.firstFlowValue(of: dataStore.dontShowCategoryArchiveDialog)
             if (raw as? NSNumber)?.boolValue ?? false {
                 analyticsProvider.log(event: .UserAction(action: .ARCHIVE_CATEGORY, value: nil))
                 archiveCategory(id: id)

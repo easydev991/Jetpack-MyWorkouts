@@ -7,20 +7,6 @@ import SharedKit
 /// typealias снимает амбигуитет (прецедент CategoryListItemRow.swift:14).
 private typealias Category = SharedKit.Category
 
-// MARK: - Календарные дни (kotlin.time.Clock в Swift не экспортирован)
-
-/// Календарный день «сегодня» в системной зоне — Swift-эквивалент
-/// `Clock.System.todayIn(TimeZone.currentSystemDefault())`: объект
-/// `Clock.System` в ObjC-заголовке SharedKit не экспортирован, поэтому
-/// today собирается через Instant → LocalDateTime (паритет семантики,
-/// design D3).
-func todayLocalDate() -> LocalDate {
-    let instant = KotlinInstant.companion.fromEpochMilliseconds(
-        epochMilliseconds: Int64(Date().timeIntervalSince1970 * 1000)
-    )
-    return instant.toLocalDateTime(timeZone: TimeZone.companion.currentSystemDefault()).date
-}
-
 // MARK: - UiState (паритет StatsUiState.kt)
 
 /// UI State вкладки «Статистика» (паритет StatsUiState.kt, design D3 —
@@ -39,7 +25,7 @@ struct StatsUiState {
     var windowOffset = 0
 
     /// Границы текущего окна, обе включительно.
-    var window = StatsPeriod.week.window(today: todayLocalDate(), offset: 0)
+    var window = StatsPeriod.week.window(today: KotlinDates.todayLocalDate(), offset: 0)
 
     /// Имя выбранной категории drill-down; `nil` — обзор по категориям.
     var selected: String?
@@ -101,7 +87,7 @@ final class StatsViewModel {
     ) {
         self.repository = repository
         self.analyticsProvider = analyticsProvider
-        self.today = todayLocalDate()
+        self.today = KotlinDates.todayLocalDate()
         // Все свойства инициализированы — можно замыкать self.
         entriesCollector.onValue = { [weak self] value in
             guard let self else { return }

@@ -82,7 +82,7 @@ func waitOverviewState(
 @Suite("Статистика обзора — ViewModel")
 struct StatsViewModelTests {
     private func firstEntries(of repository: RoomWorkoutDataRepository) async -> [EntryWithExercise] {
-        let value = await firstFlowValue(of: repository.entriesWithExercise())
+        let value = await FlowCollectors.firstFlowValue(of: repository.entriesWithExercise())
         return (value as? NSArray) as? [EntryWithExercise] ?? []
     }
 
@@ -150,16 +150,16 @@ struct StatsViewModelTests {
         let kernel = await ComputeCategoryStatsKt.computeCategoryStats(
             entries: firstEntries(of: repository),
             period: .week,
-            today: todayLocalDate()
+            today: KotlinDates.todayLocalDate()
         )
         let currentWindow = try #require(viewModel.uiState.statsByOffset[0], "Актуальное окно в карте")
         #expect(currentWindow.categoryTotals == kernel.categoryTotals, "Доли окна — из ядра")
         #expect(currentWindow.drillGroups == kernel.drillGroups, "Записи окна — из ядра")
 
         // Актуальное окно недели заканчивается сегодня.
-        #expect(viewModel.uiState.window.end.toEpochDays() == todayLocalDate().toEpochDays())
+        #expect(viewModel.uiState.window.end.toEpochDays() == KotlinDates.todayLocalDate().toEpochDays())
         #expect(
-            viewModel.uiState.window.start.toEpochDays() == todayLocalDate().toEpochDays() - 6,
+            viewModel.uiState.window.start.toEpochDays() == KotlinDates.todayLocalDate().toEpochDays() - 6,
             "Окно недели: сегодня − 6 … сегодня"
         )
     }
@@ -210,7 +210,7 @@ struct StatsViewModelTests {
 
         #expect(viewModel.uiState.windowOffset == 1, "Прижим: min(9, maxOffset = 1)")
         #expect(
-            viewModel.uiState.window.start.toEpochDays() == todayLocalDate().toEpochDays() - 13,
+            viewModel.uiState.window.start.toEpochDays() == KotlinDates.todayLocalDate().toEpochDays() - 13,
             "Предыдущая неделя: сегодня − 13 … сегодня − 7"
         )
     }
@@ -294,7 +294,7 @@ struct StatsViewModelTests {
     /// Снимок каталога (первая эмиссия exercises-флоу) — после него БД
     /// открыта и prepopulate отработал.
     private func firstCatalog(for repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 }
@@ -378,13 +378,13 @@ struct RecordsViewModelTests {
 
     /// Снимок каталога (первая эмиссия exercises-флоу).
     private func firstCatalog(for repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 
     /// Снимок записей с данными упражнений (первая эмиссия флоу).
     private func firstEntries(of repository: RoomWorkoutDataRepository) async -> [EntryWithExercise] {
-        let value = await firstFlowValue(of: repository.entriesWithExercise())
+        let value = await FlowCollectors.firstFlowValue(of: repository.entriesWithExercise())
         return (value as? NSArray) as? [EntryWithExercise] ?? []
     }
 }
@@ -453,7 +453,7 @@ struct ActivityViewModelTests {
         }
 
         let last = try #require(viewModel.uiState.heatmap.last, "Сетка не пуста")
-        #expect(last.date.toEpochDays() == todayLocalDate().toEpochDays(), "Сетка заканчивается сегодня")
+        #expect(last.date.toEpochDays() == KotlinDates.todayLocalDate().toEpochDays(), "Сетка заканчивается сегодня")
         #expect(
             viewModel.uiState.heatmap.filter { $0.level > 0 } == [last],
             "Единственный активный день — сегодня"
@@ -488,7 +488,7 @@ struct ActivityViewModelTests {
 
     /// Снимок каталога (первая эмиссия exercises-флоу).
     private func firstCatalog(for repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 }

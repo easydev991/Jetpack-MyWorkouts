@@ -35,7 +35,7 @@ final class DataStoreReviewCountersStore: ReviewCountersStoring {
     }
 
     func readCountersSnapshot() async -> ReviewCounters? {
-        let value = await firstFlowValue(of: dataStore.counters)
+        let value = await FlowCollectors.firstFlowValue(of: dataStore.counters)
         return value as? ReviewCounters
     }
 

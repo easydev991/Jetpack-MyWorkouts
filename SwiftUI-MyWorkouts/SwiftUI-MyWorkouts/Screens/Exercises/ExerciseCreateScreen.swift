@@ -114,7 +114,7 @@ struct ExerciseCreateScreenContent: View {
                 }
             ),
             options: uiState.dropdownCategories.map { category in
-                FieldPickerOption(value: category.name, label: categoryLabel(category.name))
+                FieldPickerOption(value: category.name, label: CategoryLabels.categoryLabel(category.name))
             }
         )
         .accessibilityIdentifier("exercise_category_picker")

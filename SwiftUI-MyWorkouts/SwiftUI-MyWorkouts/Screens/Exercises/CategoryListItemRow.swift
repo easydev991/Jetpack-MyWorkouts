@@ -6,36 +6,6 @@ import SwiftUI
 /// typealias снимает амбигуитет в явных аннотациях типов этого файла.
 private typealias Category = SharedKit.Category
 
-// MARK: - Лейблы стандартных категорий (паритет ui/util/StandardCategoryLabels.kt)
-
-/// Резолвит имя-ключ стандартной категории в ключ строкового ресурса
-/// (`exercise_category_*`); `nil` — имя не из стандартного набора
-/// (кастомная). Единственная связь «имя-ключ → label-ресурс» (паритет
-/// `standardCategoryLabelResId`, контракт `StandardCategoriesTest`).
-/// Хелпер живёт рядом со строкой списка (отдельного файла
-/// `StandardCategoryLabels.swift` в списке файлов пакета нет); дропдаун
-/// `ExerciseCreateScreen` и легенда статистики (секция 6) переиспользуют
-/// `categoryLabel`.
-func standardCategoryLabelKey(_ name: String) -> String? {
-    switch name {
-    case "PUSH": "exercise_category_push"
-    case "PULL": "exercise_category_pull"
-    case "LEGS": "exercise_category_legs"
-    case "CORE": "exercise_category_core"
-    case "CARDIO": "exercise_category_cardio"
-    default: nil
-    }
-}
-
-/// Отображаемое имя категории (паритет `categoryLabel` — единое для строки
-/// списка, дропдауна выбора категории и легенды статистики): стандартная —
-/// локализованный `exercise_category_*`, кастомная и неизвестная — имя
-/// как есть.
-func categoryLabel(_ name: String) -> String {
-    guard let key = standardCategoryLabelKey(name) else { return name }
-    return String(localized: String.LocalizationValue(key))
-}
-
 // MARK: - Строка списка категорий (паритет CategoryListItemRow.kt)
 
 extension Color {
@@ -72,7 +42,7 @@ struct CategoryListItemRow: View {
                 .fill(Color(argb: category.colorArgb))
                 .frame(width: 24, height: 24)
                 .accessibilityHidden(true)
-            Text(categoryLabel(category.name))
+            Text(CategoryLabels.categoryLabel(category.name))
                 .font(.body)
                 .fontWeight(.medium)
         }

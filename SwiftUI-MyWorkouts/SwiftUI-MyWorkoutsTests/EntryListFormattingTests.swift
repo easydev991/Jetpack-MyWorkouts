@@ -78,7 +78,7 @@ struct EntryListFormattingTests {
     /// строго по убыванию независимо от порядка входа (design Decision 1).
     @Test("Группировка сортирует секции и записи внутри секций по дате убыванием")
     func groupEntriesSortsSectionsAndItemsDescending() {
-        let sections = groupEntriesByDate(
+        let sections = EntryListFormatting.groupEntriesByDate(
             [
                 entry(id: 1, date: millis(2026, 11, 15, hour: 9)),
                 entry(id: 2, date: millis(2026, 11, 17, hour: 8)),
@@ -99,7 +99,7 @@ struct EntryListFormattingTests {
     /// секцию, пустых секций не бывает.
     @Test("Записи одного календарного дня попадают в одну секцию")
     func groupEntriesSameDayIntoSingleSection() throws {
-        let sections = groupEntriesByDate(
+        let sections = EntryListFormatting.groupEntriesByDate(
             [
                 entry(id: 1, date: millis(2026, 11, 17, hour: 7, minute: 5)),
                 entry(id: 2, date: millis(2026, 11, 17, hour: 23, minute: 40))
@@ -125,8 +125,8 @@ struct EntryListFormattingTests {
             entry(id: 2, date: millis(2026, 11, 18, hour: 0, minute: 10))
         ]
 
-        #expect(groupEntriesByDate(utcInput, calendar: utcCalendar).count == 2, "В UTC — разные дни")
-        #expect(groupEntriesByDate(utcInput, calendar: shifted).count == 1, "В UTC+2 — один день")
+        #expect(EntryListFormatting.groupEntriesByDate(utcInput, calendar: utcCalendar).count == 2, "В UTC — разные дни")
+        #expect(EntryListFormatting.groupEntriesByDate(utcInput, calendar: shifted).count == 1, "В UTC+2 — один день")
     }
 
     // MARK: - Заголовки секций (паритет SectionDateFormatter.sectionLabel)
@@ -137,7 +137,7 @@ struct EntryListFormattingTests {
         let today = try utcCalendar.startOfDay(
             for: #require(utcCalendar.date(from: DateComponents(year: 2026, month: 11, day: 17)))
         )
-        let label = sectionDateLabel(
+        let label = EntryListFormatting.sectionDateLabel(
             date: today,
             today: today,
             calendar: utcCalendar,
@@ -153,7 +153,7 @@ struct EntryListFormattingTests {
     func sectionLabelYesterdayReturnsLabel() throws {
         let today = try #require(utcCalendar.date(from: DateComponents(year: 2026, month: 11, day: 17)))
         let yesterday = try #require(utcCalendar.date(byAdding: .day, value: -1, to: today))
-        let label = sectionDateLabel(
+        let label = EntryListFormatting.sectionDateLabel(
             date: yesterday,
             today: today,
             calendar: utcCalendar,
@@ -169,7 +169,7 @@ struct EntryListFormattingTests {
     func sectionLabelCurrentYearShortFormat() throws {
         let today = try #require(utcCalendar.date(from: DateComponents(year: 2026, month: 11, day: 17)))
         let earlier = try #require(utcCalendar.date(from: DateComponents(year: 2026, month: 3, day: 5)))
-        let label = sectionDateLabel(
+        let label = EntryListFormatting.sectionDateLabel(
             date: earlier,
             today: today,
             calendar: utcCalendar,
@@ -185,7 +185,7 @@ struct EntryListFormattingTests {
     func sectionLabelPastYearArchiveFormat() throws {
         let today = try #require(utcCalendar.date(from: DateComponents(year: 2026, month: 11, day: 17)))
         let pastYear = try #require(utcCalendar.date(from: DateComponents(year: 2025, month: 9, day: 20)))
-        let label = sectionDateLabel(
+        let label = EntryListFormatting.sectionDateLabel(
             date: pastYear,
             today: today,
             calendar: utcCalendar,

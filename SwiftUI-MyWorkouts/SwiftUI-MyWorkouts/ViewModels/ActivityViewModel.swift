@@ -66,7 +66,7 @@ final class ActivityViewModel {
     ) {
         self.repository = repository
         self.analyticsProvider = analyticsProvider
-        self.today = todayLocalDate()
+        self.today = KotlinDates.todayLocalDate()
         // Все свойства инициализированы — можно замыкать self.
         entriesCollector.onValue = { [weak self] value in
             guard let self else { return }

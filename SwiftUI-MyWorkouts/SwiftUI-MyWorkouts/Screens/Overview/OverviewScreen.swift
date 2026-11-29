@@ -247,13 +247,13 @@ private struct OverviewScreenPreviewContainer: View {
         statsWindowOffset: Int = 0
     ) {
         self.hubState = demoHubState(selectedTab: selectedTab, visibleTabs: visibleTabs)
-        self.statsState = demoStatsState(period: .week, windowOffset: statsWindowOffset)
+        self.statsState = OverviewDemoData.demoStatsState(period: .week, windowOffset: statsWindowOffset)
         self.recordsState = RecordsUiState(mode: .perSet, records: demoRecords)
         self.activityState = ActivityUiState(
             streakDays: 14,
             recordStreakDays: 21,
             period: .month,
-            heatmap: demoHeatmap(period: .month)
+            heatmap: OverviewDemoData.demoHeatmap(period: .month)
         )
     }
 

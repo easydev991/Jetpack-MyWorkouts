@@ -25,12 +25,12 @@ struct EntryCreateEditModeViewModelTests {
     }
 
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
-        let value = await firstFlowValue(of: repository.exercises(query: ""))
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
     }
 
     private func firstEntries(of repository: RoomWorkoutDataRepository) async -> [EntryListItem] {
-        let value = await firstFlowValue(of: repository.entries())
+        let value = await FlowCollectors.firstFlowValue(of: repository.entries())
         return (value as? NSArray) as? [EntryListItem] ?? []
     }
 
@@ -40,7 +40,7 @@ struct EntryCreateEditModeViewModelTests {
         _ repository: RoomWorkoutDataRepository,
         id: Int64
     ) async -> ExerciseEntry? {
-        await firstFlowValue(of: repository.observeEntry(id: id)) as? ExerciseEntry
+        await FlowCollectors.firstFlowValue(of: repository.observeEntry(id: id)) as? ExerciseEntry
     }
 
     /// Дата записи без секунд в прошлом (паритет entryDateMillis):

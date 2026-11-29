@@ -363,7 +363,7 @@ struct ExercisesScreenContent: View {
                 onCancelCategoryDelete()
             }
         } message: { category in
-            Text(String(format: String(localized: "category_delete_dialog_text"), categoryLabel(category.name)))
+            Text(String(format: String(localized: "category_delete_dialog_text"), CategoryLabels.categoryLabel(category.name)))
         }
         // Свежий чекбокс на каждый открытый диалог архивации (паритет
         // remember-сброса suppress).
@@ -592,7 +592,7 @@ struct ExercisesScreenContent: View {
                     title: String(localized: "category_archive_dialog_title"),
                     message: String(
                         format: String(localized: "category_archive_dialog_text"),
-                        categoryLabel(category.name)
+                        CategoryLabels.categoryLabel(category.name)
                     ),
                     confirmTitle: String(localized: "category_archive_dialog_confirm"),
                     suppressChecked: $suppressCategoryArchive,

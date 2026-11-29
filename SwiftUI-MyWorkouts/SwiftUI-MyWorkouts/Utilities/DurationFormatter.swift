@@ -44,11 +44,3 @@ enum DurationFormatter {
         )
     }
 }
-
-// MARK: - Дата календарного дня (экраны обзора)
-
-/// Дата календарного дня в UTC (LocalDate ↔ Date — граница без зоны) —
-/// единый хелпер экранов обзора (подписи окон статистики, хитмап активности).
-func windowDate(_ date: LocalDate) -> Date {
-    Date(timeIntervalSince1970: Double(date.toEpochDays()) * 86400)
-}

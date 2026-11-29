@@ -2,35 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - Интероп-помощники Flow (без SKIE, design D3)
-
-/// Коллектор «первого значения» Flow (паритет Kotlin `flow.first()`):
-/// Room/DataStore-флоу сами не завершаются, поэтому после первого значения
-/// сбор останавливается sentinel-ошибкой из emit — collect завершается,
-/// корутина не висит. Критерий успеха — didEmit.
-final nonisolated class FlowFirstValueCollector: NSObject, FlowCollector {
-    static let stop = NSError(domain: "com.myworkouts.ios.flow-first-value", code: 0)
-
-    private(set) var didEmit = false
-    private(set) var value: Any?
-
-    func emit(value: Any?, completionHandler: @escaping (Error?) -> Void) {
-        self.value = value
-        didEmit = true
-        completionHandler(Self.stop)
-    }
-}
-
-/// Первое значение Flow или `nil`, если поток не эмитил (сбой сбора).
-func firstFlowValue(of flow: any Flow) async -> Any? {
-    await withCheckedContinuation { continuation in
-        let collector = FlowFirstValueCollector()
-        flow.collect(collector: collector) { _ in
-            continuation.resume(returning: collector.didEmit ? collector.value : nil)
-        }
-    }
-}
-
 /// Постоянный коллектор реактивного потока: каждая эмиссия уходит в
 /// `onValue` на MainActor (обновление @Observable-состояния VM).
 /// `isStopped` (best effort при deinit VM) останавливает Kotlin-сбор на
@@ -154,7 +125,7 @@ final class MainViewModel {
 
     /// Свежий снимок реактивного списка (первая эмиссия нового collect).
     private func firstEntries() async -> [EntryListItem]? {
-        let value = await firstFlowValue(of: repository.entries())
+        let value = await FlowCollectors.firstFlowValue(of: repository.entries())
         return (value as? NSArray) as? [EntryListItem]
     }
 }

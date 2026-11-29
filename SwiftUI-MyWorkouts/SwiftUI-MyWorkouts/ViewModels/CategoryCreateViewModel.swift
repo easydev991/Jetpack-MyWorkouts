@@ -112,7 +112,7 @@ final class CategoryCreateViewModel {
         categoryId: Int64 = CategoryCreateViewModel.noCategoryId,
         analyticsProvider: AnalyticsProvider,
         categoryColorGenerator: @escaping ([Int32]) -> Int32 = {
-            generateCategoryColor(existingColors: $0, random: { Double.random(in: 0 ..< 1) })
+            CategoryColorGenerator.generateCategoryColor(existingColors: $0, random: { Double.random(in: 0 ..< 1) })
         }
     ) {
         self.repository = repository
@@ -231,8 +231,8 @@ final class CategoryCreateViewModel {
     /// эмиссии обоих потоков (прецедент реактивной проверки исхода в
     /// EntryCreateViewModel.save).
     private func firstKnownCategories() async -> [SharedKit.Category]? {
-        let active = await firstFlowValue(of: repository.categories())
-        let archived = await firstFlowValue(of: repository.archivedCategories())
+        let active = await FlowCollectors.firstFlowValue(of: repository.categories())
+        let archived = await FlowCollectors.firstFlowValue(of: repository.archivedCategories())
         guard let activeCategories = (active as? NSArray) as? [SharedKit.Category],
               let archivedList = (archived as? NSArray) as? [SharedKit.Category]
         else { return nil }

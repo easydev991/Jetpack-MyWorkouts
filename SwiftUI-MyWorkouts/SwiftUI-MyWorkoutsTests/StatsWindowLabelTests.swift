@@ -24,7 +24,7 @@ struct StatsWindowLabelTests {
 
     @Test("Период «День» — дата дня без диапазона")
     func dayLabelIsSingleDate() {
-        let label = formatStatsWindowLabel(
+        let label = OverviewFormatting.formatStatsWindowLabel(
             window: window((2024, 11, 6), (2024, 11, 6)),
             period: .day,
             locale: locale,
@@ -35,7 +35,7 @@ struct StatsWindowLabelTests {
 
     @Test("Обе границы в одном месяце — «6 – 12 ноября»")
     func sameMonthRange() {
-        let label = formatStatsWindowLabel(
+        let label = OverviewFormatting.formatStatsWindowLabel(
             window: window((2024, 11, 6), (2024, 11, 12)),
             period: .week,
             locale: locale,
@@ -46,7 +46,7 @@ struct StatsWindowLabelTests {
 
     @Test("Границы в разных месяцах одного года — «29 октября – 4 ноября»")
     func crossMonthRange() {
-        let label = formatStatsWindowLabel(
+        let label = OverviewFormatting.formatStatsWindowLabel(
             window: window((2024, 10, 29), (2024, 11, 4)),
             period: .week,
             locale: locale,
@@ -57,7 +57,7 @@ struct StatsWindowLabelTests {
 
     @Test("Границы в разных годах — год в обеих границах")
     func crossYearRange() {
-        let label = formatStatsWindowLabel(
+        let label = OverviewFormatting.formatStatsWindowLabel(
             window: window((2023, 12, 25), (2024, 1, 7)),
             period: .week,
             locale: locale,

@@ -239,3 +239,10 @@ DEBUG-глушитель анимаций `Services/UiTestConfigurator.swift` (�
 доставка во view-слой — `.environment(dependencies)`, VM —
 constructor-injection). Порт-карта экранов↔VM — design D4 change'а
 ios-convert (`openspec/changes/ios-convert/design.md`).
+
+**Чистые функции — в namespace, не file-level**: утилитарные функции
+без состояния группируются в `enum`-namespace со static-функциями в
+`Utilities/` (стиль `DurationFormatter`, паритет android-файлов
+`ui/util/*.kt` — один topic = один файл), не болтаются рядом с
+экранами/VM; private-хелперы своего экрана остаются на месте.
+(доработка 29.11, решение владельца — антипаттерн file-level функций).

@@ -86,7 +86,7 @@ private struct RecordRowView: View {
     private var dateText: String {
         let today = Date()
         let date = Date(timeIntervalSince1970: Double(record.dateMillis) / 1000)
-        return sectionDateLabel(
+        return EntryListFormatting.sectionDateLabel(
             date: date,
             today: today,
             yesterdayLabel: String(localized: "entry_section_yesterday"),

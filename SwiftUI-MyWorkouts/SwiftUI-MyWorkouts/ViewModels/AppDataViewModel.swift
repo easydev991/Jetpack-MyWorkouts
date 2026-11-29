@@ -453,8 +453,8 @@ final class AppDataViewModel {
         guard let dataStore else {
             return BackupSettings.companion.defaults()
         }
-        guard let visibilityValue = await firstFlowValue(of: dataStore.overviewTabVisibility),
-              let lastTabValue = await firstFlowValue(of: dataStore.lastOverviewTab)
+        guard let visibilityValue = await FlowCollectors.firstFlowValue(of: dataStore.overviewTabVisibility),
+              let lastTabValue = await FlowCollectors.firstFlowValue(of: dataStore.lastOverviewTab)
         else {
             return nil
         }
