@@ -202,11 +202,18 @@ struct EntryDetailViewModelTests {
             "onDeleted вызван после подтверждения удаления"
         )
         #expect(!viewModel.pendingDelete, "Алерт закрыт")
-        var isError = false
-        if case .error = viewModel.uiState {
-            isError = true
-        }
-        #expect(isError, "После удаления реактивное состояние — error (nil-эмиссия), получено: \(viewModel.uiState)")
+        // nil-эмиссия приходит в реактивный коллектор отдельным событием —
+        // может запаздывать за onDeleted (гонка под нагрузкой полного
+        // прогона), ждём переход, а не проверяем мгновенно.
+        try await waitUntil(
+            {
+                if case .error = viewModel.uiState {
+                    return true
+                }
+                return false
+            },
+            "После удаления реактивное состояние — error (nil-эмиссия), получено: \(viewModel.uiState)"
+        )
         let entries = await firstEntries(of: repository)
         #expect(!entries.contains { $0.id == entryId }, "Запись удалена из списка")
     }
