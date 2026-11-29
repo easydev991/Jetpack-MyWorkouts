@@ -316,11 +316,15 @@ struct RootView: View {
             }
         })
         quickActionLog.debug("потребление: consumed = \(consumed, privacy: .public), форма в пути = \(formInPath, privacy: .public)")
+        #if DEBUG
         QuickActionDebugLog.append("потребление: consumed = \(consumed), форма в пути = \(formInPath), вкладка = \(selectedTab)")
+        #endif
         guard consumed, !formInPath else { return }
         deps.analyticsProvider.log(event: .UserAction(action: .OPEN_ENTRY_CREATE, value: nil))
         quickActionLog.debug("push формы в путь вкладки")
+        #if DEBUG
         QuickActionDebugLog.append("push формы в путь вкладки \(selectedTab)")
+        #endif
         currentPathBinding.wrappedValue.append(Route.entryCreateRoute())
     }
 

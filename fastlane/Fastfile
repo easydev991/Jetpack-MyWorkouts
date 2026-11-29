@@ -14,6 +14,7 @@ default_platform(:ios)
 
 require 'shellwords'
 require 'fileutils'
+require 'tempfile'
 
 # Проектные константы
 SCREENSHOTS_SCHEME = "SwiftUI-MyWorkouts"
@@ -83,34 +84,122 @@ platform :ios do
     )
   end
 
-  desc "Получить следующий номер сборки из TestFlight"
+  desc "Получить следующий номер сборки из TestFlight (JSON-проект: версия из project.xcproj)"
   lane :get_next_build_number do
     # Модуль секретов нужен действию для аутентификации ASC; загрузка
     # идемпотентна, git pull кэша — не блокирующий фактор release-флоу
     load_common_module
-    compute_next_build_number(
+    # compute_next_build_number зовёт get_version_number, который парсит
+    # пустой project.pbxproj — версия читается из project.xcproj напрямую
+    xcproj = File.expand_path("../SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj/project.xcproj", __dir__)
+    version = File.read(xcproj)[/\"MARKETING_VERSION\": \"([^\"]+)\"/, 1]
+    UI.user_error!("MARKETING_VERSION не найден в project.xcproj") if version.to_s.empty?
+    latest_testflight_build_number(
+      api_key: asc_key,
       app_identifier: APP_BUNDLE_ID,
-      # Абсолютный путь: проект вложен в подпапку (у SwiftUI-Days он в
-      # корне репо), cwd лейна fastlane — каталог fastlane/
-      xcodeproj: File.expand_path("../SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj", __dir__)
-    )
+      version: version
+    ) + 1
   end
 
-  desc "Собрать и отправить сборку в TestFlight"
+  desc "Собрать и отправить сборку в TestFlight (JSON-проект: bump CURRENT_PROJECT_VERSION в project.xcproj, откат после загрузки)"
   lane :build_and_upload do
     load_common_module
-    # build_and_upload_app зовёт build_app без project: — gym ищет проект
-    # в cwd; у нас он вложен (у SwiftUI-Days — в корне репо), поэтому
-    # явный chdir в папку приложения. Артефакты лягут в
-    # SwiftUI-MyWorkouts/fastlane/builds (в .gitignore).
-    Dir.chdir(File.expand_path("../SwiftUI-MyWorkouts", __dir__))
-    build_and_upload_app(
+    # fastlane выполняет каждое действие с cwd каталога запуска (корень
+    # репо), chdir внутри лейна на действия не действует — пути только
+    # абсолютные. Артефакты gym лягут в fastlane/builds корня репо (в
+    # .gitignore).
+    app_dir = File.expand_path("../SwiftUI-MyWorkouts", __dir__)
+    xcproj = File.join(app_dir, "SwiftUI-MyWorkouts.xcodeproj/project.xcproj")
+    gsp_path = File.join(app_dir, "SwiftUI-MyWorkouts/GoogleService-Info.plist")
+
+    # get_version_number/increment_build_number парсят project.pbxproj —
+    # в JSON-формате Xcode он пустой, поэтому версия и bump руками из
+    # project.xcproj, а последний номер сборки — из TestFlight по версии.
+    xcproj_content = File.read(xcproj)
+    version = xcproj_content[/\"MARKETING_VERSION\": \"([^\"]+)\"/, 1]
+    UI.user_error!("MARKETING_VERSION не найден в project.xcproj") if version.to_s.empty?
+    latest = latest_testflight_build_number(
+      api_key: asc_key,
       app_identifier: APP_BUNDLE_ID,
-      scheme: SCREENSHOTS_SCHEME,
-      xcodeproj: "SwiftUI-MyWorkouts.xcodeproj",
-      xcodeproj_for_version: "SwiftUI-MyWorkouts.xcodeproj",
-      gsp_path: File.expand_path("../SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/GoogleService-Info.plist", __dir__),
-      output_name: "SwiftUI-MyWorkouts"
+      version: version
     )
+    build_number = latest.to_i + 1
+    UI.message("Сборка #{version} (#{build_number}) идёт в TestFlight")
+
+    bumped = xcproj_content.gsub(
+      /\"CURRENT_PROJECT_VERSION\": \"[^\"]+\"/,
+      "\"CURRENT_PROJECT_VERSION\": \"#{build_number}\""
+    )
+    raise "CURRENT_PROJECT_VERSION не заменён" if bumped == xcproj_content
+    File.write(xcproj, bumped)
+
+    begin
+      # Сертификаты/профили (паритет build_and_upload_app)
+      run_match(app_identifier: APP_BUNDLE_ID)
+      auth_key_path = File.join(Dir.mktmpdir('asc-auth'), 'AuthKey.p8')
+      File.write(auth_key_path, asc_key[:key])
+      File.chmod(0o600, auth_key_path)
+
+      # gym не работает с JSON-проектом: гем xcodeproj открывает пустой
+      # project.pbxproj и падает. Сборка и экспорт — напрямую xcodebuild
+      # (JSON-формат он поддерживает). sh у fastlane работает с cwd
+      # fastlane/ — все пути абсолютные. Артефакты — fastlane/builds.
+      build_dir = File.join(app_dir, 'fastlane/builds')
+      output = "SwiftUI-MyWorkouts"
+      archive_path = File.join(build_dir, "#{output}.xcarchive")
+      FileUtils.mkdir_p(build_dir)
+      auth_args = "-allowProvisioningUpdates -authenticationKeyPath #{Shellwords.escape(auth_key_path)} " \
+                  "-authenticationKeyID #{asc_key[:key_id]} -authenticationKeyIssuerID #{asc_key[:issuer_id]}"
+      sh("xcodebuild -project #{Shellwords.escape(File.join(app_dir, 'SwiftUI-MyWorkouts.xcodeproj'))} " \
+         "-scheme #{SCREENSHOTS_SCHEME} -configuration Release " \
+         "-destination 'generic/platform=iOS' -archivePath #{Shellwords.escape(archive_path)} #{auth_args} archive")
+
+      # Профиль от match; метод — актуальное имя app-store-connect
+      profile_name = lane_context[Fastlane::Actions::SharedValues::MATCH_PROVISIONING_PROFILE_MAPPING][APP_BUNDLE_ID]
+      export_options_plist = File.join(build_dir, 'ExportOptions.plist')
+      File.write(export_options_plist, <<~PLIST)
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+          <key>method</key>
+          <string>app-store-connect</string>
+          <key>teamID</key>
+          <string>#{MATCH_TEAM_ID}</string>
+          <key>signingStyle</key>
+          <string>automatic</string>
+          <key>provisioningProfiles</key>
+          <dict>
+            <key>#{APP_BUNDLE_ID}</key>
+            <string>#{profile_name}</string>
+          </dict>
+        </dict>
+        </plist>
+      PLIST
+      sh("xcodebuild -exportArchive -archivePath #{Shellwords.escape(archive_path)} " \
+         "-exportPath #{Shellwords.escape(build_dir)} -exportOptionsPlist #{Shellwords.escape(export_options_plist)} #{auth_args}")
+
+      ipa_path = File.join(build_dir, "#{output}.ipa")
+      UI.user_error!("IPA не найден после экспорта") unless File.exist?(ipa_path)
+
+      # dSYM из архива → Crashlytics
+      dsym_path = File.join(archive_path, 'dSYMs', "#{output}.app.dSYM")
+      UI.user_error!('dSYM не найден') unless File.exist?(dsym_path)
+      upload_crashlytics_symbols(dsym_path: dsym_path, gsp_path: gsp_path)
+
+      upload_to_testflight(
+        ipa: ipa_path,
+        skip_waiting_for_build_processing: true,
+        distribute_external: false,
+        notify_external_testers: false,
+        api_key: asc_key
+      )
+    ensure
+      FileUtils.rm_rf(File.dirname(auth_key_path)) if auth_key_path
+      # Откат номера сборки локально (ASC — источник истины) и чистка
+      # артефактов (гарантированно, даже при ошибке)
+      File.write(xcproj, xcproj_content)
+      FileUtils.rm_rf(build_dir)
+    end
   end
 end

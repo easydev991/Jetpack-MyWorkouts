@@ -40,7 +40,9 @@ final class QuickActionService {
     func handle(_ shortcutItem: UIApplicationShortcutItem?) -> Bool {
         let handled = shortcutItem.flatMap { QuickActionType(shortcutType: $0.type) } != nil
         quickActionLog.debug("handle: type = \(shortcutItem?.type ?? "nil", privacy: .public), распознан = \(handled, privacy: .public)")
+        #if DEBUG
         QuickActionDebugLog.append("handle: type = \(shortcutItem?.type ?? "nil"), распознан = \(handled)")
+        #endif
         guard let shortcutItem, let type = QuickActionType(shortcutType: shortcutItem.type) else { return false }
         switch type {
         case .addWorkout:

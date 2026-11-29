@@ -37,7 +37,7 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 [bundle exec] fastlane ios get_next_build_number
 ```
 
-Получить следующий номер сборки из TestFlight
+Получить следующий номер сборки из TestFlight (JSON-проект: версия из project.xcproj)
 
 ### ios build_and_upload
 
@@ -45,7 +45,7 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 [bundle exec] fastlane ios build_and_upload
 ```
 
-Собрать и отправить сборку в TestFlight
+Собрать и отправить сборку в TestFlight (JSON-проект: bump CURRENT_PROJECT_VERSION в project.xcproj, откат после загрузки)
 
 ----
 

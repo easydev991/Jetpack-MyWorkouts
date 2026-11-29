@@ -45,7 +45,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
                 guard let item = note.userInfo?["shortcutItem"] as? UIApplicationShortcutItem else {
                     return
                 }
+                #if DEBUG
                 QuickActionDebugLog.append("warm пересылка notification → сервис")
+                #endif
                 _ = self?.quickActionService.handle(item)
             }
         }
@@ -59,7 +61,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> UISceneConfiguration {
         // Cold launch: событие приходит в options ещё до подключения сцены.
         quickActionLog.debug("cold: configurationForConnecting, shortcutItem = \(options.shortcutItem?.type ?? "nil", privacy: .public)")
+        #if DEBUG
         QuickActionDebugLog.append("cold configurationForConnecting: \(options.shortcutItem?.type ?? "nil")")
+        #endif
         quickActionService.handle(options.shortcutItem)
 
         let configuration = UISceneConfiguration(
