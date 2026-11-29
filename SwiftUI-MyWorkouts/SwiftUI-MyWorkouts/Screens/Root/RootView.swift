@@ -122,7 +122,7 @@ private final class ExercisesTabVisibility {
         // KotlinBoolean, прецедент ExercisesViewModel.swift:185).
         collector.onValue = { [weak self] value in
             guard let self else { return }
-            showExercisesTab = (value as? NSNumber)?.boolValue ?? false
+            self.showExercisesTab = (value as? NSNumber)?.boolValue ?? false
         }
         // DataStore-Flow не завершается штатно: комплит — только при
         // sentinel-остановке/ошибке.
@@ -151,7 +151,7 @@ final class AppThemeScheme {
         // AppearanceViewModel.swift:43).
         collector.onValue = { [weak self] value in
             guard let self else { return }
-            colorScheme = Self.colorScheme(for: (value as? AppTheme) ?? .system)
+            self.colorScheme = Self.colorScheme(for: (value as? AppTheme) ?? .system)
         }
         // DataStore-Flow не завершается штатно: комплит — только при
         // sentinel-остановке/ошибке.

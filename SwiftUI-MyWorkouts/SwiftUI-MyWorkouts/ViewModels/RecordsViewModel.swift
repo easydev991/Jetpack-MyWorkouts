@@ -41,8 +41,8 @@ final class RecordsViewModel {
         // Все свойства инициализированы — можно замыкать self.
         entriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            entries = (value as? NSArray) as? [EntryWithExercise] ?? []
-            hasLoaded = true
+            self.entries = (value as? NSArray) as? [EntryWithExercise] ?? []
+            self.hasLoaded = true
             refresh()
         }
         repository.entriesWithExercise().collect(collector: entriesCollector) { _ in }

@@ -15,7 +15,10 @@ final class AppDelegateSceneDelegate: NSObject, UIWindowSceneDelegate {
     ) async -> Bool {
         Logger(subsystem: "com.oleg991.SwiftUI-MyWorkouts", category: "QuickAction")
             .debug("warm: performActionFor, type = \(shortcutItem.type, privacy: .public)")
-        QuickActionDebugLog.append("warm performActionFor: \(shortcutItem.type), делегат приложения = \(String(describing: type(of: UIApplication.shared.delegate)))")
+        QuickActionDebugLog
+            .append(
+                "warm performActionFor: \(shortcutItem.type), делегат приложения = \(String(describing: type(of: UIApplication.shared.delegate)))"
+            )
         NotificationCenter.default.post(
             name: .quickActionPerformed,
             object: nil,

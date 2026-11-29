@@ -188,7 +188,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "После первых эмиссий состояние — Success"
         )
         let state = try #require(successState(viewModel), "Ожидался Success")
@@ -219,7 +220,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -252,7 +254,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success (pre-check кеши прогреты вместе с ним)"
         )
 
@@ -286,7 +289,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -328,7 +332,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success (кеш pre-check прогрет пустым — записей ещё нет)"
         )
 
@@ -376,7 +381,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
         viewModel.requestDelete(item: exercise)
@@ -409,7 +415,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -441,7 +448,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -472,7 +480,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -510,7 +519,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -543,7 +553,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -577,7 +588,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -614,7 +626,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
 
@@ -652,7 +665,8 @@ struct ExercisesViewModelTests {
             {
                 if case .success = viewModel.uiState {
                     return true
-                }; return false },
+                }
+                return false },
             "Состояние Success"
         )
         viewModel.requestCategoryDelete(category: push)

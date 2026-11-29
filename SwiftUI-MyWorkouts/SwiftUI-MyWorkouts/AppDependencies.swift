@@ -14,7 +14,8 @@ import SharedKit
 /// | `MyWorkoutsApplication` | `AppDependencies` |
 /// | `IosPlatformContext` (object) | `IosPlatformContext.shared` |
 /// | `standardExercises()` (iosMain) | `StandardExercisesKt.standardExercises()` |
-/// | `CoroutineScope(SupervisorJob() + Dispatchers.IO)` | `CoroutineScopeKt.CoroutineScope(context: SupervisorKt.SupervisorJob(parent: nil).plus(context: Dispatchers.shared.IO))` |
+/// | `CoroutineScope(SupervisorJob() + Dispatchers.IO)` | `CoroutineScopeKt.CoroutineScope(context: SupervisorKt.SupervisorJob(parent:
+/// nil).plus(context: Dispatchers.shared.IO))` |
 /// | `WorkoutDatabaseFactory.create(context, list)` | `WorkoutDatabaseFactory.shared.create(context:standardExercises:)` |
 /// | `AppSettingsDataStore.create(context, scope)` | `AppSettingsDataStore.companion.create(context:scope:)` |
 /// | `ReviewCountersDataStore.create(context, scope)` | `ReviewCountersDataStore.companion.create(context:scope:)` |

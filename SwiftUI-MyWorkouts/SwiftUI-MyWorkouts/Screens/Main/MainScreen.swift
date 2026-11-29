@@ -384,7 +384,7 @@ struct MainScreenContent: View {
                         SectionHeaderView(title: label)
                             // Граничный сепаратор секции рисуется на
                             // строке-хедере; Android-паритет без линий.
-                            .listRowSeparator(.hidden)
+                                .listRowSeparator(.hidden)
                     }
                 }
             }

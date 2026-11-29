@@ -73,19 +73,19 @@ private struct OverviewVMs {
     let activity: ActivityViewModel
 
     init(dependencies: AppDependencies) {
-        hub = OverviewHubViewModel(
+        self.hub = OverviewHubViewModel(
             dataStore: dependencies.dataStore,
             analyticsProvider: dependencies.analyticsProvider
         )
-        stats = StatsViewModel(
+        self.stats = StatsViewModel(
             repository: dependencies.repository,
             analyticsProvider: dependencies.analyticsProvider
         )
-        records = RecordsViewModel(
+        self.records = RecordsViewModel(
             repository: dependencies.repository,
             analyticsProvider: dependencies.analyticsProvider
         )
-        activity = ActivityViewModel(
+        self.activity = ActivityViewModel(
             repository: dependencies.repository,
             analyticsProvider: dependencies.analyticsProvider
         )

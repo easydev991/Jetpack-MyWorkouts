@@ -121,21 +121,21 @@ final class CategoryCreateViewModel {
         self.categoryColorGenerator = categoryColorGenerator
         var initial = CategoryCreateUiState()
         initial.isEditMode = categoryId != CategoryCreateViewModel.noCategoryId
-        uiState = initial
+        self.uiState = initial
 
         // Все свойства инициализированы — можно замыкать self.
         activeCollector.onValue = { [weak self] value in
             guard let self else { return }
-            activeCategories = (value as? NSArray) as? [SharedKit.Category] ?? []
-            activeLoaded = true
+            self.activeCategories = (value as? NSArray) as? [SharedKit.Category] ?? []
+            self.activeLoaded = true
             consumeCategories()
         }
         repository.categories().collect(collector: activeCollector) { _ in }
 
         archivedCollector.onValue = { [weak self] value in
             guard let self else { return }
-            archivedCategories = (value as? NSArray) as? [SharedKit.Category] ?? []
-            archivedLoaded = true
+            self.archivedCategories = (value as? NSArray) as? [SharedKit.Category] ?? []
+            self.archivedLoaded = true
             consumeCategories()
         }
         repository.archivedCategories().collect(collector: archivedCollector) { _ in }
@@ -197,8 +197,7 @@ final class CategoryCreateViewModel {
                     let combined = await self.firstKnownCategories()
                     if error == nil,
                        let combined,
-                       combined.contains(where: { $0.id == original.id && $0.name == name })
-                    {
+                       combined.contains(where: { $0.id == original.id && $0.name == name }) {
                         onSaved()
                     } else {
                         self.finishSaveFailure()

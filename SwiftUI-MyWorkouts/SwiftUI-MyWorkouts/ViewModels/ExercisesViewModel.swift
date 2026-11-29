@@ -160,24 +160,24 @@ final class ExercisesViewModel {
         // Все свойства инициализированы — можно замыкать self.
         exercisesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            exercises = (value as? NSArray) as? [Exercise] ?? []
-            exercisesLoaded = true
+            self.exercises = (value as? NSArray) as? [Exercise] ?? []
+            self.exercisesLoaded = true
             refreshUiState()
         }
         repository.exercises(query: "").collect(collector: exercisesCollector) { _ in }
 
         categoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            categories = (value as? NSArray) as? [SharedKit.Category] ?? []
-            categoriesLoaded = true
+            self.categories = (value as? NSArray) as? [SharedKit.Category] ?? []
+            self.categoriesLoaded = true
             refreshUiState()
         }
         repository.categories().collect(collector: categoriesCollector) { _ in }
 
         hasArchivedCollector.onValue = { [weak self] value in
             guard let self else { return }
-            hasArchived = (value as? NSNumber)?.boolValue ?? false
-            hasArchivedLoaded = true
+            self.hasArchived = (value as? NSNumber)?.boolValue ?? false
+            self.hasArchivedLoaded = true
             refreshUiState()
         }
         repository.hasArchived().collect(collector: hasArchivedCollector) { _ in }
@@ -186,8 +186,8 @@ final class ExercisesViewModel {
             guard let self else { return }
             // Kotlin Set бриджится как NSSet (прецедент ReviewCounters.passedMilestones)
             let set = value as? NSSet ?? NSSet()
-            exerciseIdsWithLinkedEntries = Set(set.compactMap { ($0 as? NSNumber)?.int64Value })
-            linkedIdsLoaded = true
+            self.exerciseIdsWithLinkedEntries = Set(set.compactMap { ($0 as? NSNumber)?.int64Value })
+            self.linkedIdsLoaded = true
             refreshUiState()
         }
         repository.exerciseIdsWithLinkedEntries().collect(collector: linkedIdsCollector) { _ in }
@@ -195,8 +195,8 @@ final class ExercisesViewModel {
         categoryNamesCollector.onValue = { [weak self] value in
             guard let self else { return }
             let set = value as? NSSet ?? NSSet()
-            categoryNamesWithLinkedExercises = Set(set.compactMap { $0 as? String })
-            categoryNamesLoaded = true
+            self.categoryNamesWithLinkedExercises = Set(set.compactMap { $0 as? String })
+            self.categoryNamesLoaded = true
             refreshUiState()
         }
         repository.categoryNamesWithLinkedExercises().collect(collector: categoryNamesCollector) { _ in }

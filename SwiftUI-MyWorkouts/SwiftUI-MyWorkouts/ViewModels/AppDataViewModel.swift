@@ -214,28 +214,28 @@ final class AppDataViewModel {
         // Все свойства инициализированы — можно замыкать self.
         entriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            entries = (value as? NSArray) as? [EntryListItem] ?? []
+            self.entries = (value as? NSArray) as? [EntryListItem] ?? []
             refreshHasData()
         }
         repository.entries().collect(collector: entriesCollector) { _ in }
 
         exercisesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            exercises = (value as? NSArray) as? [Exercise] ?? []
+            self.exercises = (value as? NSArray) as? [Exercise] ?? []
             refreshHasData()
         }
         repository.exercises(query: "").collect(collector: exercisesCollector) { _ in }
 
         categoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            categories = (value as? NSArray) as? [SharedKit.Category] ?? []
+            self.categories = (value as? NSArray) as? [SharedKit.Category] ?? []
             refreshHasData()
         }
         repository.categories().collect(collector: categoriesCollector) { _ in }
 
         archivedCategoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            archivedCategories = (value as? NSArray) as? [SharedKit.Category] ?? []
+            self.archivedCategories = (value as? NSArray) as? [SharedKit.Category] ?? []
             refreshHasData()
         }
         repository.archivedCategories().collect(collector: archivedCategoriesCollector) { _ in }

@@ -134,7 +134,10 @@ struct TelemetryPortsTests {
         try #require(!service.pendingReviewRequest, "До запуска флаг должен быть сброшен")
 
         // Мост completionHandler → async (проверка исхода — после колбэка).
-        let (outcome, launchError) = await withCheckedContinuation { (continuation: CheckedContinuation<(ReviewFlowOutcome?, Error?), Never>) in
+        let (outcome, launchError) = await withCheckedContinuation { (continuation: CheckedContinuation<
+            (ReviewFlowOutcome?, Error?),
+            Never
+        >) in
             launcher.launch { result, error in
                 continuation.resume(returning: (result, error))
             }

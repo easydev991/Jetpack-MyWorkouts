@@ -144,7 +144,7 @@ final class ExerciseCreateViewModel {
         self.nowProvider = nowProvider
         var initial = ExerciseCreateUiState()
         initial.isEditMode = exerciseId != ExerciseCreateViewModel.noExerciseId
-        uiState = initial
+        self.uiState = initial
 
         // Реактивная подписка на активные категории (custom-categories,
         // этап 8): категории, созданные в другой сессии, появляются в
@@ -162,15 +162,15 @@ final class ExerciseCreateViewModel {
         if exerciseId != Self.noExerciseId {
             activeCatalogCollector.onValue = { [weak self] value in
                 guard let self else { return }
-                activeCatalog = (value as? NSArray) as? [Exercise] ?? []
-                activeCatalogLoaded = true
+                self.activeCatalog = (value as? NSArray) as? [Exercise] ?? []
+                self.activeCatalogLoaded = true
                 tryResolveOriginal()
             }
             repository.exercises(query: "").collect(collector: activeCatalogCollector) { _ in }
             archivedCatalogCollector.onValue = { [weak self] value in
                 guard let self else { return }
-                archivedCatalog = (value as? NSArray) as? [Exercise] ?? []
-                archivedCatalogLoaded = true
+                self.archivedCatalog = (value as? NSArray) as? [Exercise] ?? []
+                self.archivedCatalogLoaded = true
                 tryResolveOriginal()
             }
             repository.archivedExercises().collect(collector: archivedCatalogCollector) { _ in }

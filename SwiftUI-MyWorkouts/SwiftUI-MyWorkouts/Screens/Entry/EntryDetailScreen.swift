@@ -41,7 +41,7 @@ struct EntryDetailScreen: View {
 /// в тональном блоке.
 struct EntryDetailScreenContent: View {
     let uiState: EntryDetailUiState
-    var pendingDelete: Bool = false
+    var pendingDelete = false
     var onDeleteClick: () -> Void = {}
     var onDeleteConfirm: () -> Void = {}
     var onDeleteDismiss: () -> Void = {}

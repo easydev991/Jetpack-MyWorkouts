@@ -44,13 +44,13 @@ final class OverviewHubViewModel {
         // Все свойства инициализированы — можно замыкать self.
         visibilityCollector.onValue = { [weak self] value in
             guard let self else { return }
-            visibility = (value as? NSDictionary) as? [OverviewTab: Bool] ?? [:]
+            self.visibility = (value as? NSDictionary) as? [OverviewTab: Bool] ?? [:]
             refresh()
         }
         dataStore.overviewTabVisibility.collect(collector: visibilityCollector) { _ in }
         savedTabCollector.onValue = { [weak self] value in
             guard let self else { return }
-            savedTab = (value as? OverviewTab) ?? .stats
+            self.savedTab = (value as? OverviewTab) ?? .stats
             refresh()
         }
         dataStore.lastOverviewTab.collect(collector: savedTabCollector) { _ in }
@@ -246,10 +246,10 @@ private struct OverviewScreenPreviewContainer: View {
         visibleTabs: [OverviewTab] = OverviewTab.entries,
         statsWindowOffset: Int = 0
     ) {
-        hubState = demoHubState(selectedTab: selectedTab, visibleTabs: visibleTabs)
-        statsState = demoStatsState(period: .week, windowOffset: statsWindowOffset)
-        recordsState = RecordsUiState(mode: .perSet, records: demoRecords)
-        activityState = ActivityUiState(
+        self.hubState = demoHubState(selectedTab: selectedTab, visibleTabs: visibleTabs)
+        self.statsState = demoStatsState(period: .week, windowOffset: statsWindowOffset)
+        self.recordsState = RecordsUiState(mode: .perSet, records: demoRecords)
+        self.activityState = ActivityUiState(
             streakDays: 14,
             recordStreakDays: 21,
             period: .month,

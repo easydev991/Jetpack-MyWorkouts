@@ -62,9 +62,9 @@ final class EntryDetailViewModel {
         entryCollector.onValue = { [weak self] value in
             guard let self else { return }
             if let item = value as? EntryListItem {
-                uiState = .success(data: item)
+                self.uiState = .success(data: item)
             } else {
-                uiState = .error
+                self.uiState = .error
             }
         }
         // Room-Flow не завершается штатно: collect живёт до остановки

@@ -23,7 +23,7 @@ import UIKit
 /// `com.myworkouts` на iOS-бандл не действуют.
 struct MoreScreen: View {
     /// Видимость вкладки «Упражнения» (настройка, паритет collectAsState в RootScreen).
-    var showExercisesTab: Bool = false
+    var showExercisesTab = false
 
     /// Тогл видимости вкладки: запись в `dataStore.showExercisesTab` — за колбэком (корень).
     var onShowExercisesTabChange: (Bool) -> Void = { _ in }

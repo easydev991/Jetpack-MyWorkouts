@@ -44,8 +44,7 @@ nonisolated struct CoreOutcome {
     /// KotlinThrowable, имя исходного класса остаётся в message.
     var throwable: KotlinThrowable {
         if let nsError = error as NSError?,
-           let exception = nsError.kotlinException as? KotlinThrowable
-        {
+           let exception = nsError.kotlinException as? KotlinThrowable {
             return exception
         }
         return KotlinThrowable(message: rawDescription)

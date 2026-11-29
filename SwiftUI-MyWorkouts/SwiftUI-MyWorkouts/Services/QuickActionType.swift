@@ -10,7 +10,7 @@ enum QuickActionType: Equatable {
     case addWorkout
 
     /// Идентификатор типа shortcut-а для системного quick action.
-    static let addWorkoutIdentifier: String = "com.oleg991.SwiftUI-MyWorkouts.addWorkout"
+    static let addWorkoutIdentifier = "com.oleg991.SwiftUI-MyWorkouts.addWorkout"
 
     /// Создаёт доменное действие по типу shortcut-а
     /// - Parameter shortcutType: строковый тип, пришедший из UIKit

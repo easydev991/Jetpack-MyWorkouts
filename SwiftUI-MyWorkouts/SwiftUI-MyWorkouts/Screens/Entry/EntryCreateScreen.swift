@@ -335,8 +335,7 @@ struct EntryCreateScreenContent: View {
             return "entry_hint_select_exercise"
         }
         if exercise.measuredBy == ExerciseMeasuredBy.reps,
-           Int(uiState.repsText) == nil
-        {
+           Int(uiState.repsText) == nil {
             return "entry_hint_fill_reps"
         }
         if exercise.measuredBy == ExerciseMeasuredBy.time, uiState.durationSec == nil {

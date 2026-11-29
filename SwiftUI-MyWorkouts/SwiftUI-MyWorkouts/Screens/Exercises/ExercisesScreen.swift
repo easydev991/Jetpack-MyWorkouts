@@ -88,22 +88,22 @@ struct ExercisesScreen: View {
         // показ текста, немедленный сброс канала VM (паритет onErrorShown
         // после showSnackbar), локальный текст живёт 3 с независимо.
         .onChange(of: errorTrigger) { _, new in
-            guard let message = snackbarMessage(for: new) else { return }
-            snackbarText = message
-            if new.exerciseDelete != nil || new.exerciseArchive {
-                viewModel.onErrorShown()
-            } else {
-                viewModel.onCategoryErrorShown()
+                guard let message = snackbarMessage(for: new) else { return }
+                snackbarText = message
+                if new.exerciseDelete != nil || new.exerciseArchive {
+                    viewModel.onErrorShown()
+                } else {
+                    viewModel.onCategoryErrorShown()
+                }
             }
-        }
-        .task(id: snackbarText) {
-            guard snackbarText != nil else { return }
-            try? await Task.sleep(nanoseconds: Self.snackbarDurationMs * 1_000_000)
-            if !Task.isCancelled {
-                snackbarText = nil
+            .task(id: snackbarText) {
+                guard snackbarText != nil else { return }
+                try? await Task.sleep(nanoseconds: Self.snackbarDurationMs * 1_000_000)
+                if !Task.isCancelled {
+                    snackbarText = nil
+                }
             }
-        }
-        .overlay(alignment: .bottom) { snackbar }
+            .overlay(alignment: .bottom) { snackbar }
     }
 
     // MARK: Снекбар ошибок (паритет ExercisesErrorSnackbar)

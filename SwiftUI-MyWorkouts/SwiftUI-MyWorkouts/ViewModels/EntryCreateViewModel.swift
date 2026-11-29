@@ -182,8 +182,8 @@ final class EntryCreateViewModel {
         self.nowProvider = nowProvider
         self.planReviewMilestone = planReviewMilestone
         self.entryId = entryId
-        openMomentMillis = openMoment
-        uiState = Self.initialState(
+        self.openMomentMillis = openMoment
+        self.uiState = Self.initialState(
             nowMillis: openMoment,
             isEditMode: entryId != Self.noEntryId
         )
@@ -199,19 +199,19 @@ final class EntryCreateViewModel {
         if entryId != Self.noEntryId {
             collectors.append(contentsOf: [entryCollector, originalEntryCollector, archivedExercisesCollector])
         }
-        reactiveCollectors = collectors
+        self.reactiveCollectors = collectors
 
         // Все свойства инициализированы — можно замыкать self.
         catalogCollector.onValue = { [weak self] value in
             guard let self else { return }
-            catalog = (value as? NSArray) as? [Exercise] ?? []
+            self.catalog = (value as? NSArray) as? [Exercise] ?? []
             rederive()
         }
         repository.exercises(query: "").collect(collector: catalogCollector) { _ in }
         if let dataStore, let visibilityCollector {
             visibilityCollector.onValue = { [weak self] value in
                 guard let self else { return }
-                visibility = Self.visibilityMap(value)
+                self.visibility = Self.visibilityMap(value)
                 rederive()
             }
             dataStore.entryFieldVisibility.collect(collector: visibilityCollector) { _ in }
@@ -229,7 +229,7 @@ final class EntryCreateViewModel {
             repository.observeEntry(id: entryId).collect(collector: originalEntryCollector) { _ in }
             archivedExercisesCollector.onValue = { [weak self] value in
                 guard let self else { return }
-                archivedExercises = (value as? NSArray) as? [Exercise] ?? []
+                self.archivedExercises = (value as? NSArray) as? [Exercise] ?? []
                 rederive()
             }
             repository.archivedExercises().collect(collector: archivedExercisesCollector) { _ in }
@@ -386,8 +386,7 @@ final class EntryCreateViewModel {
     private func rederive() {
         var options = catalog
         if let original = originalExercise,
-           !catalog.contains(where: { $0.id == original.id })
-        {
+           !catalog.contains(where: { $0.id == original.id }) {
             options.append(original)
         }
         uiState.exercises = options

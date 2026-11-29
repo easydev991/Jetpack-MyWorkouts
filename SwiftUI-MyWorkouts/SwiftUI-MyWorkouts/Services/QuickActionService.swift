@@ -23,7 +23,8 @@ final class QuickActionService {
     private var isPending = false
 
     func requestAddWorkout() {
-        requestCount += 1; isPending = true
+        requestCount += 1
+        isPending = true
     }
 
     /// Возвращает true ровно один раз на каждый запрос.

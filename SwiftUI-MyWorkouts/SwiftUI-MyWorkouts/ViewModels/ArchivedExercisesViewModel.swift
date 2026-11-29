@@ -77,16 +77,16 @@ final class ArchivedExercisesViewModel {
         // Все свойства инициализированы — можно замыкать self.
         exercisesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            exercises = (value as? NSArray) as? [Exercise] ?? []
-            exercisesLoaded = true
+            self.exercises = (value as? NSArray) as? [Exercise] ?? []
+            self.exercisesLoaded = true
             refreshUiState()
         }
         repository.archivedExercises().collect(collector: exercisesCollector) { _ in }
 
         categoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            categories = (value as? NSArray) as? [SharedKit.Category] ?? []
-            categoriesLoaded = true
+            self.categories = (value as? NSArray) as? [SharedKit.Category] ?? []
+            self.categoriesLoaded = true
             refreshUiState()
         }
         repository.archivedCategories().collect(collector: categoriesCollector) { _ in }

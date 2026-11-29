@@ -16,8 +16,8 @@ private let minHueOffset: Double = 15
 
 /// Фиксированные насыщенность/яркость — визуально согласованы с палитрой
 /// категорий (паритет CATEGORY_COLOR_SATURATION/VALUE).
-private let categoryColorSaturation: Double = 0.55
-private let categoryColorValue: Double = 0.55
+private let categoryColorSaturation = 0.55
+private let categoryColorValue = 0.55
 
 /// Положительный остаток от деления на 360° (паритет Kotlin `Float.mod`).
 private func modHueRing(_ value: Double) -> Double {

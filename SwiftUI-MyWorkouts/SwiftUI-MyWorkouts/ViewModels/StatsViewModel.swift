@@ -101,26 +101,26 @@ final class StatsViewModel {
     ) {
         self.repository = repository
         self.analyticsProvider = analyticsProvider
-        today = todayLocalDate()
+        self.today = todayLocalDate()
         // Все свойства инициализированы — можно замыкать self.
         entriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            entries = (value as? NSArray) as? [EntryWithExercise] ?? []
-            hasLoadedEntries = true
+            self.entries = (value as? NSArray) as? [EntryWithExercise] ?? []
+            self.hasLoadedEntries = true
             refresh()
         }
         repository.entriesWithExercise().collect(collector: entriesCollector) { _ in }
         activeCategoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            activeCategories = (value as? NSArray) as? [Category] ?? []
-            hasLoadedActiveColors = true
+            self.activeCategories = (value as? NSArray) as? [Category] ?? []
+            self.hasLoadedActiveColors = true
             refresh()
         }
         repository.categories().collect(collector: activeCategoriesCollector) { _ in }
         archivedCategoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            archivedCategories = (value as? NSArray) as? [Category] ?? []
-            hasLoadedArchivedColors = true
+            self.archivedCategories = (value as? NSArray) as? [Category] ?? []
+            self.hasLoadedArchivedColors = true
             refresh()
         }
         repository.archivedCategories().collect(collector: archivedCategoriesCollector) { _ in }

@@ -99,8 +99,8 @@ final class MainViewModel {
         // Все свойства инициализированы — можно замыкать self.
         entriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            hasLoaded = true
-            entries = (value as? NSArray) as? [EntryListItem] ?? []
+            self.hasLoaded = true
+            self.entries = (value as? NSArray) as? [EntryListItem] ?? []
             refreshUiState()
         }
         // Room-Flow не завершается штатно: collect живёт до остановки

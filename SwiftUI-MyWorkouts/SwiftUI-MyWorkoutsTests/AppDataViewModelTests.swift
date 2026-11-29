@@ -51,10 +51,10 @@ private final class FakeAppDataRepository: WorkoutDataRepository {
         categories: [SharedKit.Category] = [],
         archivedCategories: [SharedKit.Category] = []
     ) {
-        entriesValue = entries
-        exercisesValue = exercises
-        categoriesValue = categories
-        archivedCategoriesValue = archivedCategories
+        self.entriesValue = entries
+        self.exercisesValue = exercises
+        self.categoriesValue = categories
+        self.archivedCategoriesValue = archivedCategories
     }
 
     private func flow(_ value: Any?) -> any Flow {

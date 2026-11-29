@@ -23,7 +23,8 @@ enum ScreenshotDataSeeder {
     static let launchArgument = "-screenshotSeed"
 
     static func seedIfNeeded() {
-        guard ProcessInfo.processInfo.arguments.contains(launchArgument), let repository = SwiftUI_MyWorkoutsApp.dependenciesForTesting?.repository else { return }
+        guard ProcessInfo.processInfo.arguments.contains(launchArgument),
+              let repository = SwiftUI_MyWorkoutsApp.dependenciesForTesting?.repository else { return }
 
         let calendar = Calendar.current
         let now = Date()
