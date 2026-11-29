@@ -596,7 +596,7 @@ struct AppDataViewModelTests {
         #expect(!viewModel.uiState.isBusy, "busy сброшен по завершении")
         let fileData = try #require(try? Data(contentsOf: url), "Файл копии записан")
         #expect(!fileData.isEmpty, "Файл копии не пуст")
-        let raw = String(decoding: fileData, as: UTF8.self)
+        let raw = try #require(String(bytes: fileData, encoding: .utf8), "Файл копии — UTF-8")
         #expect(raw.contains(#""version": 1"#), "Экспорт собирает JSON бэкапа v1 ядра (pretty)")
     }
 

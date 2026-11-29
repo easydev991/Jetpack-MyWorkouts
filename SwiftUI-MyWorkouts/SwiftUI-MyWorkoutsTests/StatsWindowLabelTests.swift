@@ -11,21 +11,21 @@ struct StatsWindowLabelTests {
     private let locale = Locale(identifier: "ru")
     private let separator = " – "
 
-    /// Окно с фиксированными границами (LocalDate → интероп SharedKit).
+    /// Окно с фиксированными границами (год, месяц, день → интероп SharedKit).
     private func window(
-        startYear: Int32, startMonth: Int32, startDay: Int32,
-        endYear: Int32, endMonth: Int32, endDay: Int32
+        _ start: (year: Int32, month: Int32, day: Int32),
+        _ end: (year: Int32, month: Int32, day: Int32)
     ) -> StatsWindow {
         StatsWindow(
-            start: LocalDate(year: startYear, month: startMonth, day: startDay),
-            end: LocalDate(year: endYear, month: endMonth, day: endDay)
+            start: LocalDate(year: start.year, month: start.month, day: start.day),
+            end: LocalDate(year: end.year, month: end.month, day: end.day)
         )
     }
 
     @Test("Период «День» — дата дня без диапазона")
     func dayLabelIsSingleDate() {
         let label = formatStatsWindowLabel(
-            window: window(startYear: 2024, startMonth: 11, startDay: 6, endYear: 2024, endMonth: 11, endDay: 6),
+            window: window((2024, 11, 6), (2024, 11, 6)),
             period: .day,
             locale: locale,
             separator: separator
@@ -36,7 +36,7 @@ struct StatsWindowLabelTests {
     @Test("Обе границы в одном месяце — «6 – 12 ноября»")
     func sameMonthRange() {
         let label = formatStatsWindowLabel(
-            window: window(startYear: 2024, startMonth: 11, startDay: 6, endYear: 2024, endMonth: 11, endDay: 12),
+            window: window((2024, 11, 6), (2024, 11, 12)),
             period: .week,
             locale: locale,
             separator: separator
@@ -47,7 +47,7 @@ struct StatsWindowLabelTests {
     @Test("Границы в разных месяцах одного года — «29 октября – 4 ноября»")
     func crossMonthRange() {
         let label = formatStatsWindowLabel(
-            window: window(startYear: 2024, startMonth: 10, startDay: 29, endYear: 2024, endMonth: 11, endDay: 4),
+            window: window((2024, 10, 29), (2024, 11, 4)),
             period: .week,
             locale: locale,
             separator: separator
@@ -58,7 +58,7 @@ struct StatsWindowLabelTests {
     @Test("Границы в разных годах — год в обеих границах")
     func crossYearRange() {
         let label = formatStatsWindowLabel(
-            window: window(startYear: 2023, startMonth: 12, startDay: 25, endYear: 2024, endMonth: 1, endDay: 7),
+            window: window((2023, 12, 25), (2024, 1, 7)),
             period: .week,
             locale: locale,
             separator: separator

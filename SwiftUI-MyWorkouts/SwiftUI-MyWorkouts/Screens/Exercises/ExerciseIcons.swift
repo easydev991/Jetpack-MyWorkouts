@@ -542,8 +542,11 @@ private enum SVGPath {
                 )
                 addArc(
                     into: &path, from: current,
-                    rx: rx, ry: ry, rotationDegrees: rotation,
-                    largeArc: flags.large, sweep: flags.sweep, to: target
+                    arc: EllipseArc(
+                        rx: rx, ry: ry, rotationDegrees: rotation,
+                        largeArc: flags.large, sweep: flags.sweep
+                    ),
+                    to: target
                 )
                 current = target
             case "Z", "z":
@@ -557,28 +560,33 @@ private enum SVGPath {
         return path
     }
 
+    /// Параметры дуги эллипса (W3C endpoint-параметризация).
+    private struct EllipseArc {
+        let rx: Double
+        let ry: Double
+        let rotationDegrees: Double
+        let largeArc: Bool
+        let sweep: Bool
+    }
+
     /// Дуга эллипса (SVG endpoint-параметризация, W3C) — кубические кривые.
     private static func addArc(
         into path: inout Path,
         from p1: CGPoint,
-        rx rxRaw: Double,
-        ry ryRaw: Double,
-        rotationDegrees: Double,
-        largeArc: Bool,
-        sweep: Bool,
+        arc: EllipseArc,
         to p2: CGPoint
     ) {
         // Вырожденные случаи — линия (спека SVG).
-        guard rxRaw != 0, ryRaw != 0, p1 != p2 else {
+        guard arc.rx != 0, arc.ry != 0, p1 != p2 else {
             path.addLine(to: p2)
             return
         }
-        let phi = rotationDegrees * .pi / 180
+        let phi = arc.rotationDegrees * .pi / 180
         let cosPhi = cos(phi), sinPhi = sin(phi)
         let dx = (p1.x - p2.x) / 2, dy = (p1.y - p2.y) / 2
         let x1p = cosPhi * dx + sinPhi * dy
         let y1p = -sinPhi * dx + cosPhi * dy
-        var rx = abs(rxRaw), ry = abs(ryRaw)
+        var rx = abs(arc.rx), ry = abs(arc.ry)
         let lambda = x1p * x1p / (rx * rx) + y1p * y1p / (ry * ry)
         if lambda > 1 {
             let scale = sqrt(lambda)
@@ -588,7 +596,7 @@ private enum SVGPath {
         let rx2 = rx * rx, ry2 = ry * ry
         let denominator = rx2 * y1p * y1p + ry2 * x1p * x1p
         let numerator = rx2 * ry2 - denominator
-        let coef = (largeArc != sweep ? 1 : -1) * sqrt(max(0, numerator / denominator))
+        let coef = (arc.largeArc != arc.sweep ? 1 : -1) * sqrt(max(0, numerator / denominator))
         let cxp = coef * (rx * y1p / ry)
         let cyp = coef * (-ry * x1p / rx)
         let cx = cosPhi * cxp - sinPhi * cyp + (p1.x + p2.x) / 2
@@ -609,10 +617,10 @@ private enum SVGPath {
             (x1p - cxp) / rx, (y1p - cyp) / ry,
             (-x1p - cxp) / rx, (-y1p - cyp) / ry
         )
-        if !sweep, delta > 0 {
+        if !arc.sweep, delta > 0 {
             delta -= 2 * .pi
         }
-        if sweep, delta < 0 {
+        if arc.sweep, delta < 0 {
             delta += 2 * .pi
         }
 

@@ -301,7 +301,9 @@ private struct LegendSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if isDrillDown {
-                Button(action: { onCategoryClick(nil) }) {
+                Button {
+                    onCategoryClick(nil)
+                } label: {
                     Label(
                         String(localized: "overview_back_to_categories"),
                         systemImage: "chevron.backward"
@@ -311,7 +313,9 @@ private struct LegendSection: View {
                 legendCard(items)
             } else {
                 ForEach(items.indices, id: \.self) { index in
-                    Button(action: { items[index].category.map { onCategoryClick($0) } }) {
+                    Button {
+                        items[index].category.map { onCategoryClick($0) }
+                    } label: {
                         legendRow(items[index])
                     }
                     .buttonStyle(.plain)
@@ -647,32 +651,32 @@ func demoStatsState(
         "PUSH": [
             DrillDateGroup(
                 date: today,
-                entries: [demoEntry(id: 1, name: "Отжимания", category: "PUSH", sets: 3, reps: 15, dayMillis: dayMillis(today))]
+                entries: [demoEntry(id: 1, name: "Отжимания", category: "PUSH", measurement: (3, 15, nil), dayMillis: dayMillis(today))]
             ),
             DrillDateGroup(
                 date: today.minus(value: 1, unit: DateTimeUnit.companion.DAY),
-                entries: [demoEntry(id: 2, name: "Отжимания на брусьях", category: "PUSH", sets: 3, reps: 10, dayMillis: dayMillis(today) - 86_400_000)]
+                entries: [demoEntry(id: 2, name: "Отжимания на брусьях", category: "PUSH", measurement: (3, 10, nil), dayMillis: dayMillis(today) - 86_400_000)]
             )
         ],
         "PULL": [
             DrillDateGroup(
                 date: today,
-                entries: [demoEntry(id: 3, name: "Подтягивания", category: "PULL", sets: 4, reps: 10, dayMillis: dayMillis(today))]
+                entries: [demoEntry(id: 3, name: "Подтягивания", category: "PULL", measurement: (4, 10, nil), dayMillis: dayMillis(today))]
             )
         ],
         "CORE": [
             DrillDateGroup(
                 date: today,
                 entries: [
-                    demoEntry(id: 4, name: "Скручивания", category: "CORE", sets: 3, reps: 12, dayMillis: dayMillis(today)),
-                    demoEntry(id: 5, name: "Планка", category: "CORE", sets: 2, reps: nil, durationSec: 90, dayMillis: dayMillis(today))
+                    demoEntry(id: 4, name: "Скручивания", category: "CORE", measurement: (3, 12, nil), dayMillis: dayMillis(today)),
+                    demoEntry(id: 5, name: "Планка", category: "CORE", measurement: (2, nil, 90), dayMillis: dayMillis(today))
                 ]
             )
         ],
         "CARDIO": [
             DrillDateGroup(
                 date: today,
-                entries: [demoEntry(id: 6, name: "Бег", category: "CARDIO", sets: 2, reps: nil, durationSec: 1800, dayMillis: dayMillis(today))]
+                entries: [demoEntry(id: 6, name: "Бег", category: "CARDIO", measurement: (2, nil, 1800), dayMillis: dayMillis(today))]
             )
         ]
     ]
@@ -695,17 +699,17 @@ func demoStatsState(
     )
 }
 
-/// Демо-запись drill-down: REPS при [reps], иначе TIME по [durationSec].
+/// Демо-запись drill-down: REPS при [measurement.reps], иначе TIME по
+/// [measurement.durationSec].
 private func demoEntry(
     id: Int64,
     name: String,
     category: String,
-    sets: Int32,
-    reps: Int32?,
-    durationSec: Int32? = nil,
+    measurement: (sets: Int32, reps: Int32?, durationSec: Int32?),
     dayMillis: Int64
 ) -> EntryWithExercise {
-    EntryWithExercise(
+    let (sets, reps, durationSec) = measurement
+    return EntryWithExercise(
         id: id,
         exerciseId: id,
         exerciseName: name,
