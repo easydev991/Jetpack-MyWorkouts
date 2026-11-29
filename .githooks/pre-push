@@ -12,3 +12,15 @@ if command -v swiftformat >/dev/null 2>&1; then
 else
   echo "Предупреждение: swiftformat не найден. Установите его с помощью 'brew install swiftformat'."
 fi
+
+# Проверка идиоматики Swift-кода перед push (конфиг .swiftlint.yml)
+if command -v swiftlint >/dev/null 2>&1; then
+  echo "Проверка идиоматики Swift-кода (swiftlint)..."
+  if ! swiftlint --quiet; then
+    echo "Ошибка: swiftlint нашёл нарушения. Исправьте их или ослабьте правило в .swiftlint.yml."
+    exit 1
+  fi
+  echo "Идиоматика Swift-кода в порядке."
+else
+  echo "Предупреждение: swiftlint не найден. Установите его с помощью 'brew install swiftlint'."
+fi

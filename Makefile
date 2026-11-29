@@ -374,12 +374,28 @@ rustore-commit:
 		.secrets/rustore-credentials.json ""
 
 # Настройка окружения
-## setup: Установка и настройка инструментов для локальной разработки (JDK, markdownlint-cli, swiftformat, git hooks)
+## setup: Установка и настройка инструментов для локальной разработки (JDK, markdownlint-cli, swiftformat, swiftlint, git hooks)
 setup:
 	@$(MAKE) _check_jdk
 	@$(MAKE) _check_markdownlint
 	@$(MAKE) _check_swiftformat
+	@$(MAKE) _check_swiftlint
 	@$(MAKE) setup_git_hooks
+
+## _check_swiftlint: Проверка swiftlint (нет бинаря — установка через brew, нет brew — понятная ошибка)
+_check_swiftlint:
+	@printf "$(YELLOW)Проверка swiftlint...$(RESET)\n"
+	@if ! command -v swiftlint >/dev/null 2>&1; then \
+		if command -v brew >/dev/null 2>&1; then \
+			printf "Установка swiftlint через Homebrew...\n"; \
+			brew install swiftlint; \
+		else \
+			printf "$(RED)Ошибка: swiftlint не найден, а Homebrew отсутствует. Установите Homebrew (https://brew.sh) и выполните 'brew install swiftlint'$(RESET)\n"; \
+			exit 1; \
+		fi; \
+	else \
+		printf "$(GREEN)swiftlint уже установлен$(RESET)\n"; \
+	fi
 
 ## _check_jdk: Проверка JDK 17 (требование сборки и detekt)
 _check_jdk:
@@ -450,10 +466,10 @@ setup_git_hooks:
 	@chmod +x .githooks/pre-commit .githooks/pre-push
 	@git config core.hooksPath .githooks
 	@printf "$(GREEN)Git hooks настроены: core.hooksPath = .githooks$(RESET)\n"
-	@printf "$(YELLOW)Теперь pre-commit хук проверяет схемы Room (bump версии) и чистоту домена и обновляет версии в README.md, pre-push — форматирование Swift (swiftformat --lint)$(RESET)\n"
+	@printf "$(YELLOW)Теперь pre-commit хук проверяет схемы Room (bump версии) и чистоту домена и обновляет версии в README.md, pre-push — форматирование Swift (swiftformat --lint) и идиоматику (swiftlint, ошибки блокируют)$(RESET)\n"
 
 # Запуск всех задач
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test guard_domain scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots setup _check_jdk _check_markdownlint _check_swiftformat update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
+.PHONY: help build clean test guard_domain scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab

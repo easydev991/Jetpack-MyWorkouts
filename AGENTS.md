@@ -191,10 +191,13 @@ folder-референсы): новый `.swift`-файл, положенный �
 `1BEDA20D-7854-4713-A7D0-39C370AF708F`; destination задаётся явно),
 `ios-screenshots` (fastlane-лейн `screenshots`, локали ru/en) и
 `format-ios` (swiftformat; Android-`format` Swift не трогает).
-**Перед коммитом Swift-части — `make format-ios`**; гейт —
+**Перед коммитом Swift-части — `make format-ios`**; гейты —
 pre-push-хук `swiftformat --lint .` (мягкий: бинаря нет —
 предупреждение, неформатированный код — push блокируется с подсказкой
-`make format-ios`).
+`make format-ios`) и `swiftlint` (конфиг `.swiftlint.yml` — канонический
+для pet-репозиториев SwiftUI-*, локальная секция разрешает `_` в
+type_name; ошибки — push блокируется, отсутствие бинаря —
+предупреждение). Установка обоих — `make setup`.
 
 **Тесты** — навык `swift-testing` (`.agents/skills/swift-testing`,
 проектный; в него перенесён глобальный ios-unit-testing и добавлены
