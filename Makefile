@@ -220,6 +220,33 @@ ios-screenshots:
 	@printf "$(YELLOW)Запуск fastlane-лейна screenshots (bundle exec, версия из Gemfile.lock)...$(RESET)\n"
 	$(BUNDLE_EXEC) fastlane screenshots
 
+## upload-screenshots: Загрузить существующие iOS-скриншоты в App Store Connect (лейн upload_screenshots)
+upload-screenshots:
+	@if [ ! -f fastlane/Fastfile ]; then \
+		printf "$(RED)fastlane/Fastfile не найден$(RESET)\n"; \
+		exit 1; \
+	fi
+	@printf "$(YELLOW)Загрузка скриншотов в App Store Connect...$(RESET)\n"
+	$(BUNDLE_EXEC) fastlane upload_screenshots
+
+## testflight: Собрать и отправить сборку iOS в TestFlight (лейн build_and_upload: match + bump номера сборки + upload + локальный откат версии)
+testflight:
+	@if [ ! -f fastlane/Fastfile ]; then \
+		printf "$(RED)fastlane/Fastfile не найден$(RESET)\n"; \
+		exit 1; \
+	fi
+	@printf "$(YELLOW)Сборка и публикация в TestFlight...$(RESET)\n"
+	$(BUNDLE_EXEC) fastlane build_and_upload
+
+## fastlane: Запустить меню команд fastlane (интерактивный выбор лейна)
+fastlane:
+	@if [ ! -f fastlane/Fastfile ]; then \
+		printf "$(RED)fastlane/Fastfile не найден$(RESET)\n"; \
+		exit 1; \
+	fi
+	@printf "$(YELLOW)Запуск меню команд fastlane...$(RESET)\n"
+	$(BUNDLE_EXEC) fastlane
+
 ## scripts-test: Запуск unit-тестов Python-скриптов
 scripts-test:
 	python3 -m unittest discover -s scripts -p "*_test.py"
@@ -472,4 +499,4 @@ setup_git_hooks:
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test guard_domain scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
+.PHONY: help build clean test guard_domain scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
