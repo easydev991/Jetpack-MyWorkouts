@@ -2612,23 +2612,6 @@
         }
       }
     },
-    "overview_legend_percent" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%ld%%"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%ld %%"
-          }
-        }
-      }
-    },
     "overview_months_separator" : {
       "extractionState" : "manual",
       "localizations" : {

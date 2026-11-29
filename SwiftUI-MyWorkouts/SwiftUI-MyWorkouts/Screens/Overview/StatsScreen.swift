@@ -154,10 +154,11 @@ private struct StatsLegendRow {
 }
 
 /// Процент строки легенды от базы её уровня — расчёт в ядре (percentOf),
-/// формат — ресурсом по локали (ru «N %», en «N%»).
+/// формат — FormatStyle percent по локали (ru «N %», en «N%»); локал-зависимый
+/// формат процента строковым ресурсом не выражается (варнинг Xcode).
 private func percentText(totalSets: Int32, baseSets: Int32) -> String {
     let percent = ComputeCategoryStatsKt.percentOf(totalSets: totalSets, baseSets: baseSets)
-    return String(localized: .overviewLegendPercent(Int(percent)))
+    return Int(percent).formatted(.percent)
 }
 
 /// Секторы доната: обзор — по категориям (цвет `colorArgb` из модели),
