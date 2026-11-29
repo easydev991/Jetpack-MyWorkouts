@@ -37,7 +37,7 @@ struct ActivityScreen: View {
                 streakSection
                 if state.visiblePeriods.count >= 2 {
                     Picker(
-                        String(localized: "overview_tab_activity"),
+                        String(localized: .overviewTabActivity),
                         selection: Binding(
                             get: { state.period },
                             set: onPeriodChange
@@ -96,11 +96,8 @@ struct ActivityScreen: View {
     /// Подпись рекорда «Рекорд серии: N дней» — общая для строки Lost
     /// и подписи на карточке (паритет recordLabel).
     private var recordLabel: String {
-        let days = String.localizedStringWithFormat(
-            String(localized: "overview_streak_days"),
-            state.recordStreakDays
-        )
-        return "\(String(localized: "overview_streak_record")) \(days)"
+        let days = String(localized: .overviewStreakDays(Int(state.recordStreakDays)))
+        return "\(String(localized: .overviewStreakRecord)) \(days)"
     }
 
     // MARK: - Шапка месяцев (паритет MonthsHeader, один видимый период)
@@ -111,7 +108,7 @@ struct ActivityScreen: View {
     private var monthsHeader: String {
         OverviewFormatting.formatMonthsHeader(
             heatmap: heatmap,
-            separator: String(localized: "overview_months_separator"),
+            separator: String(localized: .overviewMonthsSeparator),
             locale: .current
         )
     }
@@ -192,11 +189,8 @@ private struct StreakCardView: View {
     }
 
     private var recordLabel: String {
-        let days = String.localizedStringWithFormat(
-            String(localized: "overview_streak_days"),
-            recordStreakDays
-        )
-        return "\(String(localized: "overview_streak_record")) \(days)"
+        let days = String(localized: .overviewStreakDays(Int(recordStreakDays)))
+        return "\(String(localized: .overviewStreakRecord)) \(days)"
     }
 }
 
@@ -280,11 +274,11 @@ private struct LegendRowView: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(String(localized: "activity_less"))
+            Text(String(localized: .activityLess))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             swatches
-            Text(String(localized: "activity_more"))
+            Text(String(localized: .activityMore))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

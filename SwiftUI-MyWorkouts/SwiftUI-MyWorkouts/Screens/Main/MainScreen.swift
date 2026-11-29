@@ -60,11 +60,11 @@ struct EntryRowView: View {
             }
             if let weightKg = item.weightKg?.doubleValue, weightKg > 0 {
                 HStack {
-                    Text(String(localized: "entry_list_weight_label"))
+                    Text(String(localized: .entryListWeightLabel))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(String(format: String(localized: "entry_list_weight_value"), EntryValueFormatter.formatWeightKg(weightKg)))
+                    Text(String(localized: .entryListWeightValue(EntryValueFormatter.formatWeightKg(weightKg))))
                         .font(.subheadline)
                 }
             }
@@ -218,7 +218,7 @@ struct MainScreenContent: View {
                 }
             }
         }
-        .navigationTitle(String(localized: "workouts_title"))
+        .navigationTitle(String(localized: .workoutsTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if hasEntries {
@@ -227,7 +227,7 @@ struct MainScreenContent: View {
                         onOverviewClick()
                     } label: {
                         Image(systemName: "chart.pie.fill")
-                            .accessibilityLabel(String(localized: "a11y_open_overview"))
+                            .accessibilityLabel(String(localized: .a11YOpenOverview))
                     }
                 }
             }
@@ -236,7 +236,7 @@ struct MainScreenContent: View {
             fab
         }
         .alert(
-            String(localized: "entry_list_delete_dialog_title"),
+            String(localized: .entryListDeleteDialogTitle),
             isPresented: Binding(
                 get: { pendingItem != nil },
                 set: {
@@ -247,20 +247,20 @@ struct MainScreenContent: View {
             ),
             presenting: pendingItem
         ) { _ in
-            Button(String(localized: "entry_list_menu_delete"), role: .destructive) {
+            Button(String(localized: .entryListMenuDelete), role: .destructive) {
                 onConfirmDelete()
             }
-            Button(String(localized: "cancel"), role: .cancel) {
+            Button(String(localized: .cancel), role: .cancel) {
                 onCancelDelete()
             }
         } message: { item in
-            Text(String(format: String(localized: "entry_list_delete_dialog_message"), item.exerciseName))
+            Text(String(localized: .entryListDeleteDialogMessage(item.exerciseName)))
         }
     }
 
     /// Заглушка пустого состояния (паритет design Decision 6): один текст.
     private var emptyState: some View {
-        Text(String(localized: "entry_list_empty"))
+        Text(String(localized: .entryListEmpty))
             .font(.body)
             .foregroundStyle(.secondary)
             .padding(16)
@@ -271,7 +271,7 @@ struct MainScreenContent: View {
     private var fab: some View {
         FabButton(
             action: onAddEntryClick,
-            accessibilityLabel: String(localized: "add_workout")
+            accessibilityLabel: String(localized: .addWorkout)
         )
     }
 
@@ -282,10 +282,10 @@ struct MainScreenContent: View {
         let calendar = Calendar.current
         let sections = EntryListFormatting.groupEntriesByDate(entries, calendar: calendar)
         let today = Date()
-        let yesterdayLabel = String(localized: "entry_section_yesterday")
+        let yesterdayLabel = String(localized: .entrySectionYesterday)
         let currentYearFormatter = DateFormatter.shortSectionDate
         let archiveFormatter = DateFormatter.archiveSectionDate
-        let separator = String(localized: "entry_value_separator")
+        let separator = String(localized: .entryValueSeparator)
 
         return List {
             ForEach(sections, id: \.date) { section in
@@ -302,17 +302,17 @@ struct MainScreenContent: View {
                                 Button {
                                     onOpenDetails(item.id)
                                 } label: {
-                                    Label(String(localized: "entry_list_menu_view"), systemImage: "eye")
+                                    Label(String(localized: .entryListMenuView), systemImage: "eye")
                                 }
                                 Button {
                                     onEditEntryClick(item.id)
                                 } label: {
-                                    Label(String(localized: "entry_list_menu_edit"), systemImage: "pencil")
+                                    Label(String(localized: .entryListMenuEdit), systemImage: "pencil")
                                 }
                                 Button(role: .destructive) {
                                     onRequestDelete(item)
                                 } label: {
-                                    Label(String(localized: "entry_list_menu_delete"), systemImage: "trash")
+                                    Label(String(localized: .entryListMenuDelete), systemImage: "trash")
                                 }
                             }
                             .listRowSeparator(.hidden)

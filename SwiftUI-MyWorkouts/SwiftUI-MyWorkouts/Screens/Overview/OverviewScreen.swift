@@ -149,7 +149,7 @@ struct OverviewScreenContent: View {
         VStack(alignment: .leading, spacing: 8) {
             if hubState.visibleTabs.count >= 2 {
                 Picker(
-                    String(localized: "overview_title"),
+                    String(localized: .overviewTitle),
                     selection: Binding(
                         get: { hubState.selectedTab },
                         set: onSelectTab
@@ -171,7 +171,7 @@ struct OverviewScreenContent: View {
             tabContent
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .navigationTitle(String(localized: "overview_title"))
+        .navigationTitle(String(localized: .overviewTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -179,7 +179,7 @@ struct OverviewScreenContent: View {
                     onOpenSettings()
                 } label: {
                     Image(systemName: "gearshape")
-                        .accessibilityLabel(String(localized: "a11y_overview_settings"))
+                        .accessibilityLabel(String(localized: .a11YOverviewSettings))
                 }
             }
         }

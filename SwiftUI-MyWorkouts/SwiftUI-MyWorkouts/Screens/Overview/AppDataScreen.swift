@@ -67,16 +67,16 @@ struct AppDataScreen: View {
             )
         }
         .confirmationDialog(
-            String(localized: "delete_all_dialog_text"),
+            String(localized: .deleteAllDialogText),
             isPresented: $isDeleteDialogVisible,
             titleVisibility: .visible
         ) {
             Button(
-                String(localized: "delete"),
+                String(localized: .delete),
                 role: .destructive,
                 action: viewModel.deleteAllData
             )
-            Button(String(localized: "cancel"), role: .cancel) {}
+            Button(String(localized: .cancel), role: .cancel) {}
         }
         // Одноразовый результат операции — алерт с системной кнопкой
         // «OK» (паритет Toast), после показа канал сбрасывается (паритет
@@ -128,13 +128,13 @@ struct AppDataScreen: View {
     /// маппинга textResId в AppDataScreen.kt).
     private func resultMessage(_ result: AppDataResult) -> String {
         switch result {
-        case .exported: String(localized: "backup_created")
-        case .restored: String(localized: "backup_restored")
-        case .deleted: String(localized: "all_data_deleted")
-        case .errorExport: String(localized: "error_export_failed")
-        case .errorInvalidFile: String(localized: "error_invalid_backup")
-        case .errorImport: String(localized: "error_import_failed")
-        case .errorDelete: String(localized: "error_delete_failed")
+        case .exported: String(localized: .backupCreated)
+        case .restored: String(localized: .backupRestored)
+        case .deleted: String(localized: .allDataDeleted)
+        case .errorExport: String(localized: .errorExportFailed)
+        case .errorInvalidFile: String(localized: .errorInvalidBackup)
+        case .errorImport: String(localized: .errorImportFailed)
+        case .errorDelete: String(localized: .errorDeleteFailed)
         }
     }
 }
@@ -158,21 +158,21 @@ struct AppDataScreenContent: View {
         VStack(spacing: 16) {
             if hasData {
                 Button(
-                    String(localized: "create_backup"),
+                    String(localized: .createBackup),
                     action: onExportClick
                 )
                 .disabled(isBusy)
             }
 
             Button(
-                String(localized: "restore_from_backup"),
+                String(localized: .restoreFromBackup),
                 action: onRestoreClick
             )
             .disabled(isBusy)
 
             if hasData {
                 Button(
-                    String(localized: "delete_all_data"),
+                    String(localized: .deleteAllData),
                     role: .destructive,
                     action: onDeleteClick
                 )
@@ -181,7 +181,7 @@ struct AppDataScreenContent: View {
         }
         .buttonStyle(.borderedProminent)
         .animation(.default, value: hasData)
-        .navigationTitle(String(localized: "app_data"))
+        .navigationTitle(String(localized: .appData))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

@@ -58,10 +58,10 @@ struct MoreScreen: View {
             }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .navigationTitle(String(localized: "more_title"))
+        .navigationTitle(String(localized: .moreTitle))
         .navigationBarTitleDisplayMode(.inline)
         .alert(
-            String(localized: "feedback_no_email_client"),
+            String(localized: .feedbackNoEmailClient),
             isPresented: $isNoEmailClientAlertVisible
         ) {}
     }
@@ -70,14 +70,14 @@ struct MoreScreen: View {
 
     private var appearanceButton: some View {
         Button(
-            String(localized: "appearance_title"),
+            String(localized: .appearanceTitle),
             action: onNavigateAppearance
         )
     }
 
     private var appDataButton: some View {
         Button(
-            String(localized: "app_data"),
+            String(localized: .appData),
             action: onNavigateAppData
         )
     }
@@ -94,14 +94,14 @@ struct MoreScreen: View {
 
     private var feedbackButton: some View {
         Button(
-            String(localized: "feedback_send"),
+            String(localized: .feedbackSend),
             action: sendFeedback
         )
     }
 
     private var githubButton: some View {
         Button(
-            String(localized: "github_button"),
+            String(localized: .githubButton),
             action: openGitHub
         )
     }
@@ -129,15 +129,8 @@ struct MoreScreen: View {
         analytics.log(
             event: .UserAction(action: .SEND_FEEDBACK, value: nil)
         )
-        let subject = String(
-            format: String(localized: "feedback_subject"),
-            appDisplayName
-        )
-        let body = String(
-            format: String(localized: "feedback_body"),
-            UIDevice.current.systemVersion,
-            appVersion
-        )
+        let subject = String(localized: .feedbackSubject(appDisplayName))
+        let body = String(localized: .feedbackBody(UIDevice.current.systemVersion, appVersion))
         var components = URLComponents()
         components.scheme = "mailto"
         components.path = "easy_dev991@mail.ru"
@@ -183,10 +176,7 @@ struct MoreScreen: View {
     }
 
     private var appVersionText: String {
-        String(
-            format: String(localized: "app_version"),
-            appVersion
-        )
+        String(localized: .appVersion(appVersion))
     }
 }
 

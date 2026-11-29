@@ -157,7 +157,7 @@ private struct StatsLegendRow {
 /// формат — ресурсом по локали (ru «N %», en «N%»).
 private func percentText(totalSets: Int32, baseSets: Int32) -> String {
     let percent = ComputeCategoryStatsKt.percentOf(totalSets: totalSets, baseSets: baseSets)
-    return String(format: String(localized: "overview_legend_percent"), Int(percent))
+    return String(localized: .overviewLegendPercent(Int(percent)))
 }
 
 /// Секторы доната: обзор — по категориям (цвет `colorArgb` из модели),
@@ -261,7 +261,7 @@ private struct LegendSection: View {
                     onCategoryClick(nil)
                 } label: {
                     Label(
-                        String(localized: "overview_back_to_categories"),
+                        String(localized: .overviewBackToCategories),
                         systemImage: "chevron.backward"
                     )
                 }
@@ -343,15 +343,12 @@ private struct DrillEntryRow: View {
             }
             if let weightKg = entry.weightKg?.doubleValue, weightKg > 0 {
                 HStack {
-                    Text(String(localized: "entry_list_weight_label"))
+                    Text(String(localized: .entryListWeightLabel))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Text(String(
-                        format: String(localized: "entry_list_weight_value"),
-                        EntryValueFormatter.formatWeightKg(weightKg)
-                    ))
-                    .font(.subheadline)
+                    Text(String(localized: .entryListWeightValue(EntryValueFormatter.formatWeightKg(weightKg))))
+                        .font(.subheadline)
                 }
             }
             if let comment = entry.comment, !comment.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -396,10 +393,10 @@ private struct DrillEntriesList: View {
             date: KotlinDates.windowDate(date),
             today: KotlinDates.windowDate(today),
             calendar: Self.utcGregorian,
-            yesterdayLabel: String(localized: "entry_section_yesterday"),
+            yesterdayLabel: String(localized: .entrySectionYesterday),
             currentYearFormatter: .shortSectionDate,
             archiveFormatter: .archiveSectionDate
-        ) ?? String(localized: "entry_section_today")
+        ) ?? String(localized: .entrySectionToday)
     }
 
     /// Календарь секций — григорианский в UTC (даты окон в UTC, сверки
@@ -434,8 +431,8 @@ private struct StatsWindowPage: View {
                     DonutChartView(slices: [emptyDonutColor.toSlice()])
                         .padding(.vertical, 8)
                         .frame(maxWidth: .infinity)
-                        .accessibilityLabel(String(localized: "overview_stats_empty"))
-                    Text(String(localized: "overview_stats_empty"))
+                        .accessibilityLabel(String(localized: .overviewStatsEmpty))
+                    Text(String(localized: .overviewStatsEmpty))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -452,7 +449,7 @@ private struct StatsWindowPage: View {
                     DrillEntriesList(
                         groups: page.drillGroups[selected ?? ""] ?? [],
                         today: KotlinDates.todayLocalDate(),
-                        separator: String(localized: "entry_value_separator")
+                        separator: String(localized: .entryValueSeparator)
                     )
                 }
             }
@@ -498,7 +495,7 @@ struct StatsScreen: View {
         VStack(spacing: 6) {
             if state.visiblePeriods.count >= 2 {
                 Picker(
-                    String(localized: "overview_title"),
+                    String(localized: .overviewTitle),
                     selection: Binding(
                         get: { state.period },
                         set: onPeriodChange
@@ -549,7 +546,7 @@ struct StatsScreen: View {
             window: state.window,
             period: state.period,
             locale: .current,
-            separator: String(localized: "overview_months_separator")
+            separator: String(localized: .overviewMonthsSeparator)
         )
     }
 }

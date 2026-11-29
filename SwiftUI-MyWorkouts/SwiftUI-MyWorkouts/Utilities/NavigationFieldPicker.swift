@@ -31,7 +31,7 @@ struct NavigationFieldPicker<Option: Hashable>: View {
     let options: [FieldPickerOption<Option>]
 
     /// Заглушка пустого состояния — условная nil-строка (см. выше).
-    private let placeholder = String(localized: "field_not_selected")
+    private let placeholder = String(localized: .fieldNotSelected)
 
     var body: some View {
         Picker(title, selection: selectionBinding) {

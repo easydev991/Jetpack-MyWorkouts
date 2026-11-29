@@ -34,13 +34,13 @@ enum DurationFormatter {
         let hours = seconds / 3600
         let hoursText =
             hours > 0
-                ? String.localizedStringWithFormat(String(localized: "entry_duration_hours"), Int(hours))
+                ? String(localized: .entryDurationHours(Int(hours)))
                 : ""
         return formatDuration(
             seconds,
             hoursText: hoursText,
-            minutesShort: String(localized: "entry_duration_minutes_short"),
-            secondsShort: String(localized: "entry_duration_seconds_short")
+            minutesShort: String(localized: .entryDurationMinutesShort),
+            secondsShort: String(localized: .entryDurationSecondsShort)
         )
     }
 }

@@ -48,8 +48,8 @@ struct CategoryCreateScreenContent: View {
         form
             .navigationTitle(
                 uiState.isEditMode
-                    ? String(localized: "category_edit_title")
-                    : String(localized: "category_create_title")
+                    ? String(localized: .categoryEditTitle)
+                    : String(localized: .categoryCreateTitle)
             )
             .navigationBarTitleDisplayMode(.inline)
             // Перехват закрытия при несохранённых изменениях — общий
@@ -65,7 +65,7 @@ struct CategoryCreateScreenContent: View {
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                TextField(String(localized: "category_field_name"), text: Binding(
+                TextField(String(localized: .categoryFieldName), text: Binding(
                     get: { uiState.name ?? "" },
                     set: { onNameChange($0) }
                 ))
@@ -73,7 +73,7 @@ struct CategoryCreateScreenContent: View {
                 // Дубликат — подсказка под полем (паритет supportingText,
                 // spec «Валидация уникальности имени категории»).
                 if uiState.isDuplicateName {
-                    Text(String(localized: "category_error_duplicate"))
+                    Text(String(localized: .categoryErrorDuplicate))
                         .font(.caption)
                         .foregroundStyle(.red)
                 }
@@ -93,14 +93,14 @@ struct CategoryCreateScreenContent: View {
             Button {
                 onSaveClick()
             } label: {
-                Text(String(localized: "entry_save"))
+                Text(String(localized: .entrySave))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(!uiState.canSave)
 
             if uiState.isSaveError {
-                Text(String(localized: "category_save_error"))
+                Text(String(localized: .categorySaveError))
                     .font(.caption)
                     .foregroundStyle(.red)
             }
@@ -122,18 +122,18 @@ struct CategoryColorPicker: View {
 
     var body: some View {
         HStack {
-            Text(String(localized: "category_field_color"))
+            Text(String(localized: .categoryFieldColor))
             Spacer(minLength: 8)
             Button {
                 onRegenerateColorClick()
             } label: {
                 Image(systemName: "arrow.triangle.2.circlepath")
-                    .accessibilityLabel(String(localized: "category_color_regenerate"))
+                    .accessibilityLabel(String(localized: .categoryColorRegenerate))
             }
             Circle()
                 .fill(colorArgb.map(Color.init(argb:)) ?? Color.secondary.opacity(0.4))
                 .frame(width: 24, height: 24)
-                .accessibilityLabel(String(localized: "category_color_current"))
+                .accessibilityLabel(String(localized: .categoryColorCurrent))
         }
     }
 }

@@ -44,7 +44,7 @@ struct OverviewSettingsScreenContent: View {
     var body: some View {
         List {
             Section {
-                Text(String(localized: "overview_settings_subtitle"))
+                Text(String(localized: .overviewSettingsSubtitle))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .listRowSeparator(.hidden)
@@ -57,7 +57,7 @@ struct OverviewSettingsScreenContent: View {
                     Button {
                         onEnableAll()
                     } label: {
-                        Text(String(localized: "entry_visibility_enable_all"))
+                        Text(String(localized: .entryVisibilityEnableAll))
                             .frame(maxWidth: .infinity)
                             .multilineTextAlignment(.center)
                     }
@@ -66,7 +66,7 @@ struct OverviewSettingsScreenContent: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle(String(localized: "entry_settings_title"))
+        .navigationTitle(String(localized: .entrySettingsTitle))
         .navigationBarTitleDisplayMode(.inline)
     }
 

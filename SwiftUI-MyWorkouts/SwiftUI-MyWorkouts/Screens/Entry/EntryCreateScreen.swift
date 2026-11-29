@@ -77,8 +77,8 @@ struct EntryCreateScreenContent: View {
         form
             .navigationTitle(
                 uiState.isEditMode
-                    ? String(localized: "entry_edit_title")
-                    : String(localized: "entry_create_title")
+                    ? String(localized: .entryEditTitle)
+                    : String(localized: .entryCreateTitle)
             )
             .navigationBarTitleDisplayMode(.inline)
             // Перехват закрытия при несохранённых изменениях — общий
@@ -92,7 +92,7 @@ struct EntryCreateScreenContent: View {
                         onOpenSettings()
                     } label: {
                         Image(systemName: "gearshape")
-                            .accessibilityLabel(String(localized: "entry_settings_content_description"))
+                            .accessibilityLabel(String(localized: .entrySettingsContentDescription))
                     }
                 }
             }
@@ -111,7 +111,7 @@ struct EntryCreateScreenContent: View {
             if uiState.selectedExercise != nil {
                 if uiState.isSetsFieldVisible {
                     labeledTextField(
-                        label: String(localized: "entry_field_sets"),
+                        label: String(localized: .entryFieldSets),
                         text: Binding(
                             get: { uiState.setsText },
                             set: { onSetsChange($0) }
@@ -124,7 +124,7 @@ struct EntryCreateScreenContent: View {
 
                 if uiState.isWeightFieldVisible {
                     labeledTextField(
-                        label: String(localized: "entry_field_weight"),
+                        label: String(localized: .entryFieldWeight),
                         text: Binding(
                             get: { uiState.weightText },
                             set: { onWeightChange($0) }
@@ -136,7 +136,7 @@ struct EntryCreateScreenContent: View {
 
             if uiState.isDateFieldVisible {
                 DatePicker(
-                    String(localized: "entry_field_date"),
+                    String(localized: .entryFieldDate),
                     selection: Binding(
                         // Интероп-мост Kotlin LocalDate → Foundation Date:
                         // компоненты даты в текущем календаре (обратная
@@ -154,7 +154,7 @@ struct EntryCreateScreenContent: View {
 
             if uiState.isTimeFieldVisible {
                 DatePicker(
-                    String(localized: "entry_field_time"),
+                    String(localized: .entryFieldTime),
                     selection: timeBinding,
                     displayedComponents: .hourAndMinute
                 )
@@ -162,7 +162,7 @@ struct EntryCreateScreenContent: View {
 
             if uiState.isCommentFieldVisible {
                 labeledTextField(
-                    label: String(localized: "entry_field_comment"),
+                    label: String(localized: .entryFieldComment),
                     text: Binding(
                         get: { uiState.comment },
                         set: { onCommentChange($0) }
@@ -180,7 +180,7 @@ struct EntryCreateScreenContent: View {
         let measuredBy = uiState.selectedExercise?.measuredBy
         if measuredBy == ExerciseMeasuredBy.reps {
             labeledTextField(
-                label: String(localized: "entry_field_reps"),
+                label: String(localized: .entryFieldReps),
                 text: Binding(
                     get: { uiState.repsText },
                     set: { onRepsChange($0) }
@@ -198,7 +198,7 @@ struct EntryCreateScreenContent: View {
     /// leadingIcon DropdownMenuItem), `nil`/неизвестный — только текст.
     private var exerciseField: some View {
         NavigationFieldPicker(
-            title: String(localized: "entry_field_exercise"),
+            title: String(localized: .entryFieldExercise),
             selection: Binding(
                 get: { uiState.selectedExercise },
                 set: {
@@ -229,7 +229,7 @@ struct EntryCreateScreenContent: View {
     /// ресурсы) в каждом вводе символа давали осязаемый лаг.
     private var durationField: some View {
         NavigationFieldPicker(
-            title: String(localized: "entry_field_duration"),
+            title: String(localized: .entryFieldDuration),
             selection: Binding(
                 get: { uiState.durationSec },
                 set: { onDurationChange($0) }
@@ -294,7 +294,7 @@ struct EntryCreateScreenContent: View {
             Button {
                 onSaveClick()
             } label: {
-                Text(String(localized: "entry_save"))
+                Text(String(localized: .entrySave))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
@@ -303,7 +303,7 @@ struct EntryCreateScreenContent: View {
             saveHints
 
             if uiState.isSaveError {
-                Text(String(localized: "entry_save_error"))
+                Text(String(localized: .entrySaveError))
                     .font(.caption)
                     .foregroundStyle(.red)
             }
@@ -318,7 +318,7 @@ struct EntryCreateScreenContent: View {
     @ViewBuilder
     private var saveHints: some View {
         if uiState.isEntryMissing {
-            Text(String(localized: "entry_hint_entry_missing"))
+            Text(String(localized: .entryHintEntryMissing))
                 .font(.caption)
         }
         let hintKey = saveHintKey

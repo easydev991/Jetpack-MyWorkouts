@@ -185,32 +185,32 @@ struct ExercisesScreen: View {
         if let kind = trigger.exerciseDelete {
             switch kind {
             case .hasLinkedEntries:
-                return String(localized: "exercise_delete_error_used_in_workouts")
+                return String(localized: .exerciseDeleteErrorUsedInWorkouts)
             case .standardExercise:
-                return String(localized: "exercise_delete_error_standard")
+                return String(localized: .exerciseDeleteErrorStandard)
             case .lastActive:
-                return String(localized: "exercise_last_active_delete_error")
+                return String(localized: .exerciseLastActiveDeleteError)
             case .other:
-                return String(localized: "exercise_delete_error_generic")
+                return String(localized: .exerciseDeleteErrorGeneric)
             }
         }
         if trigger.exerciseArchive {
-            return String(localized: "exercise_last_active_archive_error")
+            return String(localized: .exerciseLastActiveArchiveError)
         }
         if let kind = trigger.categoryDelete {
             switch kind {
             case .usedByExercises:
-                return String(localized: "category_delete_error_used_by_exercises")
+                return String(localized: .categoryDeleteErrorUsedByExercises)
             case .standardCategory:
-                return String(localized: "category_delete_error_standard")
+                return String(localized: .categoryDeleteErrorStandard)
             case .lastActive:
-                return String(localized: "category_last_active_delete_error")
+                return String(localized: .categoryLastActiveDeleteError)
             case .other:
-                return String(localized: "category_delete_error_generic")
+                return String(localized: .categoryDeleteErrorGeneric)
             }
         }
         if trigger.categoryArchive {
-            return String(localized: "category_last_active_archive_error")
+            return String(localized: .categoryLastActiveArchiveError)
         }
         return nil
     }
@@ -307,7 +307,7 @@ struct ExercisesScreenContent: View {
                 }
             }
         }
-        .navigationTitle(String(localized: "exercises_title"))
+        .navigationTitle(String(localized: .exercisesTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if hasArchived {
@@ -316,7 +316,7 @@ struct ExercisesScreenContent: View {
                         onArchivedExercisesClick()
                     } label: {
                         Image(systemName: "archivebox")
-                            .accessibilityLabel(String(localized: "archive_title"))
+                            .accessibilityLabel(String(localized: .archiveTitle))
                     }
                 }
             }
@@ -324,7 +324,7 @@ struct ExercisesScreenContent: View {
         .overlay(alignment: .bottomTrailing) { fab }
         .overlay { archiveDialogs }
         .alert(
-            String(localized: "exercise_delete_dialog_title"),
+            String(localized: .exerciseDeleteDialogTitle),
             isPresented: Binding(
                 get: { pendingDeleteExercise != nil },
                 set: {
@@ -335,17 +335,17 @@ struct ExercisesScreenContent: View {
             ),
             presenting: pendingDeleteExercise
         ) { _ in
-            Button(String(localized: "exercise_delete_dialog_confirm"), role: .destructive) {
+            Button(String(localized: .exerciseDeleteDialogConfirm), role: .destructive) {
                 onConfirmDelete()
             }
-            Button(String(localized: "exercise_delete_dialog_cancel"), role: .cancel) {
+            Button(String(localized: .exerciseDeleteDialogCancel), role: .cancel) {
                 onCancelDelete()
             }
         } message: { exercise in
-            Text(String(format: String(localized: "exercise_delete_dialog_text"), exercise.name))
+            Text(String(localized: .exerciseDeleteDialogText(exercise.name)))
         }
         .alert(
-            String(localized: "category_delete_dialog_title"),
+            String(localized: .categoryDeleteDialogTitle),
             isPresented: Binding(
                 get: { pendingDeleteCategory != nil },
                 set: {
@@ -356,14 +356,14 @@ struct ExercisesScreenContent: View {
             ),
             presenting: pendingDeleteCategory
         ) { _ in
-            Button(String(localized: "delete"), role: .destructive) {
+            Button(String(localized: .delete), role: .destructive) {
                 onConfirmCategoryDelete()
             }
-            Button(String(localized: "cancel"), role: .cancel) {
+            Button(String(localized: .cancel), role: .cancel) {
                 onCancelCategoryDelete()
             }
         } message: { category in
-            Text(String(format: String(localized: "category_delete_dialog_text"), CategoryLabels.categoryLabel(category.name)))
+            Text(String(localized: .categoryDeleteDialogText(CategoryLabels.categoryLabel(category.name))))
         }
         // Свежий чекбокс на каждый открытый диалог архивации (паритет
         // remember-сброса suppress).
@@ -406,8 +406,8 @@ struct ExercisesScreenContent: View {
             get: { selectedTab },
             set: { onTabSelect($0) }
         )) {
-            Text(String(localized: "exercises_tab_exercises")).tag(ExercisesTab.exercises)
-            Text(String(localized: "exercises_tab_categories")).tag(ExercisesTab.categories)
+            Text(String(localized: .exercisesTabExercises)).tag(ExercisesTab.exercises)
+            Text(String(localized: .exercisesTabCategories)).tag(ExercisesTab.categories)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -427,8 +427,8 @@ struct ExercisesScreenContent: View {
                 }
             },
             accessibilityLabel: selectedTab == .categories
-                ? String(localized: "categories_add_category")
-                : String(localized: "exercises_add_exercise")
+                ? String(localized: .categoriesAddCategory)
+                : String(localized: .exercisesAddExercise)
         )
     }
 
@@ -437,7 +437,7 @@ struct ExercisesScreenContent: View {
     @ViewBuilder
     private func exercisesBody(_ success: ExercisesSuccessState) -> some View {
         if success.exercises.isEmpty {
-            emptyState(String(localized: "exercises_list_empty"))
+            emptyState(String(localized: .exercisesListEmpty))
         } else {
             exercisesList(success)
         }
@@ -468,20 +468,20 @@ struct ExercisesScreenContent: View {
             Button {
                 onRequestEdit(exercise)
             } label: {
-                Label(String(localized: "exercise_list_menu_edit"), systemImage: "pencil")
+                Label(String(localized: .exerciseListMenuEdit), systemImage: "pencil")
             }
         }
         if !isLastActive {
             Button {
                 onRequestArchive(exercise)
             } label: {
-                Label(String(localized: "exercise_list_menu_archive"), systemImage: "archivebox")
+                Label(String(localized: .exerciseListMenuArchive), systemImage: "archivebox")
             }
             if exercise.isCustom {
                 Button(role: .destructive) {
                     onRequestDelete(exercise)
                 } label: {
-                    Label(String(localized: "exercise_list_menu_delete"), systemImage: "trash")
+                    Label(String(localized: .exerciseListMenuDelete), systemImage: "trash")
                 }
             }
         }
@@ -492,7 +492,7 @@ struct ExercisesScreenContent: View {
     @ViewBuilder
     private func categoriesBody(_ success: ExercisesSuccessState) -> some View {
         if success.categories.isEmpty {
-            emptyState(String(localized: "categories_list_empty"))
+            emptyState(String(localized: .categoriesListEmpty))
         } else {
             categoriesList(success)
         }
@@ -523,20 +523,20 @@ struct ExercisesScreenContent: View {
             Button {
                 onRequestCategoryEdit(category)
             } label: {
-                Label(String(localized: "category_list_menu_edit"), systemImage: "pencil")
+                Label(String(localized: .categoryListMenuEdit), systemImage: "pencil")
             }
         }
         if !isLastActive {
             Button {
                 onRequestCategoryArchive(category)
             } label: {
-                Label(String(localized: "category_list_menu_archive"), systemImage: "archivebox")
+                Label(String(localized: .categoryListMenuArchive), systemImage: "archivebox")
             }
             if category.isCustom {
                 Button(role: .destructive) {
                     onRequestCategoryDelete(category)
                 } label: {
-                    Label(String(localized: "category_list_menu_delete"), systemImage: "trash")
+                    Label(String(localized: .categoryListMenuDelete), systemImage: "trash")
                 }
             }
         }
@@ -575,12 +575,9 @@ struct ExercisesScreenContent: View {
         if let success = successState {
             if let exercise = success.exercises.first(where: { $0.id == success.pendingArchiveId }) {
                 ArchiveConfirmDialog(
-                    title: String(localized: "exercise_archive_dialog_title"),
-                    message: String(
-                        format: String(localized: "exercise_archive_dialog_text"),
-                        exercise.name
-                    ),
-                    confirmTitle: String(localized: "exercise_archive_dialog_confirm"),
+                    title: String(localized: .exerciseArchiveDialogTitle),
+                    message: String(localized: .exerciseArchiveDialogText(exercise.name)),
+                    confirmTitle: String(localized: .exerciseArchiveDialogConfirm),
                     suppressChecked: $suppressExerciseArchive,
                     onConfirm: { onConfirmArchive(suppressExerciseArchive) },
                     onCancel: onCancelArchive
@@ -589,12 +586,9 @@ struct ExercisesScreenContent: View {
             }
             if let category = success.categories.first(where: { $0.id == success.pendingCategoryArchiveId }) {
                 ArchiveConfirmDialog(
-                    title: String(localized: "category_archive_dialog_title"),
-                    message: String(
-                        format: String(localized: "category_archive_dialog_text"),
-                        CategoryLabels.categoryLabel(category.name)
-                    ),
-                    confirmTitle: String(localized: "category_archive_dialog_confirm"),
+                    title: String(localized: .categoryArchiveDialogTitle),
+                    message: String(localized: .categoryArchiveDialogText(CategoryLabels.categoryLabel(category.name))),
+                    confirmTitle: String(localized: .categoryArchiveDialogConfirm),
                     suppressChecked: $suppressCategoryArchive,
                     onConfirm: { onConfirmCategoryArchive(suppressCategoryArchive) },
                     onCancel: onCancelCategoryArchive
@@ -628,11 +622,11 @@ private struct ArchiveConfirmDialog: View {
                     .font(.headline)
                 Text(message)
                     .font(.subheadline)
-                Toggle(String(localized: "exercise_archive_dont_show_again"), isOn: suppressChecked)
+                Toggle(String(localized: .exerciseArchiveDontShowAgain), isOn: suppressChecked)
                     .font(.subheadline)
                 HStack(spacing: 16) {
                     Spacer()
-                    Button(String(localized: "cancel"), action: onCancel)
+                    Button(String(localized: .cancel), action: onCancel)
                     Button(confirmTitle, action: onConfirm)
                 }
                 .font(.headline)

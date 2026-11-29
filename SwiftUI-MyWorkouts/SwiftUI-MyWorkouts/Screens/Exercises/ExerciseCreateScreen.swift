@@ -60,8 +60,8 @@ struct ExerciseCreateScreenContent: View {
         form
             .navigationTitle(
                 uiState.isEditMode
-                    ? String(localized: "exercise_edit_title")
-                    : String(localized: "exercise_create_title")
+                    ? String(localized: .exerciseEditTitle)
+                    : String(localized: .exerciseCreateTitle)
             )
             .navigationBarTitleDisplayMode(.inline)
             // Перехват закрытия при несохранённых изменениях — общий
@@ -77,7 +77,7 @@ struct ExerciseCreateScreenContent: View {
     /// категория, тип измерения, комментарий.
     private var form: some View {
         Form {
-            TextField(String(localized: "exercise_field_name"), text: Binding(
+            TextField(String(localized: .exerciseFieldName), text: Binding(
                 get: { uiState.name ?? "" },
                 set: { onNameChange($0) }
             ))
@@ -91,7 +91,7 @@ struct ExerciseCreateScreenContent: View {
 
             measuredByField
 
-            TextField(String(localized: "exercise_field_comment"), text: Binding(
+            TextField(String(localized: .exerciseFieldComment), text: Binding(
                 get: { uiState.comment ?? "" },
                 set: { onCommentChange($0) }
             ), axis: .vertical)
@@ -104,7 +104,7 @@ struct ExerciseCreateScreenContent: View {
     /// лейблы стандартных, кастомные — имя как есть.
     private var categoryField: some View {
         NavigationFieldPicker(
-            title: String(localized: "exercise_field_category"),
+            title: String(localized: .exerciseFieldCategory),
             selection: Binding(
                 get: { uiState.categoryName },
                 set: {
@@ -129,8 +129,8 @@ struct ExerciseCreateScreenContent: View {
             get: { uiState.measuredBy === ExerciseMeasuredBy.reps ? 0 : 1 },
             set: { onMeasuredByChange($0 == 0 ? ExerciseMeasuredBy.reps : ExerciseMeasuredBy.time) }
         )) {
-            Text(String(localized: "exercise_measured_by_reps")).tag(0)
-            Text(String(localized: "exercise_measured_by_time")).tag(1)
+            Text(String(localized: .exerciseMeasuredByReps)).tag(0)
+            Text(String(localized: .exerciseMeasuredByTime)).tag(1)
         }
         .pickerStyle(.segmented)
     }
@@ -142,18 +142,18 @@ struct ExerciseCreateScreenContent: View {
             Button {
                 onSaveClick()
             } label: {
-                Text(String(localized: "entry_save"))
+                Text(String(localized: .entrySave))
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(!uiState.canSave)
 
             if uiState.isExerciseMissing {
-                Text(String(localized: "exercise_hint_exercise_missing"))
+                Text(String(localized: .exerciseHintExerciseMissing))
                     .font(.caption)
             }
             if uiState.isSaveError {
-                Text(String(localized: "exercise_save_error"))
+                Text(String(localized: .exerciseSaveError))
                     .font(.caption)
                     .foregroundStyle(.red)
             }
@@ -182,7 +182,7 @@ struct ExerciseIconPickerSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(String(localized: "exercise_field_icon"))
+            Text(String(localized: .exerciseFieldIcon))
                 .font(.headline)
                 .foregroundStyle(.secondary)
             LazyVGrid(columns: columns, spacing: 16) {
@@ -203,7 +203,7 @@ struct ExerciseIconPickerSection: View {
                             .scaledToFit()
                             .frame(width: 36, height: 36)
                             .foregroundStyle(.secondary)
-                            .accessibilityLabel(String(localized: "exercise_icon_picker_no_icon"))
+                            .accessibilityLabel(String(localized: .exerciseIconPickerNoIcon))
                     }
                 }
                 .buttonStyle(.plain)

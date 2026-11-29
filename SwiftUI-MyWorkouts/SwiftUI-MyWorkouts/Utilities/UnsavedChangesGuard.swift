@@ -27,24 +27,24 @@ struct UnsavedChangesGuard: ViewModifier {
                             attemptClose()
                         } label: {
                             Image(systemName: "chevron.backward")
-                                .accessibilityLabel(String(localized: "back"))
+                                .accessibilityLabel(String(localized: .back))
                         }
                     }
                 }
             }
             .alert(
-                String(localized: "entry_confirm_close_dialog_title"),
+                String(localized: .entryConfirmCloseDialogTitle),
                 isPresented: $showConfirmDialog
             ) {
-                Button(String(localized: "entry_confirm_close"), role: .destructive) {
+                Button(String(localized: .entryConfirmClose), role: .destructive) {
                     showConfirmDialog = false
                     onClose()
                 }
-                Button(String(localized: "cancel"), role: .cancel) {
+                Button(String(localized: .cancel), role: .cancel) {
                     showConfirmDialog = false
                 }
             } message: {
-                Text(String(localized: "entry_confirm_close_dialog_message"))
+                Text(String(localized: .entryConfirmCloseDialogMessage))
             }
     }
 

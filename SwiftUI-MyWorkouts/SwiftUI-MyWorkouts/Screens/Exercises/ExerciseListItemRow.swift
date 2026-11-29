@@ -48,8 +48,8 @@ struct ExerciseListItemRow: View {
     /// ExerciseMeasuredBy; значений два — REPS/TIME).
     private var measuredByLabel: String {
         if exercise.measuredBy === ExerciseMeasuredBy.reps {
-            return String(localized: "exercise_measured_by_reps")
+            return String(localized: .exerciseMeasuredByReps)
         }
-        return String(localized: "exercise_measured_by_time")
+        return String(localized: .exerciseMeasuredByTime)
     }
 }

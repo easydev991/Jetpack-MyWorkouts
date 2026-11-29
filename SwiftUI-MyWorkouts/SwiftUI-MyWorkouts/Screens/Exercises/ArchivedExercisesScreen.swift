@@ -73,7 +73,7 @@ struct ArchivedExercisesScreenContent: View {
                 Color.clear
             }
         }
-        .navigationTitle(String(localized: "archive_title"))
+        .navigationTitle(String(localized: .archiveTitle))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -105,8 +105,8 @@ struct ArchivedExercisesScreenContent: View {
             get: { selectedTab },
             set: { onTabSelect($0) }
         )) {
-            Text(String(localized: "exercises_tab_exercises")).tag(ArchivedTab.exercises)
-            Text(String(localized: "exercises_tab_categories")).tag(ArchivedTab.categories)
+            Text(String(localized: .exercisesTabExercises)).tag(ArchivedTab.exercises)
+            Text(String(localized: .exercisesTabCategories)).tag(ArchivedTab.categories)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -117,7 +117,7 @@ struct ArchivedExercisesScreenContent: View {
     /// Заглушка пустого архива: «В архиве пусто» по центру (паритет
     /// ArchivedEmptyStub), показывается только когда пусты ОБЕ коллекции.
     private var emptyStub: some View {
-        Text(String(localized: "archived_exercises_empty"))
+        Text(String(localized: .archivedExercisesEmpty))
             .font(.body)
             .foregroundStyle(.secondary)
             .padding(16)
@@ -135,7 +135,7 @@ struct ArchivedExercisesScreenContent: View {
                             onUnarchiveExercise(exercise.id)
                         } label: {
                             Label(
-                                String(localized: "exercise_list_menu_unarchive"),
+                                String(localized: .exerciseListMenuUnarchive),
                                 systemImage: "tray.and.arrow.up"
                             )
                         }
@@ -156,7 +156,7 @@ struct ArchivedExercisesScreenContent: View {
                             onUnarchiveCategory(category.id)
                         } label: {
                             Label(
-                                String(localized: "exercise_list_menu_unarchive"),
+                                String(localized: .exerciseListMenuUnarchive),
                                 systemImage: "tray.and.arrow.up"
                             )
                         }

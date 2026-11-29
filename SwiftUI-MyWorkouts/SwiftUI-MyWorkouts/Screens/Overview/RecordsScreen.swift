@@ -14,19 +14,19 @@ struct RecordsScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Picker(
-                    String(localized: "overview_tab_records"),
+                    String(localized: .overviewTabRecords),
                     selection: Binding(
                         get: { state.mode },
                         set: onModeChange
                     )
                 ) {
-                    Text(String(localized: "records_mode_per_set")).tag(RecordsMode.perSet)
-                    Text(String(localized: "records_mode_per_day")).tag(RecordsMode.perDay)
+                    Text(String(localized: .recordsModePerSet)).tag(RecordsMode.perSet)
+                    Text(String(localized: .recordsModePerDay)).tag(RecordsMode.perDay)
                 }
                 .pickerStyle(.segmented)
 
                 if state.records.isEmpty {
-                    Text(String(localized: "records_empty"))
+                    Text(String(localized: .recordsEmpty))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -70,10 +70,7 @@ private struct RecordRowView: View {
     /// для секунд (паритет recordValueText).
     private var valueText: String {
         if record.measuredBy == .reps {
-            return String.localizedStringWithFormat(
-                String(localized: "overview_unit_reps"),
-                Int(record.value)
-            )
+            return String(localized: .overviewUnitReps(Int(record.value)))
         }
         return DurationFormatter.formatDurationLocalized(record.value)
     }
@@ -89,7 +86,7 @@ private struct RecordRowView: View {
         return EntryListFormatting.sectionDateLabel(
             date: date,
             today: today,
-            yesterdayLabel: String(localized: "entry_section_yesterday"),
+            yesterdayLabel: String(localized: .entrySectionYesterday),
             currentYearFormatter: .shortSectionDate,
             archiveFormatter: .archiveSectionDate
         ) ?? DateFormatter.shortSectionDate.string(from: date)

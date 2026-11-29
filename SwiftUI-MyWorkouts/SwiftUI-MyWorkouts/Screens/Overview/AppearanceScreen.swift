@@ -27,7 +27,7 @@ struct AppearanceScreen: View {
             .padding()
         }
         .scrollBounceBehavior(.basedOnSize)
-        .navigationTitle(String(localized: "appearance_title"))
+        .navigationTitle(String(localized: .appearanceTitle))
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -36,20 +36,20 @@ struct AppearanceScreen: View {
     /// несёт лейбл пикера).
     private var themePicker: some View {
         HStack(spacing: 12) {
-            Text(String(localized: "app_theme"))
+            Text(String(localized: .appTheme))
                 .bold()
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityHidden(true)
             Picker(
-                String(localized: "app_theme"),
+                String(localized: .appTheme),
                 selection: Binding(
                     get: { viewModel.uiState.theme },
                     set: { viewModel.updateTheme(theme: $0) }
                 )
             ) {
-                Text(String(localized: "light")).tag(AppTheme.light)
-                Text(String(localized: "dark")).tag(AppTheme.dark)
-                Text(String(localized: "system")).tag(AppTheme.system)
+                Text(String(localized: .light)).tag(AppTheme.light)
+                Text(String(localized: .dark)).tag(AppTheme.dark)
+                Text(String(localized: .system)).tag(AppTheme.system)
             }
             .accessibilityAddTraits(.isButton)
         }

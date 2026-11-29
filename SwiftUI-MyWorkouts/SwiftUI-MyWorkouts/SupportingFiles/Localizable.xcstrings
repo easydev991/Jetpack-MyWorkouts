@@ -2494,6 +2494,7 @@
       }
     },
     "field_not_selected" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {

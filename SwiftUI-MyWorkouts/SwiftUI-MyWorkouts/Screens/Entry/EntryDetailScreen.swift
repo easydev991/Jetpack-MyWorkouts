@@ -64,7 +64,7 @@ struct EntryDetailScreenContent: View {
             case let .success(item):
                 EntryDetailContentView(item: item)
             case .error:
-                Text(String(localized: "entry_detail_not_found"))
+                Text(String(localized: .entryDetailNotFound))
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -72,7 +72,7 @@ struct EntryDetailScreenContent: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(String(localized: "entry_detail_title"))
+        .navigationTitle(String(localized: .entryDetailTitle))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showActions {
@@ -81,7 +81,7 @@ struct EntryDetailScreenContent: View {
                         onEditClick()
                     } label: {
                         Image(systemName: "pencil")
-                            .accessibilityLabel(String(localized: "entry_list_menu_edit"))
+                            .accessibilityLabel(String(localized: .entryListMenuEdit))
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -89,13 +89,13 @@ struct EntryDetailScreenContent: View {
                         onDeleteClick()
                     } label: {
                         Image(systemName: "trash")
-                            .accessibilityLabel(String(localized: "entry_list_menu_delete"))
+                            .accessibilityLabel(String(localized: .entryListMenuDelete))
                     }
                 }
             }
         }
         .alert(
-            String(localized: "entry_list_delete_dialog_title"),
+            String(localized: .entryListDeleteDialogTitle),
             isPresented: Binding(
                 get: { pendingDelete && showActions },
                 set: {
@@ -106,14 +106,14 @@ struct EntryDetailScreenContent: View {
             ),
             presenting: successItem
         ) { _ in
-            Button(String(localized: "entry_list_menu_delete"), role: .destructive) {
+            Button(String(localized: .entryListMenuDelete), role: .destructive) {
                 onDeleteConfirm()
             }
-            Button(String(localized: "cancel"), role: .cancel) {
+            Button(String(localized: .cancel), role: .cancel) {
                 onDeleteDismiss()
             }
         } message: { item in
-            Text(String(format: String(localized: "entry_list_delete_dialog_message"), item.exerciseName))
+            Text(String(localized: .entryListDeleteDialogMessage(item.exerciseName)))
         }
     }
 
@@ -139,12 +139,12 @@ struct EntryDetailContentView: View {
         let weightSuffix: String? = item.weightKg.flatMap { weight in
             let weightKg = weight.doubleValue
             guard weightKg > 0 else { return nil }
-            return String(format: String(localized: "entry_details_weight_suffix"), EntryValueFormatter.formatWeightKg(weightKg))
+            return String(localized: .entryDetailsWeightSuffix(EntryValueFormatter.formatWeightKg(weightKg)))
         }
         return EntryValueFormatter.formatEntryDetailsValue(
             sets: item.sets,
             value: value,
-            separator: String(localized: "entry_value_separator"),
+            separator: String(localized: .entryValueSeparator),
             weightSuffix: weightSuffix
         )
     }
