@@ -222,7 +222,6 @@ struct ExerciseIconPickerSection: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .disabled(isSelected)
                 }
             }
         }

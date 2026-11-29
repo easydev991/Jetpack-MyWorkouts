@@ -457,3 +457,42 @@ README (design D7; эталон SwiftUI-Days)
   идут от Xcode-таргетов с подчёркиванием. Проверено локально: 0 ошибок,
   6 некритичных warning'ов (не блокируют), хук зелёный. Синхронизация
   конфига из канона — sync-командой (дорабатывается отдельно вне change'а).
+- [x] 13.9 Иконки контекст-меню записи на главном (замечание владельца
+  29.11 из TestFlight-сборки, design D10 п.7): кнопки `.contextMenu`
+  строки записи были строковыми — без иконок, в Android-паритете у
+  каждого пункта `leadingIcon` (Visibility/Edit/Delete). Фикс:
+  `Label(_, systemImage:)` — `eye`/`pencil`/`trash` (паритет меню
+  каталога упражнений, где `Label(systemImage:)` уже используется).
+  Коммит `3cf7192` (сквошен владельцем в `e5ab099`).
+- [x] 13.10 Дедуп месяцев в шапке хитмапа «Активности» (баг на
+  скриншоте 6 capture-прогона 29.11, design D10 п.8): шапка
+  дедуплицировалась по epochDays (по дню записи) — несколько
+  тренировок одного месяца повторяли название («Ноябрь – Ноябрь –
+  Ноябрь – Ноябрь»); в Android-паритете — `YearMonth.distinct()`.
+  Фикс: дедуп по году+месяцу; логика вынесена в чистую функцию
+  `OverviewFormatting.formatMonthsHeader` + 3 unit-теста Swift Testing
+  (паритет androidTest'ов MonthsHeader в ActivityScreenTest.kt) —
+  до рефакторинга private-свойство View тестам недоступно.
+  Коммиты `f5bd29b`, `ae5f06b`.
+- [x] 13.11 Скриншот-тест под многострочный комментарий (падение
+  capture-прогона после реворка форм 13.4, design D10 п.9): Return в
+  растущем поле вставляет перенос и не снимает клавиатуру — assert
+  «Клавиатура в кадре формы» падал, попытки `"\n"` из `typeInto`
+  добавляли хвостовые переносы в сохранённый комментарий («Новая
+  запись не найдена в списке»). Фикс: параметр `dismissAfter` у
+  `typeInto` (комментарий — `false`), IME гасится переводом фокуса на
+  однострочное поле «Доп. вес» (`.decimalPad`, Return завершает ввод),
+  фолбэки — интерактивный dismiss свайпом и прежний цикл.
+  Коммит `6118016`.
+- [x] 13.12 Группировка file-level чистых функций iOS в enum-namespace
+  (антипаттерн «функции в случайных файлах», решение владельца 29.11,
+  design D10 п.10): 16 file-level функций сгруппированы в 6 namespace'
+  Utilities со static-функциями (стиль `DurationFormatter`) —
+  `CategoryColorGenerator` (hue-кольцо и HSV↔ARGB),
+  `KotlinDates` (todayLocalDate, windowDate), `OverviewFormatting`
+  (formatStatsWindowLabel, formatMonthsHeader),
+  `EntryListFormatting` (groupEntriesByDate, sectionDateLabel),
+  `CategoryLabels` (categoryLabel), `FlowCollectors` (firstFlowValue),
+  `OverviewDemoData` (demoStatsState, demoHeatmap; private-хелперы
+  внутри своих экранов не тронуты). Прогон MCP: сборка зелёная, 79/79
+  затронутых тестов (8 suite'ов) зелёные.
