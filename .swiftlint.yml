@@ -1,7 +1,10 @@
 # Канонический конфиг SwiftLint для pet-репозиториев SwiftUI-*.
-# Источник истины — только этот файл: в репозитории конфиг копируется
-# командой sync-swiftlint-for-petprojects и коммитится там штатно.
-# Правка конфига = правка здесь + запуск sync-команды + коммит в репо.
+# Источник истины — my-tools: этот файл плюс override-ы локальных дополнений
+# configs/swiftlint-overrides/<Repo>.yml.
+# .swiftlint.yml в репозитории — сгенерированная копия (sync-swiftlint-for-petprojects):
+# руками не править, правка затёрта следующим sync; копия коммитится там штатно.
+# Правка конфига = правка канона или override в my-tools + запуск sync-команды
+# + коммит сгенерированной копии в репо.
 #
 # Принцип связки: за форматирование отвечает swiftformat (.swiftformat в каждом
 # репо), за swiftlint — идиоматика и потенциальные баги. Поэтому всё, что
@@ -27,7 +30,6 @@ disabled_rules:
   - opening_brace
   - statement_position
   - switch_case_on_newline
-  - todo
   - trailing_comma
   - trailing_newline
   - trailing_whitespace
@@ -48,4 +50,56 @@ large_tuple:
   warning: 3
 excluded:
   - "**/.build"
+  - "**/build"
   - "**/SnapshotHelper.swift"
+# Локальное дополнение репо (сохраняется при sync): правила MyWorkouts.
+# included нужен потому, что в корне репозитория лежат черновики агентов
+# .zcode/drafts/*.swift — без included swiftlint из корня линтит и их.
+# severity error — pre-push блокирует только ошибки.
+# В regex отступы — [ \t]*, а не \s*: \s в custom_rules переходит через перевод строки.
+included:
+  - "SwiftUI-MyWorkouts"
+custom_rules:
+  nslocalizedstring_banned:
+    name: "NSLocalizedString запрещён"
+    regex: '\bNSLocalizedString\b'
+    message: "Локализация — только String(localized:) (навык ios-localization)."
+    severity: error
+  back_button_hidden_true:
+    name: "navigationBarBackButtonHidden(true) запрещён"
+    regex: 'navigationBarBackButtonHidden\(\s*true\s*\)'
+    message: "Скрывает и поп-жест; допустимо только условие несохранённых изменений (AGENTS.md, iOS)."
+    severity: error
+  bottom_bar_background:
+    name: "Подложка нижней панели"
+    regex: '\.background\(\s*\.bar\b'
+    message: "Нижние панели (safeAreaInset) — без подложек (AGENTS.md, iOS)."
+    severity: error
+  file_level_func:
+    name: "File-level функция вне enum-namespace"
+    regex: '^(?![ \t])(?!(private|fileprivate)\b)[^\n]*\bfunc\s+\w+\s*(\(|<)'
+    message: "Утилитные функции — enum-namespace со static в Utilities/; private-хелперы экрана остаются private (AGENTS.md, iOS)."
+    severity: error
+    excluded: '(Tests?/|SnapshotHelper\.swift)'
+  xctest_outside_ui_tests:
+    name: "XCTest вне UI-тестов"
+    regex: '^[ \t]*import XCTest\b'
+    message: "Unit — Swift Testing; XCTest — только UI-автоматизация (навык swift-testing)."
+    severity: error
+    excluded: '(UITests/|SnapshotHelper\.swift)'
+  test_without_description:
+    name: "@Test без описания"
+    regex: '^[ \t]*@Test[ \t]*(\([ \t]*\))?[ \t]*$'
+    message: "У каждого теста — описание на русском: @Test(\"…\") (навык swift-testing)."
+    severity: error
+  test_description_not_russian:
+    name: "Описание @Test не на русском"
+    regex: '@Test\([ \t]*"(?:(?![\p{Cyrillic}])[^"])*"[ \t]*[,)]'
+    message: "Описание теста — на русском (навык swift-testing)."
+    severity: error
+  nslog_literal_not_russian:
+    name: "Сообщение NSLog не на русском"
+    regex: '\bNSLog\(\s*"(?:(?![\p{Cyrillic}])[^"\\])+(?=["\\])'
+    message: "Логи — на русском (AGENTS.md); многострочные вызовы правило не видит."
+    severity: error
+    excluded: 'SnapshotHelper\.swift'
