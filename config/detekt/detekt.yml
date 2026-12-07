@@ -1,5 +1,5 @@
 build:
-  maxIssues: 5  # Нельзя повышать без прямого согласования с владельцем репо
+  maxIssues: 0  # Рост лимита или baseline — только с явного указания владельца репо
   excludeCorrectable: false
   weights:
     # complexity: 2
@@ -67,7 +67,7 @@ comments:
     endOfSentenceFormat: '([.?!][ \t\n\r\f<])|([.?!:]$)'
   KDocReferencesNonPublicProperty:
     active: false
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
   OutdatedDocumentation:
     active: false
     matchTypeParameters: true
@@ -75,7 +75,7 @@ comments:
     allowParamOnConstructorProperties: false
   UndocumentedPublicClass:
     active: false
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     searchInNestedClass: true
     searchInInnerClass: true
     searchInInnerObject: true
@@ -83,11 +83,11 @@ comments:
     searchInProtectedClass: false
   UndocumentedPublicFunction:
     active: false
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     searchProtectedFunction: false
   UndocumentedPublicProperty:
     active: false
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     searchProtectedProperty: false
 
 complexity:
@@ -125,7 +125,7 @@ complexity:
     ignoredLabels: []
   LargeClass:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     threshold: 600
   LongMethod:
     active: true
@@ -160,14 +160,14 @@ complexity:
     active: false
   StringLiteralDuplication:
     active: false
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     threshold: 3
     ignoreAnnotation: true
     excludeStringsWithLessThan5Characters: true
     ignoreStringsRegex: '$^'
   TooManyFunctions:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**', '**/db/**Dao.kt', '**/viewmodel/**ViewModel.kt']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**', '**/db/**Dao.kt', '**/viewmodel/**ViewModel.kt']
     thresholdInFiles: 11
     thresholdInClasses: 11
     thresholdInInterfaces: 11
@@ -245,7 +245,7 @@ exceptions:
       - 'toString'
   InstanceOfCheckForException:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
   NotImplementedDeclaration:
     active: false
   ObjectExtendsThrowable:
@@ -271,7 +271,7 @@ exceptions:
     active: false
   ThrowingExceptionsWithoutMessageOrCause:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     exceptions:
       - 'ArrayIndexOutOfBoundsException'
       - 'Exception'
@@ -286,7 +286,7 @@ exceptions:
     active: true
   TooGenericExceptionCaught:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     exceptionNames:
       - 'ArrayIndexOutOfBoundsException'
       - 'Error'
@@ -332,9 +332,10 @@ naming:
     minimumFunctionNameLength: 3
   FunctionNaming:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
-    # Разрешаем camelCase для всех функций, включая Composable с большой буквы
-    functionPattern: '[a-zA-Z][a-zA-Z0-9]*'
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
+    # Разрешаем camelCase для всех функций, включая Composable с большой
+    # буквы, и snake_case для имён тестов (решение 7 плана lint-contour)
+    functionPattern: '[a-zA-Z][a-zA-Z0-9_]*'
     excludeClassPattern: '$^'
   FunctionParameterNaming:
     active: true
@@ -391,10 +392,10 @@ performance:
     threshold: 3
   ForEachOnRange:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
   SpreadOperator:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
   UnnecessaryPartOfBinaryExpression:
     active: false
   UnnecessaryTemporaryInstantiation:
@@ -470,7 +471,7 @@ potential-bugs:
     active: true
   LateinitUsage:
     active: false
-    excludes: ['**/test/**', '**/androidTest/**']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**']
     ignoreOnClassesPattern: ''
   MapGetWithNotNullAssertionOperator:
     active: true
@@ -497,7 +498,6 @@ potential-bugs:
     active: true
   UnsafeCallOnNullableType:
     active: true
-    excludes: ['**/test/**', '**/androidTest/**']
   UnsafeCast:
     active: true
   UnusedUnaryOperator:
@@ -604,8 +604,14 @@ style:
       - reason: 'println does not allow you to configure the output stream. Use a logger instead.'
         value: 'kotlin.io.println'
   ForbiddenSuppress:
-    active: false
-    rules: []
+    active: true
+    # Запрет @Suppress для правил архитектуры: новые нарушения исправляются,
+    # а не подавляются (лимит maxIssues: 0, легаси — в baseline :shared).
+    rules:
+      - 'ForbiddenImport'
+      - 'UnsafeCallOnNullableType'
+      - 'ForbiddenComment'
+      - 'UseCheckNotNull'
   ForbiddenVoid:
     active: true
     ignoreOverridden: false
@@ -622,7 +628,7 @@ style:
     active: true
     # *Preview*.kt — compose-превью состоят из литеральных sample-значений
     # (даты, длительности) — как Color.kt, это данные для отображения
-    excludes: ['**/test/**', '**/androidTest/**', '**/*.kts', '**/Color.kt', '**/Theme.kt', '**/*Preview*.kt']
+    excludes: ['**/test/**', '**/androidTest/**', '**/testRustore/**', '**/*.kts', '**/Color.kt', '**/Theme.kt', '**/*Preview*.kt']
     ignoreNumbers:
       - '-1'
       - '0'

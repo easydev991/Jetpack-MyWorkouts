@@ -18,7 +18,10 @@ import com.myworkouts.domain.review.ReviewFlowLauncher
  */
 object ReviewFlowLauncherFactory {
     /**
-     * Создаёт лаунчер review-флоу для github-сборки.
+     * Создаёт лаунчер review-флоу для github-сборки. Контекст принимается
+     * только для совпадения сигнатуры с rustore-вариантом (design D1) и
+     * сознательно не используется — имя `ignored` sanctioned detekt
+     * (`UnusedParameter`: allowedNames).
      */
-    fun create(context: Context): ReviewFlowLauncher = GithubNoOpReviewLauncher()
+    fun create(ignored: Context): ReviewFlowLauncher = GithubNoOpReviewLauncher()
 }

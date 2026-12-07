@@ -19,7 +19,7 @@ struct CoreOutcomeTests {
 
     @Test("FK-отказ deleteExercise (реальный вызов ядра): бокс-канал — failure, имя класса в описании и message")
     func deleteExerciseLinkedEntriesFailureViaBoxChannel() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExerciseWithEntry(repository)
 
         let (value, error) = await deleteOutcome(repository, id: customId)
@@ -104,7 +104,7 @@ struct CoreOutcomeTests {
 
     @Test("Реальный Success-бокс — не failure и не распознаёт исключения")
     func realSuccessBoxIsNotFailure() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let box = try #require(
             await captureResultBox { repository.getAllExercises(completionHandler: $0) },
             "Success-бокс должен быть снят с реального репозитория (nil — вызов не удался, тест не состоялся)"
@@ -138,15 +138,6 @@ struct CoreOutcomeTests {
 
     /// In-memory БД + репозиторий со стандартным набором — тест не затирает
     /// данные приложения на симуляторе.
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     /// Снимает Result-бокс suspend-вызова реального репозитория (успех).
     private func captureResultBox(
         _ call: (@escaping (Any?, (any Error)?) -> Void) -> Void

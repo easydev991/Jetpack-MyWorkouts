@@ -30,14 +30,15 @@ make android-test   # androidTest (JUnit 4) на эмуляторе
 make memory-check   # только LeakCanary-тест (нужен эмулятор)
 ```
 
-- **Точечный прогон** в разработке — класс затронутого экрана. JVM:
-  `./gradlew testGithubDebugUnitTest --tests "<FQN>"` (голое
-  `testDebugUnitTest` — «Ambiguous task name»; `FLAVOR=rustore` →
-  `testRustoreDebugUnitTest`). androidTest: `--tests` с
-  `connectedDebugAndroidTest` НЕ работает — только runner-arguments:
-  `./gradlew :app:connectedGithubDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class='<FQN>'`
-  (метод — через `#`). Полный синтаксис фильтров — `references/running-tests.md`
+- **Точечный прогон** в разработке — класс затронутого экрана, одной
+  командой: `make test-one CLASS=<FQN> [METHOD=<имя>] [FLAVOR=rustore]`.
+  Source set (JVM / androidTest / commonTest `:shared`) определяется по
+  файлу класса; прогон идёт с `--rerun-tasks`, отчёт проверяется на
+  непустоту и свежесть автоматически (0 тестов и старый XML — ошибка).
+  Сырые gradle-команды и синтаксис фильтров — `references/running-tests.md`
   обоих скиллов.
+- **Гейт `:shared`** — `make test-kmp`: JVM и iOS-таргеты подряд со
+  сверкой тест-каунтов (0 тестов и расхождение таргетов — ошибка).
 - **Полный прогон** — перед коммитом задачи и перед релизом (ловит
   регрессии в соседних экранах). Полный `make android-test` не гоняет
   leak-регрессию (исключена `notClass`-фильтром) — перед релизом

@@ -75,39 +75,7 @@ class RootScreenTest {
     @Test
     fun app_when_navigating_overview_and_settings_then_bottom_bar_hidden_and_back_returns() {
         // Given — запись в файловой БД: список непустой, кнопка обзора видна
-        val uniqueName = "ОбзорНав-${System.currentTimeMillis() % 100_000L}"
-        insertIntoAppDatabase { repository ->
-            val now = System.currentTimeMillis()
-            val id =
-                repository
-                    .addExercise(
-                        Exercise(
-                            id = 0L,
-                            name = uniqueName,
-                            category = "PUSH",
-                            isCustom = true,
-                            comment = null,
-                            createdAt = now,
-                            measuredBy = ExerciseMeasuredBy.REPS
-                        )
-                    ).getOrThrow()
-            repository
-                .addEntry(
-                    ExerciseEntry(
-                        id = 0L,
-                        exerciseId = id,
-                        workoutId = null,
-                        date = now,
-                        sets = 1,
-                        reps = 10,
-                        weightKg = null,
-                        durationSec = null,
-                        comment = null,
-                        createdAt = now,
-                        modifiedAt = now
-                    )
-                ).getOrThrow()
-        }
+        insertEntryWithExercise("ОбзорНав-${System.currentTimeMillis() % 100_000L}")
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
             composeTestRule
                 .onAllNodesWithContentDescription(context.getString(R.string.a11y_open_overview))
@@ -122,12 +90,7 @@ class RootScreenTest {
         composeTestRule.waitForIdle()
 
         // Then — обзор открыт, нижний бар скрыт («Ещё» живёт только в баре)
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.overview_title))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText(context.getString(R.string.more_title))
-            .assertCountEquals(0)
+        assertOverviewShown()
 
         // When — шестерёнка → настройки обзора
         composeTestRule
@@ -139,9 +102,7 @@ class RootScreenTest {
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_settings_title))
             .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText(context.getString(R.string.more_title))
-            .assertCountEquals(0)
+        assertMoreTabAbsent()
 
         // When — «назад» в TopAppBar
         composeTestRule
@@ -150,12 +111,7 @@ class RootScreenTest {
         composeTestRule.waitForIdle()
 
         // Then — обзор снова, бар скрыт
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.overview_title))
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText(context.getString(R.string.more_title))
-            .assertCountEquals(0)
+        assertOverviewShown()
 
         // When — системный back с обзора
         composeTestRule.runOnIdle {
@@ -188,5 +144,56 @@ class RootScreenTest {
             )
         runBlocking { insert(repository) }
         database.close()
+    }
+
+    /** Сид: одно кастомное упражнение с именем [name] и одна запись на сегодня. */
+    private fun insertEntryWithExercise(name: String) {
+        insertIntoAppDatabase { repository ->
+            val now = System.currentTimeMillis()
+            val id =
+                repository
+                    .addExercise(
+                        Exercise(
+                            id = 0L,
+                            name = name,
+                            category = "PUSH",
+                            isCustom = true,
+                            comment = null,
+                            createdAt = now,
+                            measuredBy = ExerciseMeasuredBy.REPS
+                        )
+                    ).getOrThrow()
+            repository
+                .addEntry(
+                    ExerciseEntry(
+                        id = 0L,
+                        exerciseId = id,
+                        workoutId = null,
+                        date = now,
+                        sets = 1,
+                        reps = 10,
+                        weightKg = null,
+                        durationSec = null,
+                        comment = null,
+                        createdAt = now,
+                        modifiedAt = now
+                    )
+                ).getOrThrow()
+        }
+    }
+
+    /** Обзор открыт, вкладка «Ещё» (нижний бар) отсутствует. */
+    private fun assertOverviewShown() {
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.overview_title))
+            .assertIsDisplayed()
+        assertMoreTabAbsent()
+    }
+
+    /** Вкладка «Ещё» не показана (нижний бар скрыт). */
+    private fun assertMoreTabAbsent() {
+        composeTestRule
+            .onAllNodesWithText(context.getString(R.string.more_title))
+            .assertCountEquals(0)
     }
 }

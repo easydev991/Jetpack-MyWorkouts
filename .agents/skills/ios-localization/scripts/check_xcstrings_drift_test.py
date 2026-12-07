@@ -21,6 +21,8 @@ CATALOG_REL = "SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/SupportingFiles/Localizable
 MISSING = "в коде, но нет в каталоге"
 NO_LOC = "в коде, но нет перевода ru+en"
 BAD_PLURAL = "plural без полного набора форм"
+NOT_SNAKE = "ключи не в snake_case"
+UNUSED = "ключи без ссылок"
 
 
 def load_module():
@@ -72,6 +74,62 @@ class GateTest(unittest.TestCase):
 
     def key_entry(self, langs: dict) -> dict:
         return {"localizations": {lang: unit for lang, unit in langs.items()}}
+
+    # --- обратное направление: формат ключей и протухшие ключи ---
+
+    def test_non_snake_keys_reported(self):
+        # "" и "🔥" — служебные, не сообщаются; прочий не-snake_case — нарушение.
+        catalog = {
+            "BadKey": self.key_entry({"ru": string_unit("х"), "en": string_unit("x")}),
+            "": self.key_entry({"ru": string_unit(""), "en": string_unit("")}),
+            "🔥": self.key_entry({"ru": string_unit("🔥"), "en": string_unit("🔥")}),
+        }
+        root = self.make_repo(['let a = String(localized: "BadKey")'], catalog)
+        result = self.run_gate(root)
+        self.assertEqual(result.returncode, 1)
+        reports = self.reports(result.stdout)
+        self.assertIn("BadKey", reports[NOT_SNAKE])
+        self.assertNotIn('"🔥"', reports[NOT_SNAKE])
+        self.assertNotIn('""', reports[NOT_SNAKE])
+
+    def test_unused_key_reported(self):
+        root = self.make_repo(['let a = String(localized: "live_key")'], {"rot_key": self.key_entry({"ru": string_unit("х"), "en": string_unit("x")})})
+        result = self.run_gate(root)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("rot_key", self.reports(result.stdout)[UNUSED])
+        self.assertNotIn("live_key", self.reports(result.stdout)[UNUSED])
+
+    def test_dynamic_literal_and_symbol_count_as_used(self):
+        # Ключ лежит в коде литералом вне вызова String(localized:) — используется;
+        # ключ через сгенерированный Xcode символ .camelCase — тоже используется.
+        catalog = {
+            "dyn_key": self.key_entry({"ru": string_unit("х"), "en": string_unit("x")}),
+            "sym_key_one": self.key_entry({"ru": string_unit("х"), "en": string_unit("x")}),
+            "rot_key": self.key_entry({"ru": string_unit("х"), "en": string_unit("x")}),
+        }
+        swift = 'let s: String = tab.labelKey == "dyn_key" ? "" : ""\nlet t = String(localized: .symKeyOne)'
+        root = self.make_repo([swift], catalog)
+        result = self.run_gate(root)
+        reports = self.reports(result.stdout)
+        self.assertEqual(reports[UNUSED], "rot_key")
+        self.assertEqual(result.returncode, 1)
+
+    def test_allowlisted_keys_not_reported(self):
+        # Эвристика ключ→символ расходится с генерацией Xcode (a11Y...) —
+        # a11y-ключи и системный app_name в allowlist'е скрипта.
+        catalog = {k: self.key_entry({"ru": string_unit("х"), "en": string_unit("x")}) for k in ("a11y_open_overview", "a11y_overview_settings", "app_name")}
+        root = self.make_repo([], catalog)
+        result = self.run_gate(root)
+        self.assertEqual(result.returncode, 0, result.stdout)
+        reports = self.reports(result.stdout)
+        self.assertEqual(reports[UNUSED], "—")
+        self.assertEqual(reports[NOT_SNAKE], "—")
+
+    def test_snake_case_clean_on_real_format(self):
+        catalog = {"ok_key": self.key_entry({"ru": string_unit("х"), "en": string_unit("x")})}
+        root = self.make_repo(['let a = String(localized: "ok_key")'], catalog)
+        result = self.run_gate(root)
+        self.assertEqual(self.reports(result.stdout)[NOT_SNAKE], "—")
 
     # --- поиск корня ---
 
@@ -143,7 +201,7 @@ class GateTest(unittest.TestCase):
         root = self.make_repo(['let a = String(localized: "present_key")'], catalog)
         result = self.run_gate(root)
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(self.reports(result.stdout), {MISSING: "—", NO_LOC: "—", BAD_PLURAL: "—"})
+        self.assertEqual(self.reports(result.stdout), {MISSING: "—", NO_LOC: "—", BAD_PLURAL: "—", NOT_SNAKE: "—", UNUSED: "—"})
 
     def test_malformed_catalog_json_exit_2(self):
         root = self.tmp / "broken-repo"

@@ -19,15 +19,6 @@ struct EntryDetailViewModelTests {
 
     /// In-memory БД + репозиторий со стандартным набором — тест не затирает
     /// данные приложения на симуляторе.
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     /// Снимок каталога (первая эмиссия exercises-флоу) — после него БД
     /// открыта и prepopulate отработал.
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
@@ -99,7 +90,7 @@ struct EntryDetailViewModelTests {
     /// До первой эмиссии репозитория состояние — Loading.
     @Test("До первой эмиссии состояние — Loading")
     func initialStateIsLoading() {
-        let viewModel = makeViewModel(repository: makeRepository(), entryId: 1)
+        let viewModel = makeViewModel(repository: TestRepositories.makeRepository(), entryId: 1)
 
         guard case .loading = viewModel.uiState else {
             Issue.record("Ожидался Loading, получено: \(viewModel.uiState)")
@@ -110,7 +101,7 @@ struct EntryDetailViewModelTests {
     /// После эмиссии — Success с деталями записи (id совпадает).
     @Test("После эмиссии состояние — Success с деталями записи")
     func successAfterEmissionContainsEntry() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         let entryId = try await addEntry(repository, exercise: exercise)
@@ -130,7 +121,7 @@ struct EntryDetailViewModelTests {
     /// Несуществующий id (nil от entryById) — состояние error («не найдена»).
     @Test("Несуществующий id — состояние error")
     func missingEntryIsError() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         _ = await firstCatalog(of: repository) // БД открыта, prepopulate отработал
 
         let viewModel = makeViewModel(repository: repository, entryId: 999)
@@ -150,7 +141,7 @@ struct EntryDetailViewModelTests {
     /// requestDelete открывает алерт, cancelDelete закрывает без удаления.
     @Test("cancelDelete закрывает алерт и не удаляет запись")
     func cancelDeleteKeepsEntry() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         let entryId = try await addEntry(repository, exercise: exercise)
@@ -178,7 +169,7 @@ struct EntryDetailViewModelTests {
     /// алерт закрыт, реактивное состояние уходит в error (nil-эмиссия).
     @Test("confirmDelete удаляет запись и зовёт onDeleted")
     func confirmDeletePopsAndEmitsNil() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         let entryId = try await addEntry(repository, exercise: exercise)

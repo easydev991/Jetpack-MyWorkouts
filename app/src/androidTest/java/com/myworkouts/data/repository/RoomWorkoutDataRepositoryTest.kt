@@ -638,7 +638,8 @@ class RoomWorkoutDataRepositoryTest {
 
             // Then
             assertTrue(result.isSuccess)
-            val fetched = repository.getEntry(id).getOrThrow()!!
+            val fetched =
+                checkNotNull(repository.getEntry(id).getOrThrow()) { "Запись $id не найдена после обновления" }
             assertEquals(5, fetched.sets)
             assertEquals(8, fetched.reps)
             // createdAt не должен меняться
@@ -1043,8 +1044,7 @@ class RoomWorkoutDataRepositoryTest {
             // Then — success с полной доменной моделью
             assertTrue(result.isSuccess)
             val exercise = result.getOrThrow()
-            assertNotNull(exercise)
-            assertEquals(expectedId, exercise!!.id)
+            assertEquals(expectedId, checkNotNull(exercise) { "Упражнение не найдено" }.id)
             assertEquals("Подтягивания", exercise.name)
             assertEquals("PULL", exercise.category)
             assertFalse("Стандартное упражнение из setUp — isCustom=false", exercise.isCustom)
@@ -1222,35 +1222,20 @@ class RoomWorkoutDataRepositoryTest {
             val olderEntryId =
                 repository
                     .addEntry(
-                        ExerciseEntry(
-                            id = 0L,
-                            exerciseId = 1L,
-                            workoutId = null,
-                            date = 1_700_000_000_000L,
-                            sets = 4,
-                            reps = 10,
-                            weightKg = null,
-                            durationSec = null,
-                            comment = null,
-                            createdAt = 1L,
-                            modifiedAt = 1L
-                        )
+                        historyEntry(HistoryEntrySeed(exerciseId = 1L, date = 1_700_000_000_000L))
                     ).getOrThrow()
             val newerEntryId =
                 repository
                     .addEntry(
-                        ExerciseEntry(
-                            id = 0L,
-                            exerciseId = timeExerciseId,
-                            workoutId = null,
-                            date = 1_700_000_100_000L,
-                            sets = 1,
-                            reps = null,
-                            weightKg = null,
-                            durationSec = 60,
-                            comment = null,
-                            createdAt = 2L,
-                            modifiedAt = 2L
+                        historyEntry(
+                            HistoryEntrySeed(
+                                exerciseId = timeExerciseId,
+                                date = 1_700_000_100_000L,
+                                sets = 1,
+                                reps = null,
+                                durationSec = 60,
+                                createdAt = 2L
+                            )
                         )
                     ).getOrThrow()
 
@@ -2003,27 +1988,31 @@ class RoomWorkoutDataRepositoryTest {
 
     // Снимок истории упражнения (entry-prefilled-reps-and-duration, задача 1.3).
 
+    /** Шаблон записи для тестов истории — data class (detekt LongParameterList: ignoreDataClasses). */
+    private data class HistoryEntrySeed(
+        val exerciseId: Long,
+        val date: Long,
+        val sets: Int = 4,
+        val reps: Int? = 10,
+        val weightKg: Double? = null,
+        val durationSec: Int? = null,
+        val createdAt: Long = 1L
+    )
+
     /** Шаблон записи для тестов истории: поля переопределяются copy-стилем. */
-    private fun historyEntry(
-        exerciseId: Long,
-        date: Long,
-        reps: Int? = 10,
-        weightKg: Double? = null,
-        durationSec: Int? = null,
-        createdAt: Long = 1L
-    ): ExerciseEntry =
+    private fun historyEntry(seed: HistoryEntrySeed): ExerciseEntry =
         ExerciseEntry(
             id = 0L,
-            exerciseId = exerciseId,
+            exerciseId = seed.exerciseId,
             workoutId = null,
-            date = date,
-            sets = 4,
-            reps = reps,
-            weightKg = weightKg,
-            durationSec = durationSec,
+            date = seed.date,
+            sets = seed.sets,
+            reps = seed.reps,
+            weightKg = seed.weightKg,
+            durationSec = seed.durationSec,
             comment = null,
-            createdAt = createdAt,
-            modifiedAt = createdAt
+            createdAt = seed.createdAt,
+            modifiedAt = seed.createdAt
         )
 
     /**
@@ -2037,9 +2026,9 @@ class RoomWorkoutDataRepositoryTest {
             val oldest = 1_700_000_000_000L
             val middle = 1_700_000_100_000L
             val newest = 1_700_000_200_000L
-            repository.addEntry(historyEntry(exerciseId = 1L, date = oldest))
-            repository.addEntry(historyEntry(exerciseId = 1L, date = newest))
-            repository.addEntry(historyEntry(exerciseId = 1L, date = middle))
+            repository.addEntry(historyEntry(HistoryEntrySeed(exerciseId = 1L, date = oldest)))
+            repository.addEntry(historyEntry(HistoryEntrySeed(exerciseId = 1L, date = newest)))
+            repository.addEntry(historyEntry(HistoryEntrySeed(exerciseId = 1L, date = middle)))
 
             // When
             val result = repository.exerciseHistory(exerciseId = 1L)

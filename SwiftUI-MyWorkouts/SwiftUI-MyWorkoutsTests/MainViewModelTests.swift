@@ -16,15 +16,6 @@ struct MainViewModelTests {
     /// In-memory БД + репозиторий со стандартным набором (паритет
     /// DatabaseInteropSmokeTests.makeDatabase) — тест не затирает данные
     /// приложения на симуляторе.
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     /// Снимок каталога (первая эмиссия exercises-флоу) — после него БД
     /// открыта и prepopulate отработал.
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
@@ -90,7 +81,7 @@ struct MainViewModelTests {
     /// state_initial_before_subscription_then_loading).
     @Test("До первой эмиссии состояние — Loading")
     func initialStateIsLoadingBeforeFirstEmission() {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let viewModel = MainViewModel(repository: repository)
 
         guard case .loading = viewModel.uiState else {
@@ -104,7 +95,7 @@ struct MainViewModelTests {
     /// state_when_subscribed_then_success_with_entries).
     @Test("После эмиссии состояние — Success с записями, отсортированными по дате убыванию")
     func successAfterEmissionContainsSeededEntriesSortedByDateDesc() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps },
@@ -140,7 +131,7 @@ struct MainViewModelTests {
     /// success_when_entries_empty_then_entries_is_empty).
     @Test("Пустой репозиторий даёт Success с пустым списком записей")
     func emptyRepositoryYieldsSuccessWithEmptyEntries() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         _ = await firstCatalog(of: repository)
 
         let viewModel = MainViewModel(repository: repository)
@@ -161,7 +152,7 @@ struct MainViewModelTests {
     /// (паритет request_delete_then_pending_delete_id_set).
     @Test("requestDelete выставляет pendingDeleteId и не трогает список")
     func requestDeleteSetsPendingDeleteId() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         try await addEntry(repository, exercise: exercise, date: 1_721_000_000_000, sets: 4, reps: 10)
@@ -196,7 +187,7 @@ struct MainViewModelTests {
     /// (паритет cancel_delete_clears_pending_without_calling_delete).
     @Test("cancelDelete очищает pending без вызова deleteEntry")
     func cancelDeleteClearsPendingWithoutDeleting() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         try await addEntry(repository, exercise: exercise, date: 1_721_000_000_000, sets: 4, reps: 10)
@@ -231,7 +222,7 @@ struct MainViewModelTests {
     /// pending (паритет confirm_delete_calls_delete_entry_and_clears_pending).
     @Test("confirmDelete удаляет запись и очищает pending")
     func confirmDeleteRemovesEntryAndClearsPending() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         try await addEntry(repository, exercise: exercise, date: 1_721_000_000_000, sets: 4, reps: 10)

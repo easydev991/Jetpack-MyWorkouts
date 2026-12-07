@@ -1071,28 +1071,31 @@ class EntryCreateScreenTest {
     /** Миллисы «[days] дней назад» — записи различаются датами, порядок строгий. */
     private fun daysAgoMillis(days: Long): Long = System.currentTimeMillis() - days * 86_400_000L
 
+    /** Параметры записи истории — data class (detekt LongParameterList: ignoreDataClasses). */
+    private data class HistoryEntrySeed(
+        val exerciseId: Long,
+        val date: Long,
+        val reps: Int?,
+        val weightKg: Double?,
+        val createdAt: Long,
+        val durationSec: Int? = null
+    )
+
     /** Запись истории с фиксированными подходами (2) — не пересекаются
      * с сохраняемой в тестах (3). */
-    private fun historyEntry(
-        exerciseId: Long,
-        date: Long,
-        reps: Int?,
-        weightKg: Double?,
-        createdAt: Long,
-        durationSec: Int? = null
-    ): ExerciseEntry =
+    private fun historyEntry(seed: HistoryEntrySeed): ExerciseEntry =
         ExerciseEntry(
             id = 0L,
-            exerciseId = exerciseId,
+            exerciseId = seed.exerciseId,
             workoutId = null,
-            date = date,
+            date = seed.date,
             sets = 2,
-            reps = reps,
-            weightKg = weightKg,
-            durationSec = durationSec,
+            reps = seed.reps,
+            weightKg = seed.weightKg,
+            durationSec = seed.durationSec,
             comment = null,
-            createdAt = createdAt,
-            modifiedAt = createdAt
+            createdAt = seed.createdAt,
+            modifiedAt = seed.createdAt
         )
 
     /** Каталожное упражнение харнесса: значимы имя, тип измерения и порядок создания. */
@@ -1132,11 +1135,38 @@ class EntryCreateScreenTest {
                     .addExercise(exercise("Планка", "CORE", ExerciseMeasuredBy.TIME, createdAt = 3L))
                     .getOrThrow()
             val add: suspend (ExerciseEntry) -> Unit = { repository.addEntry(it).getOrThrow() }
-            add(historyEntry(repsWithHistoryId, daysAgoMillis(4), reps = 6, weightKg = 15.0, createdAt = 1L))
-            add(historyEntry(repsWithHistoryId, daysAgoMillis(3), reps = 8, weightKg = 20.0, createdAt = 2L))
-            add(historyEntry(repsWithHistoryId, daysAgoMillis(2), reps = 10, weightKg = 25.0, createdAt = 3L))
-            add(historyEntry(repsWithHistoryId, daysAgoMillis(1), reps = 12, weightKg = null, createdAt = 4L))
-            add(historyEntry(timeId, daysAgoMillis(1), reps = null, weightKg = null, durationSec = 90, createdAt = 5L))
+            add(
+                historyEntry(
+                    HistoryEntrySeed(repsWithHistoryId, daysAgoMillis(4), reps = 6, weightKg = 15.0, createdAt = 1L)
+                )
+            )
+            add(
+                historyEntry(
+                    HistoryEntrySeed(repsWithHistoryId, daysAgoMillis(3), reps = 8, weightKg = 20.0, createdAt = 2L)
+                )
+            )
+            add(
+                historyEntry(
+                    HistoryEntrySeed(repsWithHistoryId, daysAgoMillis(2), reps = 10, weightKg = 25.0, createdAt = 3L)
+                )
+            )
+            add(
+                historyEntry(
+                    HistoryEntrySeed(repsWithHistoryId, daysAgoMillis(1), reps = 12, weightKg = null, createdAt = 4L)
+                )
+            )
+            add(
+                historyEntry(
+                    HistoryEntrySeed(
+                        timeId,
+                        daysAgoMillis(1),
+                        reps = null,
+                        weightKg = null,
+                        durationSec = 90,
+                        createdAt = 5L
+                    )
+                )
+            )
         }
 
     /**

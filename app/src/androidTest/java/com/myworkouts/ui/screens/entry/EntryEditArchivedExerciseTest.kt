@@ -132,9 +132,8 @@ class EntryEditArchivedExerciseTest {
         // Запись в БД могла опередить навигацию (Main добирается до onSaved
         // после разблокировки потока): короткий добор без исключения —
         // чтобы assert ниже не падал на чистой гонке сигналов.
-        val deadline = System.currentTimeMillis() + 2_000
-        while (!backClicked() && System.currentTimeMillis() < deadline) {
-            Thread.sleep(10)
+        runCatching {
+            composeTestRule.waitUntil(2_000) { backClicked() }
         }
     }
 
@@ -251,20 +250,7 @@ class EntryEditArchivedExerciseTest {
         // Given — запись с архивным упражнением X открыта на редактирование
         seedArchivedEntry()
         var backClicked by mutableStateOf(false)
-        var currentViewModel by mutableStateOf(
-            EntryCreateViewModel(
-                repository = repository,
-                nowProvider = { System.currentTimeMillis() },
-                entryId = entryId,
-                dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore,
-                analyticsProvider = NoopAnalyticsProvider(),
-                isReviewEnabled = false,
-                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
-                reviewSessionHolder = ReviewSessionHolder(),
-                reviewMilestoneDecider = ReviewMilestoneDecider(),
-                crashReporter = NoopCrashReporter()
-            )
-        )
+        var currentViewModel by mutableStateOf(editViewModel())
         composeTestRule.setContent {
             JetpackMyWorkoutsTheme {
                 EntryCreateScreen(
@@ -276,10 +262,7 @@ class EntryEditArchivedExerciseTest {
         }
 
         // Then — поле «Упражнение» показывает X (загружен без фильтра архива)
-        composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText("Жим лёжа").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeTestRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
+        awaitExerciseFieldVisible("Жим лёжа")
 
         // Then — без изменений сохранение неактивно (инвариант edit-режима)
         composeTestRule
@@ -305,36 +288,20 @@ class EntryEditArchivedExerciseTest {
             .performClick()
         awaitSaved(currentViewModel, entryId = entryId, expectedSets = 4) { backClicked }
 
-        val saved =
-            checkNotNull(runBlocking { repository.getEntry(entryId).getOrNull() }) {
-                "Отредактированная запись должна остаться в БД"
-            }
+        // Then — запись обновлена с exerciseId = X.id
+        val saved = savedEntryFromDb()
         assertEquals("Упражнение записи не изменилось", exerciseId, saved.exerciseId)
         assertEquals("Изменение подходов сохранено", 4, saved.sets)
         assertTrue("После сохранения экран закрывается", backClicked)
 
         // Проход 2 — смена архивного X на активное Y и возврат к X:
         // экран открывается заново с новой VM на ту же запись
-        val viewModel2 =
-            EntryCreateViewModel(
-                repository = repository,
-                nowProvider = { System.currentTimeMillis() },
-                entryId = entryId,
-                dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore,
-                analyticsProvider = NoopAnalyticsProvider(),
-                isReviewEnabled = false,
-                reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
-                reviewSessionHolder = ReviewSessionHolder(),
-                reviewMilestoneDecider = ReviewMilestoneDecider(),
-                crashReporter = NoopCrashReporter()
-            )
+        val viewModel2 = editViewModel()
         composeTestRule.runOnIdle {
             backClicked = false
             currentViewModel = viewModel2
         }
-        composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText("Жим лёжа").fetchSemanticsNodes().isNotEmpty()
-        }
+        awaitExerciseFieldVisible("Жим лёжа")
 
         // When — смена на активное Y через дропдаун
         selectDropdownOption(R.string.entry_field_exercise, "Отжимания")
@@ -360,12 +327,38 @@ class EntryEditArchivedExerciseTest {
         awaitSaved(viewModel2, entryId = entryId, expectedSets = 5) { backClicked }
 
         // Then — запись обновлена с exerciseId = X.id
-        val saved2 =
-            checkNotNull(runBlocking { repository.getEntry(entryId).getOrNull() }) {
-                "Отредактированная запись должна остаться в БД"
-            }
+        val saved2 = savedEntryFromDb()
         assertEquals("Возвращено исходное упражнение X", exerciseId, saved2.exerciseId)
         assertEquals("Изменение подходов сохранено", 5, saved2.sets)
         assertTrue("После сохранения экран закрывается", backClicked)
     }
+
+    /** Новая `EntryCreateViewModel` на запись [entryId] — одинаков для обоих проходов. */
+    private fun editViewModel(): EntryCreateViewModel =
+        EntryCreateViewModel(
+            repository = repository,
+            nowProvider = { System.currentTimeMillis() },
+            entryId = entryId,
+            dataStore = (context.applicationContext as MyWorkoutsApplication).dataStore,
+            analyticsProvider = NoopAnalyticsProvider(),
+            isReviewEnabled = false,
+            reviewCountersDataStore = (context.applicationContext as MyWorkoutsApplication).reviewCountersDataStore,
+            reviewSessionHolder = ReviewSessionHolder(),
+            reviewMilestoneDecider = ReviewMilestoneDecider(),
+            crashReporter = NoopCrashReporter()
+        )
+
+    /** Поле упражнения показывает [name]: загрузка без фильтра архива + видимость. */
+    private fun awaitExerciseFieldVisible(name: String) {
+        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+            composeTestRule.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(name).assertIsDisplayed()
+    }
+
+    /** Отредактированная запись [entryId] из БД или падение теста. */
+    private fun savedEntryFromDb(): ExerciseEntry =
+        checkNotNull(runBlocking { repository.getEntry(entryId).getOrNull() }) {
+            "Отредактированная запись должна остаться в БД"
+        }
 }

@@ -1,7 +1,6 @@
 package com.myworkouts.ui.viewmodel
 
 import android.content.ContentResolver
-import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.myworkouts.analytics.AnalyticsEvent
@@ -181,7 +180,6 @@ class AppDataViewModelTest {
     private lateinit var uri: Uri
     private lateinit var dataStore: AppSettingsDataStore
     private lateinit var reviewCountersDataStore: ReviewCountersDataStore
-    private lateinit var context: Context
     private lateinit var contentResolver: ContentResolver
     private lateinit var exportUseCase: ExportBackupUseCase
     private lateinit var importUseCase: ImportBackupUseCase
@@ -242,9 +240,6 @@ class AppDataViewModelTest {
             flowOf(OverviewTab.entries.associateWith { true })
         every { dataStore.lastOverviewTab } returns flowOf(OverviewTab.STATS)
         contentResolver = mockk(relaxed = true)
-        context = mockk(relaxed = true)
-        every { context.contentResolver } returns contentResolver
-        every { context.applicationContext } returns context
         every { contentResolver.openOutputStream(any()) } returns ByteArrayOutputStream()
         every { contentResolver.openInputStream(any()) } answers { ByteArrayInputStream(ByteArray(0)) }
         exportUseCase = mockk()
@@ -266,7 +261,7 @@ class AppDataViewModelTest {
             repository,
             dataStore,
             reviewCountersDataStore,
-            context,
+            contentResolver,
             exportUseCase,
             importUseCase,
             analyticsProvider,

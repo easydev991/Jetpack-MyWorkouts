@@ -161,6 +161,10 @@ ktlint {
 
 detekt {
     config.setFrom(files("../config/detekt/detekt.yml"))
+    // Легаси-находки (LongMethod в BackupFileDtoTest, MaxLineLength в
+    // WorkoutDatabaseBuilder.ios.kt) — baseline только сокращается,
+    // см. AGENTS.md, раздел Detekt.
+    baseline = file("$rootDir/shared/detekt-baseline.xml")
     buildUponDefaultConfig = true
     allRules = false
     // KMP-раскладка не покрыта дефолтными globs detekt (src/main/java и т.п.),

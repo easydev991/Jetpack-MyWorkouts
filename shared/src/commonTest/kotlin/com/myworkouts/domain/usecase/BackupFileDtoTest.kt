@@ -1,8 +1,3 @@
-// detekt-globs **/test/** не покрывают src/commonTest/kotlin — FunctionNaming
-// подавлен осознанно: backtick-имена — стиль тестов проекта (ktlint_standard_
-// function-naming отключён в .editorconfig).
-@file:Suppress("FunctionNaming")
-
 package com.myworkouts.domain.usecase
 
 import com.myworkouts.domain.model.BackupEntry
@@ -23,7 +18,7 @@ import kotlin.test.assertNull
  */
 class BackupFileDtoTest {
     @Test
-    fun `round trip сохраняет каталог и настройки`() {
+    fun roundTrip_thenPreservesCatalogAndSettings() {
         val exercises =
             listOf(
                 Exercise(
@@ -90,7 +85,7 @@ class BackupFileDtoTest {
     }
 
     @Test
-    fun `версии 1 и 2 парсятся`() {
+    fun backupVersions_thenParsesV1AndV2() {
         val v1 = parseBackupJson(backupJson(version = 1))
         val v2 = parseBackupJson(backupJson(version = 2))
         assertEquals("Жим", v1.exercises.single().name)
@@ -100,13 +95,13 @@ class BackupFileDtoTest {
     }
 
     @Test
-    fun `неподдерживаемая версия отвергается`() {
+    fun unsupportedVersion_thenRejected() {
         val exception = assertFailsWith<BackupException> { parseBackupJson(backupJson(version = 3)) }
         assertEquals(BackupError.INVALID_FILE, exception.error)
     }
 
     @Test
-    fun `неизвестные поля игнорируются`() {
+    fun unknownFields_thenIgnored() {
         val json =
             """
             {
@@ -133,7 +128,7 @@ class BackupFileDtoTest {
     }
 
     @Test
-    fun `неверно типизированный блок settings игнорируется`() {
+    fun mistypedSettingsBlock_thenIgnored() {
         val notAnObject = parseBackupJson(backupJson(version = 2, settings = "\"settings\": \"повреждено\""))
         assertNull(notAnObject.settings)
 

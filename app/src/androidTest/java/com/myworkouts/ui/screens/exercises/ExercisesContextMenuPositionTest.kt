@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -296,6 +297,25 @@ class ExercisesContextMenuPositionTest {
      * окно) и возвращает его bounds в экранных координатах.
      */
     private fun findTextBoundsInScreen(text: String): Rect {
+        try {
+            // Popup-окно прикрепляется к accessibility-дереву с лагом в
+            // кадр-два после compose-композиции — ждём через waitUntil
+            composeTestRule.waitUntil(timeoutMillis = 3_000) {
+                findTextBoundsInTree(text) != null
+            }
+        } catch (e: ComposeTimeoutException) {
+            throw IllegalStateException(
+                "Узел с текстом \"$text\" не найден в accessibility-дереве",
+                e
+            )
+        }
+        return checkNotNull(findTextBoundsInTree(text)) {
+            "Узел с текстом \"$text\" исчез из дерева после waitUntil"
+        }
+    }
+
+    /** Разовый поиск узла с текстом [text] во всех окнах: bounds или null. */
+    private fun findTextBoundsInTree(text: String): Rect? {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         // Флаг интерактивных окон: без него automation.windows отдаёт не
         // все окна, а popup меню — отдельное окно
@@ -303,32 +323,24 @@ class ExercisesContextMenuPositionTest {
             automation.serviceInfo.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
-        // Popup-окно прикрепляется к accessibility-дереву с лагом в
-        // кадр-два после compose-композиции — опрашиваем с таймаутом
-        val deadline = System.currentTimeMillis() + 3000
-        while (System.currentTimeMillis() < deadline) {
-            val roots =
-                buildList {
-                    automation.rootInActiveWindow?.let(::add)
-                    automation.windows.forEach { window -> window.root?.let(::add) }
-                }
-
-            // Обход дерева вручную: findAccessibilityNodeInfosByText на
-            // этом дереве стабильно не находит текст
-            fun walk(node: AccessibilityNodeInfo): Rect? {
-                if (node.text?.toString() == text) {
-                    val bounds = Rect()
-                    node.getBoundsInScreen(bounds)
-                    if (!bounds.isEmpty) return bounds
-                }
-                for (i in 0 until node.childCount) {
-                    node.getChild(i)?.let { child -> walk(child) }?.let { return it }
-                }
-                return null
+        val roots =
+            buildList {
+                automation.rootInActiveWindow?.let(::add)
+                automation.windows.forEach { window -> window.root?.let(::add) }
             }
-            roots.firstNotNullOfOrNull(::walk)?.let { return it }
-            Thread.sleep(100)
+
+        // Обход дерева вручную: findAccessibilityNodeInfosByText на
+        // этом дереве стабильно не находит текст
+        fun walk(node: AccessibilityNodeInfo): Rect? {
+            if (node.text?.toString() == text) {
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                if (!bounds.isEmpty) return bounds
+            }
+            return (0 until node.childCount).firstNotNullOfOrNull { i ->
+                node.getChild(i)?.let(::walk)
+            }
         }
-        error("Узел с текстом \"$text\" не найден в accessibility-дереве")
+        return roots.firstNotNullOfOrNull(::walk)
     }
 }

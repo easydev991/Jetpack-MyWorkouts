@@ -44,7 +44,7 @@ description: >
    (`calculate_when_same_day_then_returns_today`,
    `invoke_whenAfterIntervalDays_thenKeepsCurrentTimeOfDayAndAddsDays`,
    `roundTripConversion_thenPreservesAllFields`).
-   Обратные кавычки запрещены AGENTS.md — пиши без них. Допустимы
+   Обратные кавычки запрещены guard-тестом ConventionGuardTest (правило backtick_test_names) — пиши без них. Допустимы
    русские слова в snake_case для названий свойств
    (`totaldays_в_calculated_содержит_общее_количество_дней`), но
    английский формат предпочтительнее.
@@ -89,8 +89,11 @@ description: >
 - **Предпочтительно**: `make test` — запуск `./gradlew test` с
   человекочитаемым отчётом через `scripts/test_report.py`
   (статистика + список упавших тестов + per-class таблица).
-- **Один класс**:
-  `./gradlew test --tests "com.myworkouts.domain.repository.EntryValidatorTest"`.
+- **Один класс** (или метод) — `make test-one
+  CLASS=com.myworkouts.domain.repository.EntryValidatorTest [METHOD=test_name]`:
+  определяет source set по файлу класса, прогоняет с `--rerun-tasks` и
+  проверяет отчёт на непустоту/свежесть. Сырые gradle-команды — ниже и в
+  `references/running-tests.md`.
 - **Поиск по паттерну**:
   `./gradlew test --tests "*EntryValidatorTest"`.
 - **Один метод**:
@@ -154,7 +157,7 @@ description: >
 | `!!` в тесте (например, `successState.reminder!!`) | Запрещено AGENTS.md. Используй `assertNotNull(...)` или `?.let { ... }` |
 | Сравнение sealed-state через `assertEquals(Success(item), state)` | Работает, но принято `assertTrue(state is Success)` + доступ к полям — лучше видно намерение |
 | Параметр `currentDate` / `nowProvider` не задан — flaky по дню | Передавай `nowProvider = { fixedNowMillis }` явно (как в `EntryCreateViewModelTest`) |
-| Backticks в имени теста (`` `function with spaces` ``) | Запрещено AGENTS.md. Используй snake_case без обратных кавычек |
+| Backticks в имени теста (`` `function with spaces` ``) | Запрещено guard-тестом ConventionGuardTest (backtick_test_names). Используй snake_case без обратных кавычек |
 | `mockk()` без `relaxed = true` падает на не-stub методах | Либо стабь через `every`, либо `mockk(relaxed = true)` (разрешено для интерфейсов) |
 | Flow с `.catch { }` — assertion не срабатывает | `.catch` поглощает исключение. В unit-тесте используй `first()` / `try-catch`. |
 | Дублирование `setupViewModel` в каждом `@Test` | Вынеси в `@BeforeEach fun setUp()` (как в `MainViewModelTest`) |

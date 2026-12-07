@@ -15,15 +15,6 @@ struct EntryCreateViewModelTests {
 
     // MARK: - Фикстуры
 
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
         let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
@@ -54,7 +45,7 @@ struct EntryCreateViewModelTests {
     @Test("Начальное состояние без упражнения блокирует сохранение: подходы «1», вес «0»")
     func initialStateWithoutExerciseDisablesSave() {
         let viewModel = EntryCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             planReviewMilestone: {}
         )
 
@@ -69,7 +60,7 @@ struct EntryCreateViewModelTests {
     /// пустые подходы блокируют сохранение (паритет can_save_when_reps_*).
     @Test("REPS-упражнение требует повторов и непустых подходов для сохранения")
     func repsExerciseRequiresRepsAndSetsForSave() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps },
@@ -94,7 +85,7 @@ struct EntryCreateViewModelTests {
     /// (паритет can_save_when_time_*).
     @Test("TIME-упражнение требует длительности для сохранения")
     func timeExerciseRequiresDurationForSave() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.time },
@@ -117,7 +108,7 @@ struct EntryCreateViewModelTests {
     /// on_exercise_change_when_switching_reps_to_time_*).
     @Test("Смена типа измерения стирает типозависимое поле, смена внутри типа сохраняет значение")
     func exerciseChangeAcrossTypesResetsTypeField() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let repsExercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         let timeExercises = catalog.filter { $0.measuredBy === ExerciseMeasuredBy.time }
@@ -151,7 +142,7 @@ struct EntryCreateViewModelTests {
     @Test("Санитайзеры ввода отбрасывают нецифровые символы и ведущие нули, вес нормализует запятую")
     func inputSanitizersDropNonDigitsAndLeadingZeros() {
         let viewModel = EntryCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             planReviewMilestone: {}
         )
 
@@ -184,7 +175,7 @@ struct EntryCreateViewModelTests {
     /// (паритет save_when_valid_reps_entry_then_calls_add_entry_and_on_saved).
     @Test("Сохранение валидной записи проходит валидатор, вызывает onSaved и review-планирование")
     func saveValidEntryPersistsAndCompletesFlow() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         let planCounter = PlanCounter()
@@ -220,7 +211,7 @@ struct EntryCreateViewModelTests {
     /// выставляется isSaveError (паритет save_when_repository_fails_*).
     @Test("Запись, отклонённая валидатором ядра, выставляет isSaveError без onSaved и review")
     func saveRejectedByCoreValidatorSetsSaveError() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         let planCounter = PlanCounter()
@@ -252,7 +243,7 @@ struct EntryCreateViewModelTests {
     /// on_reps_change сброс в каждом handler'е).
     @Test("Ввод после провала сохранения сбрасывает isSaveError")
     func inputResetsSaveErrorAfterFailure() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         let viewModel = EntryCreateViewModel(

@@ -1,0 +1,21 @@
+# Защищённые пути контура проверок: regex относительно корня репо, по строке;
+# строки с «/» на конце — каталоги (префикс). «#» — комментарии.
+# Ослабление проверок (конфиги линтеров, baseline, guard-тесты, подавления) —
+# только с явного указания владельца репо. Список читают:
+# PreToolUse-хук .zcode/hooks/protect_lint_config.py и .githooks/pre-push.
+config/detekt/detekt\.yml
+shared/detekt-baseline\.xml
+\.swiftlint\.yml
+\.swiftformat
+\.editorconfig
+app/build\.gradle\.kts
+shared/build\.gradle\.kts
+\.githooks/
+scripts/
+\.agents/skills/ios-localization/scripts/check_xcstrings_drift\.py
+\.zcode/config\.json
+\.zcode/hooks/
+app/src/test/java/com/myworkouts/domain/DomainPurityTest\.kt
+app/src/test/java/com/myworkouts/guard/
+# shortcut: частые обновления зависимостей
+# gradle/libs\.versions\.toml

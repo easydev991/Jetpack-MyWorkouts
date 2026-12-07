@@ -1206,7 +1206,9 @@ class ImportBackupUseCaseTest {
                         byteCount: Long
                     ): Long = throw CancellationException("Операция отменена")
 
-                    override fun close() {}
+                    // close — явный no-op (источник не владеет ресурсами);
+                    // `= Unit` вместо пустого блока (detekt EmptyFunctionBlock)
+                    override fun close() = Unit
                 }.buffered()
             val useCase = ImportBackupUseCase(repository, NoopCrashReporter())
 

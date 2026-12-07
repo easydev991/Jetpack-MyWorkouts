@@ -18,15 +18,6 @@ struct ExercisesViewModelTests {
 
     /// In-memory БД + репозиторий со стандартным набором — тест не затирает
     /// данные приложения на симуляторе (паритет DatabaseInteropSmokeTests).
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
         let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
@@ -161,7 +152,7 @@ struct ExercisesViewModelTests {
     @Test("До первых эмиссий репозитория состояние — Loading")
     func initialStateIsLoadingBeforeFirstEmission() {
         let viewModel = ExercisesViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider(),
             crashReporter: NoopCrashReporter()
         )
@@ -177,7 +168,7 @@ struct ExercisesViewModelTests {
     /// закрыты (паритет state_when_subscribed_then_success).
     @Test("После эмиссий состояние — Success со стандартным каталогом и категориями")
     func successAfterEmissionContainsStandardCatalog() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let viewModel = ExercisesViewModel(
             repository: repository,
             analyticsProvider: NoopAnalyticsProvider(),
@@ -209,7 +200,7 @@ struct ExercisesViewModelTests {
     /// selectTab, custom-categories design Decision 6).
     @Test("selectTab переключает вкладку экрана на «Категории»")
     func selectTabSwitchesSelectedTab() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let analytics = RecordingAnalyticsProvider()
         let viewModel = ExercisesViewModel(
             repository: repository,
@@ -239,7 +230,7 @@ struct ExercisesViewModelTests {
     /// exerciseIdsWithLinkedEntries, design Decision 8).
     @Test("requestDelete при связанных записях — снекбар HasLinkedEntries без алерта")
     func requestDeleteWithLinkedEntriesShowsSnackbarWithoutAlert() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Жим лёжа", category: "PUSH")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId }, "Упражнение в каталоге")
@@ -274,7 +265,7 @@ struct ExercisesViewModelTests {
     /// confirmDelete_onSuccess_clearsPending_andNoError).
     @Test("confirmDelete без записей удаляет упражнение и сбрасывает pending")
     func confirmDeleteRemovesExerciseAndClearsPending() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Становая тяга", category: "PULL")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId })
@@ -317,7 +308,7 @@ struct ExercisesViewModelTests {
     /// confirmDelete_onLinkedEntriesFailure_setsHasLinkedEntriesError).
     @Test("confirmDelete при FK-отказе (race) — снекбар HasLinkedEntries, AppError")
     func confirmDeleteOnLinkedEntriesFailureSetsSnackbarAndAllowsRetry() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Жим стоя", category: "PUSH")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId })
@@ -366,7 +357,7 @@ struct ExercisesViewModelTests {
     /// и archiveError (one-shot семантика, паритет onErrorShown).
     @Test("onErrorShown сбрасывает снекбар-ошибки упражнения (one-shot)")
     func onErrorShownResetsExerciseErrorChannels() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Тяга в наклоне", category: "PULL")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId })
@@ -401,7 +392,7 @@ struct ExercisesViewModelTests {
     /// cancelDelete закрывает алерт без удаления (паритет cancelDelete).
     @Test("cancelDelete закрывает алерт без удаления")
     func cancelDeleteClearsPendingWithoutDeleting() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Отжимания с колен", category: "PUSH")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId })
@@ -434,7 +425,7 @@ struct ExercisesViewModelTests {
     /// умолчанию; без dataStore opt-out недостижим, паритет pendingArchiveId).
     @Test("requestArchive открывает алерт подтверждения архивации")
     func requestArchiveOpensPendingArchiveAlert() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Брусья", category: "PUSH")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId })
@@ -465,7 +456,7 @@ struct ExercisesViewModelTests {
     /// (паритет confirmArchive + exercises-archive design Decision 2).
     @Test("confirmArchive архивирует упражнение и включает hasArchived")
     func confirmArchiveArchivesExerciseAndShowsArchiveButton() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Выпады", category: "LEGS")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId })
@@ -505,7 +496,7 @@ struct ExercisesViewModelTests {
     /// cancelArchive закрывает алерт архивации без архивации (паритет).
     @Test("cancelArchive закрывает алерт архивации без архивации")
     func cancelArchiveClearsPendingWithoutArchiving() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let customId = try await addCustomExercise(repository, name: "Планка", category: "CORE")
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.id == customId })
@@ -540,7 +531,7 @@ struct ExercisesViewModelTests {
     /// со стандартными упражнениями prepopulate).
     @Test("requestCategoryDelete используемой категории — снекбар UsedByExercises без алерта")
     func requestCategoryDeleteOfUsedCategoryShowsSnackbarWithoutAlert() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categories = await firstCategories(of: repository)
         let push = try #require(categories.first { $0.name == "PUSH" }, "Стандартная категория PUSH не найдена")
 
@@ -573,7 +564,7 @@ struct ExercisesViewModelTests {
     /// (паритет confirmCategoryDelete onSuccess).
     @Test("confirmCategoryDelete удаляет неиспользуемую пользовательскую категорию")
     func confirmCategoryDeleteRemovesUnusedCategory() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categoryId = try await addCategory(repository, name: "Пресс", colorArgb: Int32(bitPattern: 0xFFE0_40FB))
         let categories = await firstCategories(of: repository)
         let category = try #require(categories.first { $0.id == categoryId })
@@ -614,7 +605,7 @@ struct ExercisesViewModelTests {
     /// hasArchived true (паритет requestCategoryArchive/confirmCategoryArchive).
     @Test("confirmCategoryArchive архивирует категорию и включает hasArchived")
     func confirmCategoryArchiveArchivesCategory() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categoryId = try await addCategory(repository, name: "Растяжка", colorArgb: Int32(bitPattern: 0xFF69_F0AE))
 
         let viewModel = ExercisesViewModel(
@@ -652,7 +643,7 @@ struct ExercisesViewModelTests {
     /// (паритет onCategoryErrorShown).
     @Test("onCategoryErrorShown сбрасывает снекбар-ошибки категории (one-shot)")
     func onCategoryErrorShownResetsCategoryErrorChannels() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categories = await firstCategories(of: repository)
         let push = try #require(categories.first { $0.name == "PUSH" })
 

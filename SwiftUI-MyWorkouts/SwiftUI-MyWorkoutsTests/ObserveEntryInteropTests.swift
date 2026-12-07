@@ -18,15 +18,6 @@ struct ObserveEntryInteropTests {
 
     /// In-memory БД + репозиторий со стандартным набором — тест не затирает
     /// данные приложения на симуляторе.
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     /// Снимок каталога (первая эмиссия exercises-флоу) — после него БД
     /// открыта и prepopulate отработал.
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
@@ -90,7 +81,7 @@ struct ObserveEntryInteropTests {
     /// (`ExerciseEntry` — с createdAt/exerciseId, паритет ExerciseEntryDao).
     @Test("observeEntry эмитит вставленную запись")
     func observeEntryEmitsInsertedEntry() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         try await addEntry(repository, exercise: exercise)
@@ -106,7 +97,7 @@ struct ObserveEntryInteropTests {
     /// ключевой контракт edit-экрана (запись удалена → экран уходит).
     @Test("observeEntry эмитит null после удаления записи")
     func observeEntryEmitsNullAfterDelete() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps })
         try await addEntry(repository, exercise: exercise)

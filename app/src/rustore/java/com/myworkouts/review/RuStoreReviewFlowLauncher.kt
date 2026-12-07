@@ -53,10 +53,13 @@ class RuStoreReviewFlowLauncher(
                 ReviewFlowOutcome.Error(e.toReviewErrorType())
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (ignored: Exception) {
                 // Не-RuStoreException (runtime-сбои SDK вне иерархии, напр.
                 // IllegalStateException при отвале binding) — тоже значение
                 // исхода, а не выброс: фича «тихая», краш ей противоречит.
+                // Имя `ignored` — sanctioned detekt (TooGenericExceptionCaught
+                // и SwallowedException: allowedExceptionNameRegex); исключение
+                // сознательно не логируется и не пробрасывается.
                 ReviewFlowOutcome.Error(ReviewErrorType.UNKNOWN)
             }
         }

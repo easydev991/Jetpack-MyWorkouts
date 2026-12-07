@@ -115,15 +115,12 @@ internal fun AppearanceNavDestination(
  * `composable(Screen.AppData.route)` — экспорт, восстановление, удаление
  * данных. При успешном полном удалении сбрасываются счётчики
  * review-майлстоунов ([ReviewCountersDataStore.reset], задача 3.3).
+ * Зависимости — одним объектом [NavHostDeps] (detekt `LongParameterList`).
  */
 @Composable
 internal fun AppDataNavDestination(
-    repository: WorkoutDataRepository,
-    dataStore: AppSettingsDataStore,
-    reviewCountersDataStore: ReviewCountersDataStore,
-    analyticsProvider: AnalyticsProvider,
-    crashReporter: CrashReporter,
-    navController: NavHostController
+    deps: NavHostDeps,
+    onBackClick: () -> Unit
 ) {
     val context = LocalContext.current
     AppDataScreen(
@@ -131,15 +128,15 @@ internal fun AppDataNavDestination(
             viewModel(
                 factory =
                     AppDataViewModel.factory(
-                        repository,
-                        dataStore,
-                        reviewCountersDataStore,
+                        deps.repository,
+                        deps.dataStore,
+                        deps.reviewCountersDataStore,
                         context,
-                        analyticsProvider,
-                        crashReporter
+                        deps.analyticsProvider,
+                        deps.crashReporter
                     )
             ),
-        onBackClick = { navController.popBackStack() }
+        onBackClick = onBackClick
     )
 }
 

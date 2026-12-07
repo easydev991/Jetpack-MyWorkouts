@@ -16,15 +16,6 @@ struct ExerciseCreateViewModelTests {
 
     // MARK: - Фикстуры
 
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
         let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
@@ -74,7 +65,7 @@ struct ExerciseCreateViewModelTests {
     @Test("Начальное состояние: canSave false, режим создания, REPS по умолчанию")
     func initialStateDisablesSave() {
         let viewModel = ExerciseCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
 
@@ -91,7 +82,7 @@ struct ExerciseCreateViewModelTests {
     /// паритет getExercise → isExerciseMissing Android-VM).
     @Test("Отсутствующее упражнение включает isExerciseMissing и гасит canSave")
     func missingExerciseDisablesSave() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let viewModel = ExerciseCreateViewModel(
             repository: repository,
             exerciseId: 42,
@@ -113,7 +104,7 @@ struct ExerciseCreateViewModelTests {
     /// AppDataViewModel.swift:507, паритет prefillState Android-VM).
     @Test("Edit-режим предзаполняет поля формы значениями упражнения")
     func editModePrefillsFormFromOriginal() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         await seedExercise(
             repository,
             name: "Отжимания на брусьях",
@@ -148,7 +139,7 @@ struct ExerciseCreateViewModelTests {
     /// (паритет updateState Android-VM).
     @Test("canSave в edit-режиме гейтится diff-ом черновика с оригиналом")
     func editModeCanSaveGatedByDraftDiff() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         await seedExercise(repository, name: "Отжимания на брусьях", measuredBy: ExerciseMeasuredBy.reps)
         let created = try #require(
             await firstCatalog(of: repository).first { $0.name == "Отжимания на брусьях" },
@@ -179,7 +170,7 @@ struct ExerciseCreateViewModelTests {
     /// (паритет save edit-ветки Android-VM).
     @Test("save edit-режима обновляет упражнение без дубля, сохраняя createdAt")
     func editSaveUpdatesOriginalWithoutDuplicate() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         await seedExercise(repository, name: "Отжимания на брусьях", measuredBy: ExerciseMeasuredBy.reps, iconNumber: 4)
         let catalogBefore = await firstCatalog(of: repository)
         let created = try #require(
@@ -225,7 +216,7 @@ struct ExerciseCreateViewModelTests {
     @Test("canSave требует непустое название и выбранную категорию")
     func canSaveRequiresNameAndCategory() {
         let viewModel = ExerciseCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
 
@@ -244,7 +235,7 @@ struct ExerciseCreateViewModelTests {
     @Test("Смена типа измерения обновляет состояние и сбрасывает ошибку сохранения")
     func measuredByChangeUpdatesStateAndResetsSaveError() {
         let viewModel = ExerciseCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
         viewModel.uiState.isSaveError = true // тестовый seam: см. inputResetsSaveErrorAfterFailure
@@ -260,7 +251,7 @@ struct ExerciseCreateViewModelTests {
     @Test("Выбор иконки-номера учитывается в hasUnsavedChanges")
     func iconNumberCountsAsUnsavedChanges() {
         let viewModel = ExerciseCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
 
@@ -276,7 +267,7 @@ struct ExerciseCreateViewModelTests {
     @Test("Ввод после неуспешного сохранения сбрасывает isSaveError")
     func inputResetsSaveErrorAfterFailure() {
         let viewModel = ExerciseCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
 
@@ -296,7 +287,7 @@ struct ExerciseCreateViewModelTests {
     /// исход проверяется реактивно — в каталоге появилось упражнение).
     @Test("save валидной формы создаёт пользовательское упражнение с иконкой и вызывает onSaved")
     func saveValidFormCreatesCustomExerciseWithIcon() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let analytics = RecordingAnalyticsProvider()
         let viewModel = ExerciseCreateViewModel(repository: repository, analyticsProvider: analytics)
 
@@ -328,9 +319,9 @@ struct ExerciseCreateViewModelTests {
     /// (guard паритета save).
     @Test("save при невалидной форме не вызывает onSaved")
     func saveWithInvalidFormDoesNotCallOnSaved() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let viewModel = ExerciseCreateViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
 
@@ -356,7 +347,7 @@ struct ExerciseCreateViewModelTests {
     /// blank-комментарий не сохраняется (паритет draftOf).
     @Test("save нормализует название trim'ом и не сохраняет blank-комментарий")
     func saveNormalizesNameAndDropsBlankComment() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let viewModel = ExerciseCreateViewModel(
             repository: repository,
             analyticsProvider: NoopAnalyticsProvider()

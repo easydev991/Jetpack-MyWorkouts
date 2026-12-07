@@ -1,19 +1,19 @@
 #!/bin/bash
 
-# Guard: Room экспортирует app/schemas/*.json на каждом билде, поэтому правка
+# Guard: Room экспортирует shared/schemas/*.json на каждом билде, поэтому правка
 # entity без bump версии молча перезаписывает эталон, а MigrationTest это не
 # ловит (сравнивает код с его же выводом). Две защиты:
 # 1) unstaged diff — эталон перезаписан, но не замечен;
 # 2) staged diff без bump'а версии — схема уезжает в коммит молча (git add .).
-if ! git diff --quiet -- app/schemas; then
-    echo "✗ app/schemas изменены, но не застейджены: похоже, entity правилась без bump версии БД."
-    echo "  Смотри git diff app/schemas. Осознанное изменение схемы: bump version + MIGRATION + .addMigrations (WorkoutDatabase.kt), затем застейджь схемы."
+if ! git diff --quiet -- shared/schemas; then
+    echo "✗ shared/schemas изменены, но не застейджены: похоже, entity правилась без bump версии БД."
+    echo "  Смотри git diff shared/schemas. Осознанное изменение схемы: bump version + MIGRATION + .addMigrations (WorkoutDatabase.kt модуля :shared), затем застейджь схемы."
     exit 1
 fi
-if ! git diff --cached --quiet -- app/schemas; then
+if ! git diff --cached --quiet -- shared/schemas; then
     if ! git diff --cached -- '*Database.kt' | grep -qE '^\+\s*version\s*=\s*[0-9]'; then
-        echo "✗ app/schemas в коммите, но bump версии в *Database.kt не найден."
-        echo "  Осознанное изменение схемы: подними version в WorkoutDatabase.kt, добавь MIGRATION + .addMigrations, застейджь вместе со схемами."
+        echo "✗ shared/schemas в коммите, но bump версии в *Database.kt не найден."
+        echo "  Осознанное изменение схемы: подними version в WorkoutDatabase.kt модуля :shared, добавь MIGRATION + .addMigrations, застейджь вместе со схемами."
         exit 1
     fi
 fi

@@ -15,8 +15,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -297,10 +299,93 @@ class MainScreenTest {
     fun content_long_press_open_menu_then_delete_opens_alert_then_cancel_keeps_then_confirm_calls_delete() {
         // Given — экран с одной записью и локальным состоянием меню/диалога,
         // как в реальном `MainScreen` (вызывающий код склеивает стейт-машину).
+        val counters = DeleteFlowCounters()
+        setDeleteFlowContent(counters)
+
+        // Then — сначала нет ни меню, ни диалога
+        assertNoContextMenuAndDialog()
+
+        // When — long-press по первой строке с упражнением
+        openContextMenuOnEntry(repsItem.exerciseName)
+
+        // Then — колбэк long-press был вызван
+        assertEquals(
+            "onContextMenuItemChange должен быть вызван один раз",
+            1,
+            counters.menuChanges
+        )
+
+        // Then — трёхпунктовое меню появилось: «Открыть», «Изменить»,
+        // «Удалить» (workout-detail-view)
+        assertContextMenuItemsExist()
+
+        // When — тап по пункту «Удалить» в меню
+        clickContextMenuItem(R.string.entry_list_menu_delete)
+
+        // Then — алерт подтверждения открыт
+        assertDeleteAlertShown(repsItem.exerciseName)
+        assertEquals(
+            "onRequestDelete должен быть вызван один раз при клике «Удалить» в меню",
+            1,
+            counters.pendingDeletes.size
+        )
+        assertEquals(
+            "onRequestDelete должен быть вызван с id записи",
+            listOf(repsItem.id),
+            counters.pendingDeletes
+        )
+
+        // When — отмена в алерте
+        clickContextMenuItem(R.string.cancel)
+
+        // Then — алерт закрыт
+        assertDeleteDialogClosed()
+        assertEquals(
+            "cancelDelete должен быть вызван один раз",
+            1,
+            counters.cancelled
+        )
+        assertEquals(
+            "confirmDelete не должен быть вызван после отмены",
+            0,
+            counters.confirmed
+        )
+
+        // When — повторный long-press и подтверждение удаления
+        openContextMenuOnEntry(repsItem.exerciseName)
+        clickContextMenuItem(R.string.entry_list_menu_delete)
+        assertDeleteAlertShown(repsItem.exerciseName)
+        // В алерте также есть пункт с текстом «Удалить» (confirm-кнопка):
+        // он уже отображается — кликаем по нему.
+        clickContextMenuItem(R.string.entry_list_menu_delete)
+
+        // Then — confirmDelete вызван, алерт закрыт
+        assertEquals(
+            "confirmDelete должен быть вызван один раз при подтверждении",
+            1,
+            counters.confirmed
+        )
+        assertDeleteDialogClosed()
+        assertTrue(
+            "onRequestDelete должен быть вызван дважды (отмена + подтверждение)",
+            counters.pendingDeletes.size == 2
+        )
+    }
+
+    /** Счётчики колбэков delete-флоу (см. тест content_long_press_open_menu…). */
+    private class DeleteFlowCounters {
         val pendingDeletes = mutableListOf<Long>()
         var menuChanges = 0
-        var confirmedCount = 0
-        var cancelledCount = 0
+        var confirmed = 0
+        var cancelled = 0
+    }
+
+    /**
+     * Контент delete-флоу: одна запись и локальный стейт меню/диалога,
+     * как в реальном `MainScreen` (VM-обёртки на этом уровне не тестируются —
+     * есть [MainScreenFabNavigationTest]).
+     */
+    private fun setDeleteFlowContent(counters: DeleteFlowCounters) {
         composeTestRule.setContent {
             var menu by remember { mutableStateOf<ContextMenuState?>(null) }
             var pendingId by remember { mutableStateOf<Long?>(null) }
@@ -313,49 +398,47 @@ class MainScreenTest {
                         contextMenu = menu,
                         onAddEntryClick = {},
                         onContextMenuItemChange = {
-                            menuChanges++
+                            counters.menuChanges++
                             menu = it
                         },
                         onRequestDelete = { item ->
                             menu = null
-                            pendingDeletes += item.id
+                            counters.pendingDeletes += item.id
                             pendingId = item.id
                         },
                         onConfirmDelete = {
-                            confirmedCount++
+                            counters.confirmed++
                             pendingId = null
                         },
                         onCancelDelete = {
-                            cancelledCount++
+                            counters.cancelled++
                             pendingId = null
                         }
                     )
             )
         }
+    }
 
-        // Then — сначала нет ни меню, ни диалога
+    /** Ни контекстного меню, ни диалога подтверждения не показано. */
+    private fun assertNoContextMenuAndDialog() {
         composeTestRule
             .onAllNodesWithText(context.getString(R.string.entry_list_delete_dialog_title))
             .assertCountEquals(0)
         composeTestRule
             .onAllNodesWithText(context.getString(R.string.entry_list_menu_delete))
             .assertCountEquals(0)
+    }
 
-        // When — long-press по первой строке с упражнением
+    /** Long-press по строке [entryName] и стабилизация композиции. */
+    private fun openContextMenuOnEntry(entryName: String) {
         composeTestRule
-            .onNodeWithText(repsItem.exerciseName)
+            .onNodeWithText(entryName)
             .performTouchInput { longClick() }
         composeTestRule.waitForIdle()
+    }
 
-        // Then — колбэк long-press был вызван
-        assertEquals(
-            "onContextMenuItemChange должен быть вызван один раз",
-            1,
-            menuChanges
-        )
-
-        // Then — трёхпунктовое меню появилось: «Открыть», «Изменить»,
-        // «Удалить» (workout-detail-view)
+    /** Трёхпунктовое меню присутствует: «Открыть», «Изменить», «Удалить». */
+    private fun assertContextMenuItemsExist() {
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_menu_view))
             .assertExists()
@@ -365,14 +448,18 @@ class MainScreenTest {
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_menu_delete))
             .assertExists()
+    }
 
-        // When — тап по пункту «Удалить» в меню
+    /** Тап по пункту контекстного меню/алерта с текстом [labelRes]. */
+    private fun clickContextMenuItem(labelRes: Int) {
         composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_delete))
+            .onNodeWithText(context.getString(labelRes))
             .performClick()
         composeTestRule.waitForIdle()
+    }
 
-        // Then — алерт подтверждения открыт
+    /** Алерт подтверждения удаления открыт: заголовок и сообщение с именем. */
+    private fun assertDeleteAlertShown(entryName: String) {
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_delete_dialog_title))
             .assertExists()
@@ -381,73 +468,16 @@ class MainScreenTest {
                 context
                     .getString(
                         R.string.entry_list_delete_dialog_message,
-                        repsItem.exerciseName
+                        entryName
                     )
             ).assertExists()
-        assertEquals(
-            "onRequestDelete должен быть вызван один раз при клике «Удалить» в меню",
-            1,
-            pendingDeletes.size
-        )
-        assertEquals(
-            "onRequestDelete должен быть вызван с id записи",
-            listOf(repsItem.id),
-            pendingDeletes
-        )
+    }
 
-        // When — отмена в алерте
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.cancel))
-            .performClick()
-        composeTestRule.waitForIdle()
-
-        // Then — алерт закрыт
+    /** Алерт подтверждения удаления закрыт. */
+    private fun assertDeleteDialogClosed() {
         composeTestRule
             .onAllNodesWithText(context.getString(R.string.entry_list_delete_dialog_title))
             .assertCountEquals(0)
-        assertEquals(
-            "cancelDelete должен быть вызван один раз",
-            1,
-            cancelledCount
-        )
-        assertEquals(
-            "confirmDelete не должен быть вызван после отмены",
-            0,
-            confirmedCount
-        )
-
-        // When — повторный long-press и подтверждение удаления
-        composeTestRule
-            .onNodeWithText(repsItem.exerciseName)
-            .performTouchInput { longClick() }
-        composeTestRule.waitForIdle()
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_delete))
-            .performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_delete_dialog_title))
-            .assertExists()
-        // В алерте также есть пункт с текстом «Удалить» (confirm-кнопка):
-        // он уже отображается — кликаем по нему.
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_delete))
-            .performClick()
-        composeTestRule.waitForIdle()
-
-        // Then — confirmDelete вызван, алерт закрыт
-        assertEquals(
-            "confirmDelete должен быть вызван один раз при подтверждении",
-            1,
-            confirmedCount
-        )
-        composeTestRule
-            .onAllNodesWithText(context.getString(R.string.entry_list_delete_dialog_title))
-            .assertCountEquals(0)
-        assertTrue(
-            "onRequestDelete должен быть вызван дважды (отмена + подтверждение)",
-            pendingDeletes.size == 2
-        )
     }
 
     /**
@@ -469,17 +499,7 @@ class MainScreenTest {
     fun content_long_press_last_visible_row_then_menu_near_row_not_at_top() {
         // Given — 15 записей по одной в день: вьюпорт переполнен,
         // локальный стейт меню — как в реальном MainScreen
-        val items =
-            (1..15).map { i ->
-                EntryListItem(
-                    id = i.toLong(),
-                    exerciseName = "Запись %02d".format(i),
-                    sets = 1,
-                    reps = 10,
-                    durationSec = null,
-                    date = 1_721_000_000_000L + i * 86_400_000L
-                )
-            }
+        val items = overflowItems()
         composeTestRule.setContent {
             var menu by remember { mutableStateOf<ContextMenuState?>(null) }
             MainScreenContent(
@@ -505,29 +525,12 @@ class MainScreenTest {
         // Нижняя полностью видимая строка списка. Фильтр отсекает
         // lookahead-узлы LazyColumn: скомпонованные за вьюпортом строки
         // имеют нулевые bounds и top за нижней границей окна.
-        val windowHeight =
-            composeTestRule
-                .onRoot()
-                .fetchSemanticsNode()
-                .boundsInWindow.height
+        val windowHeight = rootWindowHeight()
         val lastRow =
-            items
-                .map { it.exerciseName }
-                .mapNotNull { name ->
-                    composeTestRule
-                        .onAllNodesWithText(name)
-                        .fetchSemanticsNodes()
-                        .firstOrNull()
-                        ?.let { name to it }
-                }.filter { (_, node) ->
-                    val bounds = node.boundsInWindow
-                    bounds.height > 0 &&
-                        bounds.top >= 0 &&
-                        bounds.bottom <= windowHeight
-                }.maxByOrNull { (_, node) -> node.positionInWindow.y }
+            fullyVisibleRows(items.map { it.exerciseName })
+                .maxByOrNull { (_, node) -> node.positionInWindow.y }
         checkNotNull(lastRow) { "Ни одной полностью видимой строки списка не найдено" }
-        val lastName = lastRow.first
-        val rowNode = lastRow.second
+        val (lastName, rowNode) = lastRow
 
         // When — long-press по нижней строке, у её нижнего края (90%
         // высоты): центр строки попадает на границу «лестничного» band'а
@@ -566,6 +569,25 @@ class MainScreenTest {
      * окно) и возвращает его bounds в экранных координатах.
      */
     private fun findTextBoundsInScreen(text: String): Rect {
+        try {
+            // Popup-окно прикрепляется к accessibility-дереву с лагом в
+            // кадр-два после compose-композиции — ждём через waitUntil
+            composeTestRule.waitUntil(timeoutMillis = 3_000) {
+                findTextBoundsInTree(text) != null
+            }
+        } catch (e: ComposeTimeoutException) {
+            throw IllegalStateException(
+                "Узел с текстом \"$text\" не найден в accessibility-дереве",
+                e
+            )
+        }
+        return checkNotNull(findTextBoundsInTree(text)) {
+            "Узел с текстом \"$text\" исчез из дерева после waitUntil"
+        }
+    }
+
+    /** Разовый поиск узла с текстом [text] во всех окнах: bounds или null. */
+    private fun findTextBoundsInTree(text: String): Rect? {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         // Флаг интерактивных окон: без него automation.windows отдаёт не
         // все окна, а popup меню — отдельное окно
@@ -573,34 +595,66 @@ class MainScreenTest {
             automation.serviceInfo.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             }
-        // Popup-окно прикрепляется к accessibility-дереву с лагом в
-        // кадр-два после compose-композиции — опрашиваем с таймаутом
-        val deadline = System.currentTimeMillis() + 3000
-        while (System.currentTimeMillis() < deadline) {
-            val roots =
-                buildList {
-                    automation.rootInActiveWindow?.let(::add)
-                    automation.windows.forEach { window -> window.root?.let(::add) }
-                }
-
-            // Обход дерева вручную: findAccessibilityNodeInfosByText на
-            // этом дереве стабильно не находит текст
-            fun walk(node: AccessibilityNodeInfo): Rect? {
-                if (node.text?.toString() == text) {
-                    val bounds = Rect()
-                    node.getBoundsInScreen(bounds)
-                    if (!bounds.isEmpty) return bounds
-                }
-                for (i in 0 until node.childCount) {
-                    node.getChild(i)?.let { child -> walk(child) }?.let { return it }
-                }
-                return null
+        val roots =
+            buildList {
+                automation.rootInActiveWindow?.let(::add)
+                automation.windows.forEach { window -> window.root?.let(::add) }
             }
-            roots.firstNotNullOfOrNull(::walk)?.let { return it }
-            Thread.sleep(100)
+
+        // Обход дерева вручную: findAccessibilityNodeInfosByText на
+        // этом дереве стабильно не находит текст
+        fun walk(node: AccessibilityNodeInfo): Rect? {
+            if (node.text?.toString() == text) {
+                val bounds = Rect()
+                node.getBoundsInScreen(bounds)
+                if (!bounds.isEmpty) return bounds
+            }
+            return (0 until node.childCount).firstNotNullOfOrNull { i ->
+                node.getChild(i)?.let(::walk)
+            }
         }
-        error("Узел с текстом \"$text\" не найден в accessibility-дереве")
+        return roots.firstNotNullOfOrNull(::walk)
     }
+
+    /** Высота корня композиции в window-координатах. */
+    private fun rootWindowHeight(): Float =
+        composeTestRule
+            .onRoot()
+            .fetchSemanticsNode()
+            .boundsInWindow.height
+
+    /**
+     * Полностью видимые строки списка (имя, узел): строки с нулевыми
+     * bounds (lookahead LazyColumn за вьюпортом) и частично обрезанные
+     * отсечены.
+     */
+    private fun fullyVisibleRows(names: List<String>): List<Pair<String, SemanticsNode>> =
+        names
+            .mapNotNull { name ->
+                composeTestRule
+                    .onAllNodesWithText(name)
+                    .fetchSemanticsNodes()
+                    .firstOrNull()
+                    ?.let { name to it }
+            }.filter { (_, node) ->
+                val bounds = node.boundsInWindow
+                bounds.height > 0 &&
+                    bounds.top >= 0 &&
+                    bounds.bottom <= rootWindowHeight()
+            }
+
+    /** [count] записей по одной в день — вьюпорт переполнен. */
+    private fun overflowItems(count: Int = 15): List<EntryListItem> =
+        (1..count).map { i ->
+            EntryListItem(
+                id = i.toLong(),
+                exerciseName = "Запись %02d".format(i),
+                sets = 1,
+                reps = 10,
+                durationSec = null,
+                date = 1_721_000_000_000L + i * 86_400_000L
+            )
+        }
 
     /**
      * Меню у точки нажатия на ВЕРХНЕЙ строке списка: верх первого пункта
@@ -615,17 +669,7 @@ class MainScreenTest {
     fun content_long_press_first_row_then_menu_at_press_point() {
         // Given — 15 записей по одной в день: вьюпорт переполнен,
         // локальный стейт меню — как в реальном MainScreen
-        val items =
-            (1..15).map { i ->
-                EntryListItem(
-                    id = i.toLong(),
-                    exerciseName = "Запись %02d".format(i),
-                    sets = 1,
-                    reps = 10,
-                    durationSec = null,
-                    date = 1_721_000_000_000L + i * 86_400_000L
-                )
-            }
+        val items = overflowItems()
         composeTestRule.setContent {
             var menu by remember { mutableStateOf<ContextMenuState?>(null) }
             MainScreenContent(
@@ -645,21 +689,7 @@ class MainScreenTest {
         composeTestRule.waitForIdle()
 
         // ПЕРВАЯ полностью видимая строка (верх списка)
-        val windowHeight =
-            composeTestRule
-                .onRoot()
-                .fetchSemanticsNode()
-                .boundsInWindow.height
-        val visibleRows =
-            items.map { it.exerciseName }.mapNotNull { name ->
-                composeTestRule
-                    .onAllNodesWithText(name)
-                    .fetchSemanticsNodes()
-                    .firstOrNull { node ->
-                        val bounds = node.boundsInWindow
-                        bounds.height > 0 && bounds.top >= 0 && bounds.bottom <= windowHeight
-                    }?.let { name to it }
-            }
+        val visibleRows = fullyVisibleRows(items.map { it.exerciseName })
         check(visibleRows.isNotEmpty()) { "Ни одной полностью видимой строки списка" }
         // Верхняя по Y (не по порядку items): LazyListState — rememberSaveable
         // и переживает пересоздание Activity между тестами класса

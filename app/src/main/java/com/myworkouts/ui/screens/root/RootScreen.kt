@@ -13,20 +13,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.myworkouts.BuildConfig
 import com.myworkouts.analytics.AnalyticsEvent
 import com.myworkouts.analytics.AnalyticsProvider
 import com.myworkouts.analytics.AppScreen
-import com.myworkouts.analytics.UserActionType
 import com.myworkouts.data.preferences.AppSettingsDataStore
 import com.myworkouts.data.preferences.ReviewCountersDataStore
 import com.myworkouts.domain.crash.CrashReporter
@@ -36,20 +33,6 @@ import com.myworkouts.navigation.BottomTab
 import com.myworkouts.navigation.Screen
 import com.myworkouts.navigation.visibleTabs
 import com.myworkouts.ui.review.ReviewSessionHolder
-import com.myworkouts.ui.screens.entry.EntryCreateScreen
-import com.myworkouts.ui.screens.entry.EntrySettingsScreen
-import com.myworkouts.ui.screens.entrydetail.EntryDetailScreen
-import com.myworkouts.ui.screens.exercises.ArchivedExercisesScreen
-import com.myworkouts.ui.screens.exercises.CategoryCreateScreen
-import com.myworkouts.ui.screens.exercises.ExerciseCreateScreen
-import com.myworkouts.ui.screens.exercises.ExercisesScreen
-import com.myworkouts.ui.viewmodel.ArchivedExercisesViewModel
-import com.myworkouts.ui.viewmodel.CategoryCreateViewModel
-import com.myworkouts.ui.viewmodel.EntryCreateViewModel
-import com.myworkouts.ui.viewmodel.EntryDetailViewModel
-import com.myworkouts.ui.viewmodel.EntrySettingsViewModel
-import com.myworkouts.ui.viewmodel.ExerciseCreateViewModel
-import com.myworkouts.ui.viewmodel.ExercisesViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -92,18 +75,14 @@ fun RootScreen(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     // Breadcrumbs навигации (design D3): один слушатель на
     // navController эмитит ScreenView на каждое изменение destination
-    // (старт, переход, back). Маппинг route-template → AppScreen;
-    // для экранов с аргументами destination.route возвращает шаблон
-    // с placeholder ({entryId}, {exerciseId}), поэтому сравниваем с
-    // Screen.*.route как есть. Снятие в onDispose — иначе при
-    // рекомпозиции RootScreen регистрация дублируется.
+    // (старт, переход, back). Маппинг route-template → AppScreen —
+    // [screenForRoute]; для экранов с аргументами destination.route
+    // возвращает шаблон с placeholder ({entryId}, {exerciseId}).
+    // Снятие в onDispose — иначе при рекомпозиции RootScreen
+    // регистрация дублируется.
     DisposableEffect(navController) {
         val listener =
             NavController.OnDestinationChangedListener { _, destination, _ ->
-                // Маппинг route-template → AppScreen; для экранов с
-                // аргументами destination.route возвращает шаблон
-                // с placeholder ({entryId}, {exerciseId}), поэтому
-                // сравниваем с Screen.*.route как есть.
                 val screen = screenForRoute(destination.route)
                 if (screen != null) {
                     analyticsProvider.log(AnalyticsEvent.ScreenView(screen))
@@ -170,7 +149,10 @@ fun RootScreen(
  *
  * Destination exercises регистрируется ВСЕГДА (exercises-tab, design
  * Decision 7): скрытие настройкой убирает только `NavigationBarItem`,
- * включение таба мгновенное и без перестройки графа.
+ * включение таба мгновенное и без перестройки графа. Сами destination
+ * вынесены в `NavDestinations.kt`, `NavDestinationsEntry.kt`,
+ * `NavDestinationsExercises.kt` (detekt `LongMethod`/`TooManyFunctions`);
+ * регистрации сгруппированы в extension-функции [NavGraphBuilder].
  */
 @Suppress("LongParameterList")
 @Composable
@@ -186,321 +168,170 @@ private fun AppNavHost(
     crashReporter: CrashReporter,
     modifier: Modifier = Modifier
 ) {
+    val deps =
+        NavHostDeps(
+            navController,
+            dataStore,
+            repository,
+            reviewCountersDataStore,
+            reviewFlowLauncher,
+            reviewSessionHolder,
+            analyticsProvider,
+            crashReporter
+        )
     NavHost(
         navController = navController,
         startDestination = Screen.Main.route,
         modifier = modifier
     ) {
-        composable(Screen.Main.route) {
-            MainNavDestination(
-                repository,
-                reviewCountersDataStore,
-                reviewFlowLauncher,
-                reviewSessionHolder,
-                analyticsProvider,
-                crashReporter,
-                navController
-            )
-        }
-        composable(Screen.Exercises.route) {
-            ExercisesNavDestination(repository, dataStore, analyticsProvider, crashReporter, navController)
-        }
-        composable(Screen.More.route) {
-            MoreNavDestination(dataStore, showExercisesTab, analyticsProvider, navController)
-        }
-        composable(Screen.Appearance.route) {
-            AppearanceNavDestination(dataStore, analyticsProvider, navController)
-        }
-        composable(Screen.AppData.route) {
-            AppDataNavDestination(
-                repository,
-                dataStore,
-                reviewCountersDataStore,
-                analyticsProvider,
-                crashReporter,
-                navController
-            )
-        }
-        composable(Screen.Overview.route) {
-            OverviewNavDestination(repository, dataStore, analyticsProvider, navController)
-        }
-        composable(Screen.OverviewSettings.route) {
-            OverviewSettingsNavDestination(dataStore, analyticsProvider, navController)
-        }
-        composable(Screen.EntrySettings.route) {
-            EntrySettingsNavDestination(navController, dataStore, analyticsProvider)
-        }
-        composable(Screen.EntryCreate.route, arguments = Screen.EntryCreate.arguments) { backStackEntry ->
-            EntryCreateNavDestination(
-                backStackEntry,
-                repository,
-                dataStore,
-                reviewCountersDataStore,
-                reviewSessionHolder,
-                analyticsProvider,
-                crashReporter,
-                navController
-            )
-        }
-        composable(Screen.EntryDetail.route, arguments = Screen.EntryDetail.arguments) { backStackEntry ->
-            EntryDetailNavDestination(backStackEntry, repository, analyticsProvider, crashReporter, navController)
-        }
-        composable(Screen.ExerciseCreate.route, arguments = Screen.ExerciseCreate.arguments) { backStackEntry ->
-            ExerciseCreateNavDestination(
-                backStackEntry = backStackEntry,
-                repository = repository,
-                analyticsProvider = analyticsProvider,
-                navController = navController
-            )
-        }
-        composable(Screen.ArchivedExercises.route) {
-            ArchivedExercisesNavDestination(repository, analyticsProvider, navController)
-        }
-        composable(Screen.CategoryCreate.route, arguments = Screen.CategoryCreate.arguments) { backStackEntry ->
-            CategoryCreateNavDestination(
-                backStackEntry = backStackEntry,
-                repository = repository,
-                analyticsProvider = analyticsProvider,
-                navController = navController
-            )
-        }
+        tabDestinations(deps, showExercisesTab)
+        contentDestinations(deps)
+        entryDestinations(deps)
+        createDestinations(deps)
+    }
+}
+
+/**
+ * Общие зависимости destination-графа: один объект вместо длинного списка
+ * параметров (detekt `LongParameterList`; data class exempt —
+ * `ignoreDataClasses`). internal — используется destination'ами из
+ * `NavDestinations.kt` (например, [AppDataNavDestination]); создаётся в
+ * [AppNavHost] на каждую рекомпозицию, поэтому актуальные значения
+ * (например, стейт меню) доходят до регистраций.
+ */
+internal data class NavHostDeps(
+    val navController: NavHostController,
+    val dataStore: AppSettingsDataStore,
+    val repository: WorkoutDataRepository,
+    val reviewCountersDataStore: ReviewCountersDataStore,
+    val reviewFlowLauncher: ReviewFlowLauncher,
+    val reviewSessionHolder: ReviewSessionHolder,
+    val analyticsProvider: AnalyticsProvider,
+    val crashReporter: CrashReporter
+)
+
+/** Табы: main, exercises (в графе всегда), more. */
+private fun NavGraphBuilder.tabDestinations(
+    deps: NavHostDeps,
+    showExercisesTab: Boolean
+) {
+    composable(Screen.Main.route) {
+        MainNavDestination(
+            deps.repository,
+            deps.reviewCountersDataStore,
+            deps.reviewFlowLauncher,
+            deps.reviewSessionHolder,
+            deps.analyticsProvider,
+            deps.crashReporter,
+            deps.navController
+        )
+    }
+    composable(Screen.Exercises.route) {
+        ExercisesNavDestination(
+            deps.repository,
+            deps.dataStore,
+            deps.analyticsProvider,
+            deps.crashReporter,
+            deps.navController
+        )
+    }
+    composable(Screen.More.route) {
+        MoreNavDestination(deps.dataStore, showExercisesTab, deps.analyticsProvider, deps.navController)
+    }
+}
+
+/** Не-табовые контентные экраны: appearance, appdata, overview, overview_settings. */
+private fun NavGraphBuilder.contentDestinations(deps: NavHostDeps) {
+    composable(Screen.Appearance.route) {
+        AppearanceNavDestination(deps.dataStore, deps.analyticsProvider, deps.navController)
+    }
+    composable(Screen.AppData.route) {
+        AppDataNavDestination(deps) { deps.navController.popBackStack() }
+    }
+    composable(Screen.Overview.route) {
+        OverviewNavDestination(deps.repository, deps.dataStore, deps.analyticsProvider, deps.navController)
+    }
+    composable(Screen.OverviewSettings.route) {
+        OverviewSettingsNavDestination(deps.dataStore, deps.analyticsProvider, deps.navController)
+    }
+}
+
+/** Маршруты записи: entry_settings, entry_create, entry_detail. */
+private fun NavGraphBuilder.entryDestinations(deps: NavHostDeps) {
+    composable(Screen.EntrySettings.route) {
+        EntrySettingsNavDestination(deps.navController, deps.dataStore, deps.analyticsProvider)
+    }
+    composable(Screen.EntryCreate.route, arguments = Screen.EntryCreate.arguments) { backStackEntry ->
+        EntryCreateNavDestination(
+            backStackEntry,
+            deps.repository,
+            deps.dataStore,
+            deps.reviewCountersDataStore,
+            deps.reviewSessionHolder,
+            deps.analyticsProvider,
+            deps.crashReporter,
+            deps.navController
+        )
+    }
+    composable(Screen.EntryDetail.route, arguments = Screen.EntryDetail.arguments) { backStackEntry ->
+        EntryDetailNavDestination(
+            backStackEntry,
+            deps.repository,
+            deps.analyticsProvider,
+            deps.crashReporter,
+            deps.navController
+        )
+    }
+}
+
+/** Маршруты каталога: exercise_create, archived_exercises, category_create. */
+private fun NavGraphBuilder.createDestinations(deps: NavHostDeps) {
+    composable(Screen.ExerciseCreate.route, arguments = Screen.ExerciseCreate.arguments) { backStackEntry ->
+        ExerciseCreateNavDestination(
+            backStackEntry = backStackEntry,
+            repository = deps.repository,
+            analyticsProvider = deps.analyticsProvider,
+            navController = deps.navController
+        )
+    }
+    composable(Screen.ArchivedExercises.route) {
+        ArchivedExercisesNavDestination(deps.repository, deps.analyticsProvider, deps.navController)
+    }
+    composable(Screen.CategoryCreate.route, arguments = Screen.CategoryCreate.arguments) { backStackEntry ->
+        CategoryCreateNavDestination(
+            backStackEntry = backStackEntry,
+            repository = deps.repository,
+            analyticsProvider = deps.analyticsProvider,
+            navController = deps.navController
+        )
     }
 }
 
 /**
  * Маппинг route-шаблона destination в элемент аналитики [AppScreen]
  * (design D3). Экраны с аргументами имеют в route placeholder
- * ({entryId}, {exerciseId}) — сравниваем с `Screen.*.route` как есть.
- * `null` — route вне таблицы (например, системные destination).
+ * ({entryId}, {exerciseId}) — ключи `Screen.*.route` совпадают с
+ * шаблоном как есть. `null` — route вне таблицы (например, системные
+ * destination). Таблица вместо `when` (detekt `CyclomaticComplexMethod`).
  */
-private fun screenForRoute(route: String?): AppScreen? =
-    when (route) {
-        Screen.Main.route -> AppScreen.MainScreen
-        Screen.Exercises.route -> AppScreen.ExercisesScreen
-        Screen.More.route -> AppScreen.MoreScreen
-        Screen.Appearance.route -> AppScreen.AppearanceScreen
-        Screen.AppData.route -> AppScreen.AppDataScreen
-        Screen.ArchivedExercises.route -> AppScreen.ArchivedExercisesScreen
-        Screen.EntryCreate.route -> AppScreen.EntryCreateScreen
-        Screen.EntryDetail.route -> AppScreen.EntryDetailScreen
-        Screen.EntrySettings.route -> AppScreen.EntrySettingsScreen
-        Screen.ExerciseCreate.route -> AppScreen.ExerciseCreateScreen
-        Screen.CategoryCreate.route -> AppScreen.CategoryCreateScreen
-        Screen.Overview.route -> AppScreen.OverviewScreen
-        Screen.OverviewSettings.route -> AppScreen.OverviewSettingsScreen
-        else -> null
-    }
-
-/**
- * `composable(Screen.EntrySettings.route) { ... }` — вынесено из
- * `AppNavHost` ради соблюдения detekt `LongMethod`. Экран настроек
- * видимости полей записи (entry-settings-screen): нижний бар скрыт
- * контрактом `shouldShowBottomBar`, отдельной правки не требует.
- */
-@Composable
-private fun EntrySettingsNavDestination(
-    navController: NavHostController,
-    dataStore: AppSettingsDataStore,
-    analyticsProvider: AnalyticsProvider
-) {
-    EntrySettingsScreen(
-        viewModel =
-            viewModel(
-                factory = EntrySettingsViewModel.factory(dataStore, analyticsProvider)
-            ),
-        onBackClick = { navController.popBackStack() }
+private val routeToScreen =
+    mapOf(
+        Screen.Main.route to AppScreen.MainScreen,
+        Screen.Exercises.route to AppScreen.ExercisesScreen,
+        Screen.More.route to AppScreen.MoreScreen,
+        Screen.Appearance.route to AppScreen.AppearanceScreen,
+        Screen.AppData.route to AppScreen.AppDataScreen,
+        Screen.ArchivedExercises.route to AppScreen.ArchivedExercisesScreen,
+        Screen.EntryCreate.route to AppScreen.EntryCreateScreen,
+        Screen.EntryDetail.route to AppScreen.EntryDetailScreen,
+        Screen.EntrySettings.route to AppScreen.EntrySettingsScreen,
+        Screen.ExerciseCreate.route to AppScreen.ExerciseCreateScreen,
+        Screen.CategoryCreate.route to AppScreen.CategoryCreateScreen,
+        Screen.Overview.route to AppScreen.OverviewScreen,
+        Screen.OverviewSettings.route to AppScreen.OverviewSettingsScreen
     )
-}
 
-/**
- * `composable(Screen.EntryCreate.route) { ... }` — вынесено из
- * `AppNavHost` ради соблюдения detekt `LongMethod`. Аргумент entryId
- * выбирает режим create/edit (edit-entry): `NO_ENTRY_ID` — создание.
- *
- * Review-параметры (add-rustore-in-app-review, 6.1 — только wiring,
- * логика хука — 7.2): гейт `BuildConfig.RUSTORE_FEATURES` вычисляется
- * ЗДЕСЬ, на вызове фабрики (не параметр dest-функции) — flavor-флаг не
- * протекает в сигнатуры навигационного слоя.
- */
-@Suppress("LongParameterList")
-@Composable
-private fun EntryCreateNavDestination(
-    backStackEntry: NavBackStackEntry,
-    repository: WorkoutDataRepository,
-    dataStore: AppSettingsDataStore,
-    reviewCountersDataStore: ReviewCountersDataStore,
-    reviewSessionHolder: ReviewSessionHolder,
-    analyticsProvider: AnalyticsProvider,
-    crashReporter: CrashReporter,
-    navController: NavHostController
-) {
-    val entryId =
-        backStackEntry.arguments?.getLong(Screen.EntryCreate.ARG_ENTRY_ID)
-            ?: Screen.EntryCreate.NO_ENTRY_ID
-    EntryCreateScreen(
-        viewModel =
-            viewModel(
-                factory =
-                    EntryCreateViewModel.factory(
-                        repository,
-                        entryId,
-                        dataStore,
-                        analyticsProvider,
-                        isReviewEnabled = BuildConfig.RUSTORE_FEATURES,
-                        reviewCountersDataStore = reviewCountersDataStore,
-                        reviewSessionHolder = reviewSessionHolder,
-                        crashReporter = crashReporter
-                    )
-            ),
-        onBackClick = { navController.popBackStack() },
-        onOpenSettings = { navController.navigate(Screen.EntrySettings.route) }
-    )
-}
-
-/**
- * `composable(Screen.EntryDetail.route) { ... }` — вынесено из
- * `AppNavHost` ради соблюдения detekt `LongMethod`. Обязательный
- * path-аргумент entryId (workout-entry-detail-screen, design Decision 1):
- * тап «Изменить» логирует `UserAction EDIT` и открывает форму
- * редактирования записи.
- */
-@Composable
-private fun EntryDetailNavDestination(
-    backStackEntry: NavBackStackEntry,
-    repository: WorkoutDataRepository,
-    analyticsProvider: AnalyticsProvider,
-    crashReporter: CrashReporter,
-    navController: NavHostController
-) {
-    val entryId = backStackEntry.arguments?.getLong(Screen.EntryDetail.ARG_ENTRY_ID) ?: 0L
-    EntryDetailScreen(
-        viewModel =
-            viewModel(
-                factory =
-                    EntryDetailViewModel.factory(repository, analyticsProvider, crashReporter, entryId)
-            ),
-        onBackClick = { navController.popBackStack() },
-        onEditClick = {
-            analyticsProvider.log(AnalyticsEvent.UserAction(UserActionType.EDIT))
-            navController.navigate(Screen.EntryCreate.createRoute(entryId))
-        }
-    )
-}
-
-/**
- * `composable(Screen.ExerciseCreate.route) { ... }` — вынесено из
- * `AppNavHost` ради соблюдения detekt `LongMethod`. Query-аргумент
- * exerciseId выбирает режим create/edit (edit-delete-exercise,
- * design Decision 1), FAB «Упражнений» ведёт на createRoute().
- */
-@Composable
-private fun ExerciseCreateNavDestination(
-    backStackEntry: NavBackStackEntry,
-    repository: WorkoutDataRepository,
-    analyticsProvider: AnalyticsProvider,
-    navController: NavHostController
-) {
-    val exerciseId =
-        backStackEntry.arguments?.getLong(
-            Screen.ExerciseCreate.ARG_EXERCISE_ID,
-            Screen.ExerciseCreate.NO_EXERCISE_ID
-        )
-            ?: Screen.ExerciseCreate.NO_EXERCISE_ID
-    ExerciseCreateScreen(
-        viewModel =
-            viewModel(
-                factory =
-                    ExerciseCreateViewModel.factory(
-                        repository,
-                        exerciseId,
-                        analyticsProvider
-                    )
-            ),
-        onBackClick = { navController.popBackStack() }
-    )
-}
-
-/**
- * `composable(Screen.CategoryCreate.route) { ... }` — вынесено из
- * `AppNavHost` ради соблюдения detekt `LongMethod`. Query-аргумент
- * categoryId выбирает режим create/edit (custom-categories, design
- * Decision 7), FAB вкладки «Категории» ведёт на createRoute().
- */
-@Composable
-private fun CategoryCreateNavDestination(
-    backStackEntry: NavBackStackEntry,
-    repository: WorkoutDataRepository,
-    analyticsProvider: AnalyticsProvider,
-    navController: NavHostController
-) {
-    val categoryId =
-        backStackEntry.arguments?.getLong(
-            Screen.CategoryCreate.ARG_CATEGORY_ID,
-            Screen.CategoryCreate.NO_CATEGORY_ID
-        ) ?: Screen.CategoryCreate.NO_CATEGORY_ID
-    CategoryCreateScreen(
-        viewModel =
-            viewModel(
-                factory = CategoryCreateViewModel.factory(repository, categoryId, analyticsProvider)
-            ),
-        onBackClick = { navController.popBackStack() }
-    )
-}
-
-/**
- * `composable(Screen.Exercises.route) { ... }` — вынесено из
- * `AppNavHost` ради соблюдения detekt `LongMethod`. Колбэк архива —
- * навигация на `Screen.ArchivedExercises.route` (exercises-archive,
- * tasks §6.7.a).
- */
-@Composable
-private fun ExercisesNavDestination(
-    repository: WorkoutDataRepository,
-    dataStore: AppSettingsDataStore,
-    analyticsProvider: AnalyticsProvider,
-    crashReporter: CrashReporter,
-    navController: NavHostController
-) {
-    ExercisesScreen(
-        viewModel =
-            viewModel(
-                factory =
-                    ExercisesViewModel.factory(repository, dataStore, analyticsProvider, crashReporter)
-            ),
-        onAddExerciseClick = { navController.navigate(Screen.ExerciseCreate.createRoute()) },
-        onAddCategoryClick = { navController.navigate(Screen.CategoryCreate.createRoute()) },
-        onEditExercise = { exerciseId ->
-            navController.navigate(Screen.ExerciseCreate.createRoute(exerciseId))
-        },
-        onEditCategory = { categoryId ->
-            navController.navigate(Screen.CategoryCreate.createRoute(categoryId))
-        },
-        onArchivedExercisesClick = {
-            navController.navigate(Screen.ArchivedExercises.route)
-        },
-        analyticsProvider = analyticsProvider
-    )
-}
-
-/**
- * `composable(Screen.ArchivedExercises.route) { ... }` — вынесено из
- * `AppNavHost` ради соблюдения detekt `LongMethod`.
- * Не-tab экран (non-tab-screen-navigation/spec.md).
- */
-@Composable
-private fun ArchivedExercisesNavDestination(
-    repository: WorkoutDataRepository,
-    analyticsProvider: AnalyticsProvider,
-    navController: NavHostController
-) {
-    ArchivedExercisesScreen(
-        viewModel =
-            viewModel(
-                factory = ArchivedExercisesViewModel.factory(repository, analyticsProvider)
-            ),
-        onBackClick = { navController.popBackStack() }
-    )
-}
+private fun screenForRoute(route: String?): AppScreen? = route?.let(routeToScreen::get)
 
 /**
  * Нижняя навигация табов — по списку видимых вкладок [visibleTabs]

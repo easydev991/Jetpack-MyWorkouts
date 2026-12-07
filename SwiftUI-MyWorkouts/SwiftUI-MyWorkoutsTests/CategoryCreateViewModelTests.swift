@@ -16,15 +16,6 @@ struct CategoryCreateViewModelTests {
 
     // MARK: - Фикстуры
 
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     private func firstCategories(of repository: RoomWorkoutDataRepository) async -> [SharedKit.Category] {
         let value = await FlowCollectors.firstFlowValue(of: repository.categories())
         return (value as? NSArray) as? [SharedKit.Category] ?? []
@@ -82,7 +73,7 @@ struct CategoryCreateViewModelTests {
     /// категорий от injectable генератора (паритет ветки create в collect).
     @Test("Стартовый цвет create-режима сгенерирован при первой эмиссии от injectable генератора")
     func initialColorGeneratedFromInjectableGenerator() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,
@@ -101,7 +92,7 @@ struct CategoryCreateViewModelTests {
     /// prepopulate) — вход hue-кольца (паритет generateColor).
     @Test("Генератор получает цвета всех известных категорий")
     func generatorReceivesKnownCategoryColors() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,
@@ -125,7 +116,7 @@ struct CategoryCreateViewModelTests {
     /// сбрасывает ошибку сохранения (паритет onRegenerateColorClick).
     @Test("Регенерация цвета — новый вызов генератора и сброс ошибки сохранения")
     func regenerateColorCallsGeneratorAndResetsSaveError() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,
@@ -148,7 +139,7 @@ struct CategoryCreateViewModelTests {
     /// (паритет updateState; measuredBy в формуле нет).
     @Test("hasChanges считается по имени и цвету относительно стартовой линии")
     func hasChangesTracksNameAndColor() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,
@@ -177,7 +168,7 @@ struct CategoryCreateViewModelTests {
     /// категориям (паритет isDuplicateName; стандартный набор — PUSH/PULL/…).
     @Test("canSave блокируется дубликатом имени без учёта регистра")
     func duplicateNameBlocksSaveCaseInsensitive() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,
@@ -214,7 +205,7 @@ struct CategoryCreateViewModelTests {
     /// Blank-имя блокирует сохранение независимо от дублей (паритет canSave).
     @Test("Blank-имя блокирует сохранение")
     func blankNameBlocksSave() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,
@@ -239,7 +230,7 @@ struct CategoryCreateViewModelTests {
     /// непрозрачен, DatabaseInteropSmokeTests.swift:44-48).
     @Test("save создаёт категорию с цветом пикера и вызывает onSaved")
     func saveCreatesCategoryAndCallsOnSaved() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let analytics = RecordingAnalyticsProvider()
         let viewModel = CategoryCreateViewModel(
@@ -270,7 +261,7 @@ struct CategoryCreateViewModelTests {
     /// save при canSave false не выполняется (guard, паритет save).
     @Test("save при дубликате имени не выполняется (guard canSave)")
     func saveWithDuplicateNameDoesNotCallOnSaved() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,
@@ -300,7 +291,7 @@ struct CategoryCreateViewModelTests {
     /// false без изменений (паритет edit-ветки collect).
     @Test("Edit-режим предзаполняет имя и цвет загруженной категории")
     func editModePrefillsFromReactiveList() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categoryId = try await addCategory(
             repository,
             name: "Спина",
@@ -329,7 +320,7 @@ struct CategoryCreateViewModelTests {
     /// (паритет edit-ветки save).
     @Test("Edit-режим сохраняет переименование категории по id оригинала")
     func editModeSavesRenameById() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categoryId = try await addCategory(
             repository,
             name: "Спина",
@@ -371,7 +362,7 @@ struct CategoryCreateViewModelTests {
     /// (паритет existing.id != original?.id).
     @Test("Дубликаты в edit-режиме исключают саму редактируемую категорию")
     func duplicateCheckExcludesEditedCategory() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categoryId = try await addCategory(
             repository,
             name: "Спина",
@@ -407,7 +398,7 @@ struct CategoryCreateViewModelTests {
     /// недостижимо (паритет isCategoryMissing guard).
     @Test("Отсутствующая категория edit-режима делает сохранение недостижимым")
     func missingCategoryDisablesSave() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let stub = StubColorGenerator()
         let viewModel = CategoryCreateViewModel(
             repository: repository,

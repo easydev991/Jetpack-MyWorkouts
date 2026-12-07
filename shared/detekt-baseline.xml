@@ -1,0 +1,8 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:BackupFileDtoTest.kt$BackupFileDtoTest$@Test fun roundTrip_thenPreservesCatalogAndSettings()</ID>
+    <ID>MaxLineLength:WorkoutDatabaseBuilder.ios.kt$/** Путь документной директории приложения (NSDocumentDirectory); общий с data/preferences (preferencesDataStorePath). */</ID>
+  </CurrentIssues>
+</SmellBaseline>

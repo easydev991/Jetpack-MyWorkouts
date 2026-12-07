@@ -105,7 +105,9 @@ description: >
     Compose-тесте обязан сопровождаться `composeTestRule.waitForIdle()`.
     В DAO/репозиторий-тестах Compose-правила нет — `waitForIdle()`
     не нужен.
-11. **Никакого `Thread.sleep` в проверках.** Для ожидания условий —
+11. **Никакого `Thread.sleep` в проверках** — в androidTest ловит
+    guard-тест ConventionGuardTest (правило `thread_sleep_in_android_test`).
+    Для ожидания условий —
     `waitUntil(timeoutMillis = ...) { ... }` или `waitForIdle()`.
     Единственное исключение — `delay` как **часть сценария**, а не
     ожидание UI: `ExerciseCreateLiveUpdateIntegrationTest` rule'ом
@@ -237,8 +239,9 @@ description: >
   `references/activity-integration.md`
 - Room DAO / Repository: in-memory, `runBlocking`, `.first()`, CRUD,
   маппинг → `references/room-repository.md`
-- Запуск `make android-test`, отчёт, фильтрация одного класса →
-  `references/running-tests.md`
+- Точечный прогон одного класса/метода — `make test-one CLASS=<FQN>
+  [METHOD=<имя>]`; полный прогон `make android-test`, отчёт, сырые
+  фильтры → `references/running-tests.md`
 - Ручная проверка на эмуляторе, `mobile-mcp`, что UI-тесты
   не покрывают → `references/manual-verification.md`
 - Поиск иконки упражнения (`testTag` + unmerged-дерево), проверка
@@ -314,7 +317,8 @@ description: >
       `allowMainThreadQueries()`, `database.close()` в `@After`,
       вставки через `runBlocking` + (в Compose-тестах) `waitForIdle()`
 - [ ] Нет `Thread.sleep` для ожидания UI — `waitUntil(timeoutMillis = ...)`
-      / `waitForIdle()`. Реальные таймауты сценария — через
+      / `waitForIdle()` (ловит guard `thread_sleep_in_android_test`).
+      Реальные таймауты сценария — через
       `kotlinx.coroutines.delay`
 - [ ] Нет новых интеграционных ViewModel-тестов — логика VM
       покрывается JVM-тестами с Fake-репозиторием (правило 12)

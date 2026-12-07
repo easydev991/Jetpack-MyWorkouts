@@ -326,7 +326,7 @@ class ExercisesViewModel(
                     analyticsProvider.log(
                         AnalyticsEvent.AppError(AppErrorOperation.DELETE_EXERCISE, error)
                     )
-                    Log.e(LOG_TAG, "deleteExercise failed for id=$id: ${error.message}", error)
+                    Log.e(LOG_TAG, "Не удалось удалить упражнение id=$id: ${error.message}", error)
                     deleteError.value = mapped
                 }
         }
@@ -530,7 +530,7 @@ class ExercisesViewModel(
                     analyticsProvider.log(
                         AnalyticsEvent.AppError(AppErrorOperation.DELETE_CATEGORY, error)
                     )
-                    Log.e(LOG_TAG, "deleteCategory failed for id=$id: ${error.message}", error)
+                    Log.e(LOG_TAG, "Не удалось удалить категорию id=$id: ${error.message}", error)
                     categoryDeleteError.value = mapped
                 }
         }

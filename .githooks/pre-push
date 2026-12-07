@@ -1,6 +1,20 @@
 #!/bin/sh
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+# Точный диапазон push — из stdin pre-push (local_ref local_sha remote_ref
+# remote_sha), а не от upstream: при явном refspec (git push origin
+# HEAD:main) upstream указывает не на ту базу. Пустой stdin (ручной запуск)
+# и новая ветка (remote_sha = нули) — fallback на upstream внутри скрипта.
+# Удаление ветки (local_sha = нули) — гейты не нужны.
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+    if printf '%s\n' "$local_sha" | grep -qv '[^0]'; then
+        exit 0
+    fi
+    if printf '%s\n' "$remote_sha" | grep -q '[^0]'; then
+        export PUSH_FROM="$remote_sha" PUSH_TO="$local_sha"
+    fi
+done
+
 # Проверка форматирования Swift-кода перед push
 if command -v swiftformat >/dev/null 2>&1; then
   echo "Проверка форматирования Swift-кода..."
@@ -23,4 +37,40 @@ if command -v swiftlint >/dev/null 2>&1; then
   echo "Идиоматика Swift-кода в порядке."
 else
   echo "Предупреждение: swiftlint не найден. Установите его с помощью 'brew install swiftlint'."
+fi
+
+# Android-гейты по диапазону push (решение 10: CI нет — линтеры на push)
+changed_files=$(bash scripts/pushed_files.sh . 2>/dev/null)
+script_status=$?
+
+# Защита настроек контура проверок: диапазон push против
+# .githooks/protected-paths.txt (тот же список, что у PreToolUse-хука).
+# Для .zcode/* заявление не действует: каталог исключён из git и в диапазон
+# push не попадает — его защищают доверие + PreToolUse-хук.
+if [ "$script_status" -eq 0 ] && [ -n "$changed_files" ] && [ "$ALLOW_LINT_CONFIG_CHANGE" != "1" ]; then
+  patfile=$(mktemp)
+  # ^-заякоривание: паттерн матчится от начала пути (иначе подстрока
+  # вроде scripts/ поймала бы .agents/.../scripts/foo.py).
+  grep -vE '^[[:space:]]*(#|$)' .githooks/protected-paths.txt | sed 's|^|^|' > "$patfile"
+  if printf '%s\n' "$changed_files" | grep -E -qf "$patfile"; then
+    echo "Push затрагивает защищённые пути контура проверок:"
+    printf '%s\n' "$changed_files" | grep -Ef "$patfile"
+    echo "Ослабление проверок (конфиги линтеров, baseline, guard-тесты, подавления) — только с явного указания владельца репо."
+    echo "Осознанное изменение: повторите push с ALLOW_LINT_CONFIG_CHANGE=1."
+    rm -f "$patfile"
+    exit 1
+  fi
+  rm -f "$patfile"
+fi
+
+if [ "$script_status" -ne 0 ] || [ -z "$changed_files" ]; then
+  # Код 1: база не найдена или список пуст — «гейтов не нужно», push не роняем
+  :
+elif printf '%s\n' "$changed_files" | grep -Eq '(\.(kt|kts|toml)$|app/src/main/res/|config/detekt/|\.editorconfig$)'; then
+  echo "В push есть Android-изменения — запуск make _check_jdk, make lint, make guard..."
+  make _check_jdk || exit 1
+  make lint || exit 1
+  make guard || exit 1
+else
+  echo "Android-изменений в push нет — make lint/guard пропущены."
 fi

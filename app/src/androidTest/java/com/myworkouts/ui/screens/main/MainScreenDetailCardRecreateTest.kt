@@ -7,7 +7,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.myworkouts.MyWorkoutsApplication
@@ -15,6 +14,7 @@ import com.myworkouts.R
 import com.myworkouts.domain.model.Exercise
 import com.myworkouts.domain.model.ExerciseEntry
 import com.myworkouts.domain.model.ExerciseMeasuredBy
+import com.myworkouts.domain.repository.WorkoutDataRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -50,10 +50,7 @@ class MainScreenDetailCardRecreateTest {
     /** Уникальное имя на прогон — старые данные приложения не маскируют. */
     private val entryName = "Recreate-${System.currentTimeMillis() % 100_000L}"
 
-    /**
-     * Значение деталей записи «4 х 10 (+ 5 кг)» — собирается из ресурсов
-     * (формат зависит от локали устройства).
-     */
+    /** Значение деталей записи «4 х 10 (+ 5 кг)» — собирается из ресурсов (формат зависит от локали устройства). */
     private val entryValue: String
         get() {
             val separator = context.getString(R.string.entry_value_separator)
@@ -62,14 +59,8 @@ class MainScreenDetailCardRecreateTest {
             return "4$separator" + "10" + weightSuffix
         }
 
-    @Test
-    fun entry_detail_when_activity_recreated_then_remains_on_same_entry_route() {
-        val app = ApplicationProvider.getApplicationContext<MyWorkoutsApplication>()
-        val repository = app.repository
-
-        // Seed: вставляем кастомное упражнение + одну запись через
-        // продакшен-репозиторий. Один инстанс Room — реактивный Flow
-        // `MainViewModel.uiState` сразу подхватывает вставку.
+    /** Сид: кастомное упражнение [entryName] и запись «4 х 10 (+ 5 кг)» через продакшен-репозиторий. */
+    private fun seedCustomEntry(repository: WorkoutDataRepository) {
         runBlocking {
             val exerciseId =
                 repository
@@ -102,6 +93,16 @@ class MainScreenDetailCardRecreateTest {
                     )
                 ).getOrThrow()
         }
+    }
+
+    @Test
+    fun entry_detail_when_activity_recreated_then_remains_on_same_entry_route() {
+        val repository = (context.applicationContext as MyWorkoutsApplication).repository
+
+        // Seed: вставляем кастомное упражнение + одну запись через
+        // продакшен-репозиторий. Один инстанс Room — реактивный Flow
+        // `MainViewModel.uiState` сразу подхватывает вставку.
+        seedCustomEntry(repository)
 
         // Given — список с нашей записью виден
         composeTestRule.waitUntil(ENTRY_TEXT_TIMEOUT) {

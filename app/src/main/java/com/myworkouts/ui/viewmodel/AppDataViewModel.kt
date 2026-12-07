@@ -1,5 +1,6 @@
 package com.myworkouts.ui.viewmodel
 
+import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -69,8 +70,8 @@ private const val LOG_TAG = "AppDataViewModel"
  *   (add-rustore-in-app-review, design D3): сбрасывается в ветке успеха
  *   полного удаления данных — служебные счётчики живут в том же
  *   жизненном цикле, что и пользовательские данные
- * @property context контекст приложения для SAF-потоков (замыкается
- *   `applicationContext` — Activity-контекст в ViewModel нельзя)
+ * @property contentResolver резолвер контента приложения для SAF-потоков
+ *   (из `applicationContext` — ViewModel контекст не хранит)
  * @property exportUseCase экспорт резервной копии
  * @property importUseCase восстановление из резервной копии
  * @property analyticsProvider провайдер аналитики: user_action на вызовах
@@ -87,7 +88,7 @@ class AppDataViewModel(
     private val repository: WorkoutDataRepository,
     private val dataStore: AppSettingsDataStore,
     private val reviewCountersDataStore: ReviewCountersDataStore,
-    private val context: Context,
+    private val contentResolver: ContentResolver,
     private val exportUseCase: ExportBackupUseCase,
     private val importUseCase: ImportBackupUseCase,
     private val analyticsProvider: AnalyticsProvider,
@@ -97,7 +98,7 @@ class AppDataViewModel(
     companion object {
         /**
          * Factory для ручного DI (образец — [AppearanceViewModel]):
-         * сохраняет `context.applicationContext`, создаёт use-case'ы
+         * передаёт `context.applicationContext.contentResolver`, создаёт use-case'ы
          * design Decision 3.
          *
          * @param repository репозиторий данных тренировок
@@ -106,8 +107,9 @@ class AppDataViewModel(
          * @param reviewCountersDataStore хранилище счётчиков
          *   review-майлстоунов (process-singleton из
          *   `MyWorkoutsApplication`, add-rustore-in-app-review)
-         * @param context контекст для SAF-потоков (замыкается
-         *   `applicationContext` — Activity-контекст в ViewModel нельзя)
+         * @param context контекст приложения: передаёт
+         *   `applicationContext.contentResolver` в ViewModel (Activity-
+         *   контекст в ViewModel нельзя)
          * @param analyticsProvider провайдер аналитики
          * @param crashReporter репортер сбоев: пробрасывается в use-case'ы
          *   бэкапа и в failure-ветки VM
@@ -123,12 +125,11 @@ class AppDataViewModel(
         ): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
-                    val appContext = context.applicationContext
                     AppDataViewModel(
                         repository,
                         dataStore,
                         reviewCountersDataStore,
-                        appContext,
+                        context.applicationContext.contentResolver,
                         ExportBackupUseCase(repository, crashReporter),
                         ImportBackupUseCase(repository, crashReporter),
                         analyticsProvider,
@@ -194,7 +195,7 @@ class AppDataViewModel(
                     lastOverviewTab = dataStore.lastOverviewTab.first()
                 )
             exportUseCase(settings) {
-                openStream(uri, context.contentResolver::openOutputStream)
+                openStream(uri, contentResolver::openOutputStream)
                     ?.asSink()
                     ?.buffered()
             }.fold(
@@ -231,7 +232,7 @@ class AppDataViewModel(
         launchOperation(fallback = AppDataResult.ERROR_IMPORT) {
             val result =
                 importUseCase {
-                    openStream(uri, context.contentResolver::openInputStream)
+                    openStream(uri, contentResolver::openInputStream)
                         ?.asSource()
                         ?.buffered()
                 }

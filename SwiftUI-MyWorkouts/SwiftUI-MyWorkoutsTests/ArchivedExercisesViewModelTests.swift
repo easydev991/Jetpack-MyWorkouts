@@ -14,15 +14,6 @@ struct ArchivedExercisesViewModelTests {
 
     // MARK: - Фикстуры
 
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
         let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
@@ -131,7 +122,7 @@ struct ArchivedExercisesViewModelTests {
     @Test("До первых эмиссий репозитория состояние — Loading")
     func initialStateIsLoadingBeforeFirstEmission() {
         let viewModel = ArchivedExercisesViewModel(
-            repository: makeRepository(),
+            repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
 
@@ -145,7 +136,7 @@ struct ArchivedExercisesViewModelTests {
     /// (паритет archivedExercises/archivedCategories — не разовые снимки).
     @Test("После эмиссий состояние — Success с архивными списками обоих типов")
     func successAfterEmissionContainsArchivedLists() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let exerciseId = try await addCustomExercise(repository, name: "Архивное упражнение", category: "PUSH")
         try await archiveExercise(repository, id: exerciseId)
         let categoryId = try await addCategory(repository, name: "Архивная категория", colorArgb: Int32(bitPattern: 0xFFE0_40FB))
@@ -173,7 +164,7 @@ struct ArchivedExercisesViewModelTests {
     /// возвращается в каталог реактивно (паритет unarchive).
     @Test("unarchive возвращает упражнение в каталог и убирает из архива")
     func unarchiveReturnsExerciseToCatalog() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let exerciseId = try await addCustomExercise(repository, name: "Восстановимое упражнение", category: "PULL")
         try await archiveExercise(repository, id: exerciseId)
 
@@ -199,7 +190,7 @@ struct ArchivedExercisesViewModelTests {
     /// unarchiveCategory, custom-categories).
     @Test("unarchiveCategory возвращает категорию из архива")
     func unarchiveCategoryReturnsCategory() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categoryId = try await addCategory(repository, name: "Восстановимая категория", colorArgb: Int32(bitPattern: 0xFF69_F0AE))
         try await archiveCategory(repository, id: categoryId)
 
@@ -225,7 +216,7 @@ struct ArchivedExercisesViewModelTests {
     /// SELECT_CATEGORIES_TAB).
     @Test("selectTab переключает вкладку архива")
     func selectTabSwitchesTab() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let categoryId = try await addCategory(repository, name: "Категория архива", colorArgb: Int32(bitPattern: 0xFFE0_40FB))
         try await archiveCategory(repository, id: categoryId)
 
@@ -247,7 +238,7 @@ struct ArchivedExercisesViewModelTests {
     /// оставшуюся непустую (паритет combine-выравнивания в uiState).
     @Test("Опустошение вкладки упражнений переключает выбор на непустые категории")
     func emptyingSelectedTabAlignsToRemainingNonEmpty() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let exerciseId = try await addCustomExercise(repository, name: "Единственное архивное", category: "PUSH")
         try await archiveExercise(repository, id: exerciseId)
         let categoryId = try await addCategory(repository, name: "Остаточная категория", colorArgb: Int32(bitPattern: 0xFFFF_D740))

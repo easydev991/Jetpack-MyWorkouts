@@ -15,15 +15,6 @@ struct EntryCreateEditModeViewModelTests {
 
     // MARK: - Фикстуры
 
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
         let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
@@ -101,7 +92,7 @@ struct EntryCreateEditModeViewModelTests {
     /// prefillState + derivedState Android-VM).
     @Test("Edit-режим предзаполняет поля формы значениями записи")
     func editModePrefillsFormFromEntry() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps },
@@ -146,7 +137,7 @@ struct EntryCreateEditModeViewModelTests {
     /// (паритет derivedState: diff черновика с оригиналом).
     @Test("canSave в edit-режиме гейтится diff-ом черновика с оригиналом")
     func canSaveGatedByDraftDiff() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps },
@@ -182,7 +173,7 @@ struct EntryCreateEditModeViewModelTests {
     /// списка (exercises-archive §8.5/8.9 — резолв без фильтра архива).
     @Test("Архивное упражнение оригинала остаётся выбранным и в опциях")
     func archivedOriginalExerciseStaysSelected() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let timeExercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.time },
@@ -237,7 +228,7 @@ struct EntryCreateEditModeViewModelTests {
     /// review-планирование не запускается (паритет save edit-ветки Android).
     @Test("save edit-режима обновляет запись без дубля, сохраняя createdAt")
     func editSaveUpdatesOriginalWithoutDuplicate() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps },
@@ -284,7 +275,7 @@ struct EntryCreateEditModeViewModelTests {
     /// недоступно (Decision 8, паритет getEntry → isEntryMissing Android).
     @Test("Отсутствующая запись включает isEntryMissing и гасит canSave")
     func missingEntryDisablesSave() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let viewModel = EntryCreateViewModel(
             repository: repository,
             entryId: 999,

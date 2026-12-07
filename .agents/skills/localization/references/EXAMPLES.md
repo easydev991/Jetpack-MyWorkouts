@@ -1,288 +1,197 @@
-# Примеры локализации
+# Примеры локализации (реальный код Jetpack-MyWorkouts)
 
 ## Простые строки
 
 ### Добавление новой строки
 
 ```xml
-<!-- res/values/strings.xml -->
-<string name="welcome">Добро пожаловать в Days Counter</string>
+<!-- app/src/main/res/values/strings.xml -->
+<string name="entry_section_yesterday">Вчера</string>
 
-<!-- res/values-en/strings.xml -->
-<string name="welcome">Welcome to Days Counter</string>
+<!-- app/src/main/res/values-en/strings.xml -->
+<string name="entry_section_yesterday">Yesterday</string>
 ```
 
 ### Использование в коде
 
 ```kotlin
-// В Activity/Fragment
-val welcomeText = getString(R.string.welcome)
-textView.text = welcomeText
+// В composable — stringResource (MainScreen.kt, SectionDateFormatter.kt)
+val yesterdayLabel = stringResource(R.string.entry_section_yesterday)
+```
 
-// В XML
-<TextView
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:text="@string/welcome" />
+`getString` — только вне композиции, через `LocalContext`:
+
+```kotlin
+// MoreScreen.kt
+val shareText = context.getString(R.string.share_text, appName)
 ```
 
 ## Множественное число (Plurals)
 
-### Пример для "день/дня/дней"
+### Пример «день/дня/дней»
 
 ```xml
-<!-- res/values/strings.xml -->
-<plurals name="days_count">
-    <item quantity="one">%d день</item>
-    <item quantity="few">%d дня</item>
-    <item quantity="many">%d дней</item>
-    <item quantity="other">%d дней</item>
-</plurals>
-
-<!-- res/values-en/strings.xml -->
-<plurals name="days_count">
-    <item quantity="one">%d day</item>
-    <item quantity="other">%d days</item>
+<!-- app/src/main/res/values/strings.xml -->
+<plurals name="overview_streak_days">
+    <item quantity="one">%1$d день</item>
+    <item quantity="few">%1$d дня</item>
+    <item quantity="many">%1$d дней</item>
+    <item quantity="other">%1$d дня</item>
 </plurals>
 ```
 
 ### Использование в коде
 
 ```kotlin
-// Пример 1: Прямое использование
-val days = 5
-val text = resources.getQuantityString(R.plurals.days_count, days, days)
-// Результат: "5 дней" (ru) или "5 days" (en)
+// DurationFormatter.kt — часовая часть длительности
+val hoursText = pluralStringResource(R.plurals.entry_duration_hours, hours, hours)
 
-// Пример 2: В функции форматирования
-fun formatDaysCount(days: Int): String {
-    return resources.getQuantityString(R.plurals.days_count, days, days)
-}
-
-// Пример 3: В ViewModel (через ResourceProvider)
-class DaysFormatter(private val resourceProvider: ResourceProvider) {
-    fun formatDays(days: Int): String {
-        return resourceProvider.getQuantityString(R.plurals.days_count, days, days)
-    }
-}
+// ActivityScreen.kt — подпись рекорда серии
+@Composable
+private fun recordLabel(recordStreakDays: Int): String =
+    stringResource(R.string.overview_streak_record) + " " +
+        pluralStringResource(
+            R.plurals.overview_streak_days,
+            recordStreakDays,
+            recordStreakDays
+        )
 ```
+
+Первый числовой аргумент — для выбора quantity, последующие — подстановки `%1$d`.
+
+Локализация частей строки без склонения («мин»/«мин»): вместо plurals —
+обычные строки `entry_duration_minutes_short` / `entry_duration_seconds_short`.
 
 ## Форматирование строк
 
-### Одно значение
+### Позиционные аргументы `%1$s` / `%1$d`
 
 ```xml
-<!-- res/values/strings.xml -->
-<string name="days_from_date">%s дней с %s</string>
+<!-- app/src/main/res/values/strings.xml -->
+<string name="entry_list_delete_dialog_message">Удалить «%1$s»?</string>
 
-<!-- res/values-en/strings.xml -->
-<string name="days_from_date">%s days from %s</string>
+<!-- app/src/main/res/values-en/strings.xml -->
+<string name="entry_list_delete_dialog_message">Delete "%1$s"?</string>
 ```
 
 ```kotlin
-val days = "42"
-val date = "2024-01-01"
-val text = getString(R.string.days_from_date, days, date)
-// Результат: "42 дня с 2024-01-01"
+// EntryDeleteDialog.kt
+Text(stringResource(R.string.entry_list_delete_dialog_message, itemName))
 ```
-
-### Несколько значений разного типа
 
 ```xml
-<!-- res/values/strings.xml -->
-<string name="item_summary">%1$s (%2$d дней, цвет: %3$s)</string>
-
-<!-- res/values-en/strings.xml -->
-<string name="item_summary">%1$s (%2$d days, color: %3$s)</string>
+<!-- app/src/main/res/values/strings.xml -->
+<string name="app_version">Версия приложения: %1$s</string>
+<string name="feedback_body">Версия Android: %1$s\nВерсия приложения: %2$s\n- …</string>
 ```
 
-```kotlin
-val title = "Мой день"
-val days = 42
-val color = "#FFFF00"
-val text = getString(R.string.item_summary, title, days, color)
-// Результат: "Мой день (42 дня, цвет: #FFFF00)"
-```
+Несколько аргументов — нумерованные `%1$s`, `%2$s`, чтобы порядок можно
+было менять при переводе. `\n` — внутри XML-литерала строки.
 
 ## Форматирование дат
 
-### Локализованное форматирование
+### `ui/util/SectionDateFormatter.kt`
+
+Чистая функция принимает готовые локализованные части; UI-обёртка
+подтягивает ресурсы, форматтеры — с локалью по умолчанию:
 
 ```kotlin
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-
-val date = LocalDate.now()
-val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-val formattedDate = date.format(formatter)
-// Результат: "15 янв. 2024 г." (ru) или "Jan 15, 2024" (en)
-
-// Стиль LONG: "15 января 2024 г." (ru) или "January 15, 2024" (en)
-// Стиль SHORT: "15.01.2024" (ru) или "1/15/24" (en)
-```
-
-### Кастомное форматирование
-
-```kotlin
-val date = LocalDate.now()
-val formatter = DateTimeFormatter.ofPattern("dd MMMM yyyy")
-val formattedDate = date.format(formatter)
-// Результат: "15 января 2024"
-```
-
-## Организация ресурсов с префиксами
-
-### Пример группировки
-
-```xml
-<!-- Общие строки -->
-<string name="common_ok">ОК</string>
-<string name="common_cancel">Отмена</string>
-<string name="common_save">Сохранить</string>
-<string name="common_delete">Удалить</string>
-<string name="common_edit">Редактировать</string>
-<string name="common_back">Назад</string>
-<string name="common_error">Ошибка</string>
-
-<!-- Строки для экрана списка -->
-<string name="list_title">Счетчики</string>
-<string name="list_empty">Нет счетчиков. Нажмите + чтобы добавить.</string>
-<string name="list_search">Поиск</string>
-
-<!-- Строки для экрана деталей -->
-<string name="detail_title">Детали</string>
-<string name="detail_days">Дней прошло</string>
-<string name="detail_today">Сегодня</string>
-
-<!-- Строки для экрана создания/редактирования -->
-<string name="create_title">Новый счетчик</string>
-<string name="edit_title">Редактировать счетчик</string>
-<string name="edit_title_hint">Название</string>
-<string name="edit_details_hint">Описание</string>
-<string name="edit_date_hint">Дата</string>
-
-<!-- Строки для настроек -->
-<string name="settings_title">Настройки</string>
-<string name="settings_theme">Тема оформления</string>
-<string name="settings_icon">Иконка приложения</string>
-<string name="settings_backup">Резервное копирование</string>
-```
-
-## Локализованные сообщения об ошибках
-
-### Сетевые ошибки (не применимо в Jetpack-MyWorkouts, но для примера)
-
-```xml
-<string name="error_network">Ошибка сети. Проверьте подключение к интернету.</string>
-<string name="error_timeout">Время ожидания истекло. Попробуйте еще раз.</string>
-```
-
-### Ошибки импорта/экспорта
-
-```xml
-<!-- Ошибки экспорта -->
-<string name="error_export_failed">Не удалось экспортировать данные</string>
-<string name="error_export_permission">Нет разрешения на запись файлов</string>
-
-<!-- Ошибки импорта -->
-<string name="error_import_failed">Не удалось импортировать данные</string>
-<string name="error_invalid_format">Неверный формат файла</string>
-<string name="error_duplicate_item">Элемент с таким названием уже существует</string>
-```
-
-### Ошибки валидации
-
-```xml
-<string name="error_empty_title">Название не может быть пустым</string>
-<string name="error_invalid_date">Неверная дата</string>
-<string name="error_title_too_long">Название слишком длинное</string>
-```
-
-### Использование в коде
-
-```kotlin
-fun exportBackup(uri: Uri) {
-    try {
-        val jsonData = exportBackupUseCase()
-        contentResolver.openOutputStream(uri)?.use { outputStream ->
-            outputStream.write(jsonData.toByteArray())
-        }
-        Log.i(TAG, "Резервная копия создана успешно")
-    } catch (e: IOException) {
-        Log.e(TAG, "Ошибка экспорта данных: ${e.message}")
-        _uiState.value = BackupUiState.Error(
-            message = getString(R.string.error_export_failed)
-        )
-    }
-}
-
-fun importBackup(uri: Uri) {
-    try {
-        val jsonData = contentResolver.openInputStream(uri)?.use { inputStream ->
-            inputStream.bufferedReader().readText()
-        } ?: throw IOException("Не удалось прочитать файл")
-
-        importBackupUseCase(jsonData)
-        Log.i(TAG, "Импорт данных завершен успешно")
-    } catch (e: SerializationException) {
-        Log.e(TAG, "Ошибка десериализации: ${e.message}")
-        _uiState.value = BackupUiState.Error(
-            message = getString(R.string.error_invalid_format)
-        )
-    } catch (e: SQLException) {
-        Log.e(TAG, "Ошибка базы данных: ${e.message}")
-        _uiState.value = BackupUiState.Error(
-            message = getString(R.string.error_import_failed)
-        )
-    }
+@Composable
+internal fun sectionDateLabelResource(
+    date: LocalDate,
+    today: LocalDate
+): String? {
+    val yesterdayLabel = stringResource(R.string.entry_section_yesterday)
+    val currentYearFormatter = remember { DateTimeFormatter.ofPattern("EEE, d MMM") }
+    val archiveFormatter = remember { DateTimeFormatter.ofPattern("EEE, dd.MM.yyyy") }
+    return sectionDateLabel(
+        date = date,
+        today = today,
+        yesterdayLabel = yesterdayLabel,
+        currentYearFormatter = currentYearFormatter,
+        archiveFormatter = archiveFormatter
+    )
 }
 ```
+
+Результат: «Сегодня» — `null` (без заголовка), «Вчера», `Вт, 5 фев` для
+текущего года, `Вт, 05.02.2024` для прошлых лет. Ветвление ru/en вручную
+не пишется — локаль подставляет `DateTimeFormatter` по умолчанию.
+
+## Группировка префиксами
+
+Префикс = экран/фича (см. `app/src/main/res/values/strings.xml`):
+
+```xml
+<!-- Экран упражнений -->
+<string name="exercise_delete_error_used_in_workouts">Это упражнение уже используется в тренировках</string>
+<string name="exercise_delete_error_standard">Нельзя удалить стандартное упражнение</string>
+
+<!-- Категории -->
+<string name="category_delete_error_used_by_exercises">Эта категория уже используется в упражнении</string>
+
+<!-- Записи тренировок -->
+<string name="entry_section_yesterday">Вчера</string>
+<string name="entry_list_delete_dialog_message">Удалить «%1$s»?</string>
+<string name="entry_duration_minutes_short">мин</string>
+
+<!-- Обзор/статистика -->
+<plurals name="overview_streak_days">…</plurals>
+```
+
+## Ошибки
+
+### Маппинг типизированной ошибки на текст
+
+`DeleteExerciseError` приходит из `:shared` (sealed-иерархия, потребляется
+и Swift-стороной); текст ресурса выбирается в UI-слое:
+
+```kotlin
+// ExercisesScreen.kt
+private fun deleteErrorText(error: DeleteExerciseError): String =
+    when (error) {
+        DeleteExerciseError.HasLinkedEntries ->
+            stringResource(R.string.exercise_delete_error_used_in_workouts)
+        DeleteExerciseError.StandardExercise ->
+            stringResource(R.string.exercise_delete_error_standard)
+        DeleteExerciseError.LastActive ->
+            stringResource(R.string.exercise_last_active_delete_error)
+        DeleteExerciseError.Other ->
+            stringResource(R.string.exercise_delete_error_generic)
+    }
+```
+
+Паттерн повторяется для категорий — `categoryDeleteErrorText` с ресурсами
+`category_delete_error_*`.
+
+### Ошибка импорта/экспорта
+
+```xml
+<!-- app/src/main/res/values/strings.xml -->
+<string name="error_invalid_backup">Файл не является резервной копией или повреждён</string>
+```
+
+```kotlin
+// AppDataScreen.kt
+AppDataResult.ERROR_INVALID_FILE -> R.string.error_invalid_backup to Toast.LENGTH_LONG
+```
+
+Приложение offline-only: сетевых ошибок в ресурсах нет и быть не должно
+(см. Conventions в `AGENTS.md`).
 
 ## Логирование
 
-**Важно:** Все логи пишутся на русском языке
+**Важно:** Все логи пишутся на русском языке — ловит guard-тест
+`log_messages_in_russian` (ConventionGuardTest). Реальные примеры:
 
 ```kotlin
-// Правильно
-Log.e(TAG, "Ошибка загрузки данных: ${error.message}")
-Log.i(TAG, "Загружено $count элементов")
-Log.d(TAG, "Начинаем экспорт данных")
+// Правильно (ExercisesViewModel.kt, AppDataViewModel.kt, MoreScreen.kt)
+Log.e(LOG_TAG, "Не удалось удалить упражнение id=$id: ${error.message}", error)
+Log.e(LOG_TAG, "Не удалось открыть поток: ${e.message}")
+Log.e("MoreScreen", "Почтовый клиент не найден", e)
 
-// Неправильно
-Log.e(TAG, "Error loading data: ${error.message}")
-Log.i(TAG, "Loaded $count items")
-Log.d(TAG, "Starting data export")
-```
-
-## Работа с ResourceProvider в проекте Jetpack-MyWorkouts
-
-В Jetpack-MyWorkouts используется `ResourceProvider` для доступа к строковым ресурсам:
-
-```kotlin
-class DaysFormatter(
-    private val resourceProvider: ResourceProvider
-) {
-    fun formatDaysText(daysDifference: DaysDifference): String {
-        val days = daysDifference.days
-
-        return when {
-            days == 0L -> resourceProvider.getString(R.string.today)
-            days == 1L -> resourceProvider.getString(R.string.yesterday)
-            days == -1L -> resourceProvider.getString(R.string.tomorrow)
-            days > 0 -> resourceProvider.getQuantityString(
-                R.plurals.days_ago,
-                days.toInt(),
-                days
-            )
-            else -> resourceProvider.getQuantityString(
-                R.plurals.days_until,
-                abs(days).toInt(),
-                abs(days)
-            )
-        }
-    }
-}
+// Неправильно — push не пройдёт guard
+Log.e(TAG, "Failed to delete exercise: ${error.message}")
 ```
 
 ## Чек-лист проверки

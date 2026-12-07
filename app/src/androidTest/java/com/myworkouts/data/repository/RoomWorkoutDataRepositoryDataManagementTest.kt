@@ -132,48 +132,10 @@ class RoomWorkoutDataRepositoryDataManagementTest {
             // Given — категория, новое упражнение из копии и две записи:
             // одна на новое, другая на существующее из каталога
             // (custom-categories, design D9: категории — в одной транзакции)
-            val spine =
-                Category(
-                    id = 0L,
-                    name = "Спина",
-                    colorArgb = 0xFF4E6EF2.toInt(),
-                    isCustom = true
-                )
-            val burpee =
-                Exercise(
-                    id = 0L,
-                    name = "Бёрпи",
-                    category = "PUSH",
-                    isCustom = true,
-                    comment = null,
-                    createdAt = 99L,
-                    measuredBy = ExerciseMeasuredBy.REPS
-                )
-            val onBurpee =
-                BackupEntry(
-                    exerciseName = "Бёрпи",
-                    date = 1_700_000_000_000L,
-                    sets = 3,
-                    reps = 12,
-                    weightKg = null,
-                    durationSec = null,
-                    comment = "из копии",
-                    createdAt = 42L
-                )
-            val onPullups =
-                BackupEntry(
-                    exerciseName = "Подтягивания",
-                    date = 1_700_000_100_000L,
-                    sets = 4,
-                    reps = 8,
-                    weightKg = null,
-                    durationSec = null,
-                    comment = null,
-                    createdAt = 43L
-                )
+            val (spine, burpee, backupEntries) = importFixtures()
 
             val before = System.currentTimeMillis()
-            val result = repository.importData(listOf(spine), listOf(burpee), listOf(onBurpee, onPullups))
+            val result = repository.importData(listOf(spine), listOf(burpee), backupEntries)
             val after = System.currentTimeMillis()
 
             // Then — успех; упражнение вставлено с сохранением полей
@@ -274,42 +236,7 @@ class RoomWorkoutDataRepositoryDataManagementTest {
         runBlocking {
             // Given — стандартное из setUp, пользовательское, запись и
             // кастомная категория
-            val customId =
-                repository
-                    .addExercise(
-                        Exercise(
-                            id = 0L,
-                            name = "Бёрпи",
-                            category = "PUSH",
-                            isCustom = true,
-                            comment = null,
-                            createdAt = 99L
-                        )
-                    ).getOrThrow()
-            repository
-                .addEntry(
-                    com.myworkouts.domain.model.ExerciseEntry(
-                        id = 0L,
-                        exerciseId = customId,
-                        workoutId = null,
-                        date = 1_700_000_000_000L,
-                        sets = 3,
-                        reps = 12,
-                        weightKg = null,
-                        durationSec = null,
-                        comment = null,
-                        createdAt = 1L,
-                        modifiedAt = 1L
-                    )
-                ).getOrThrow()
-            database.categoryDao().insert(
-                CategoryEntity(
-                    name = "Спина",
-                    colorArgb = 0xFF448AFF.toInt(),
-                    isCustom = true,
-                    createdAt = 5L
-                )
-            )
+            seedCustomDataBeforeWipe()
 
             // When
             val result = repository.deleteAllData()
@@ -355,4 +282,91 @@ class RoomWorkoutDataRepositoryDataManagementTest {
             // Реактивный список тоже пуст
             assertTrue(repository.entries().first().isEmpty())
         }
+
+    /**
+     * Фикстуры импорта (design D9): категория «Спина», упражнение «Бёрпи»
+     * из копии и две записи — на новое и на существующее «Подтягивания».
+     */
+    private fun importFixtures(): Triple<Category, Exercise, List<BackupEntry>> =
+        Triple(
+            Category(
+                id = 0L,
+                name = "Спина",
+                colorArgb = 0xFF4E6EF2.toInt(),
+                isCustom = true
+            ),
+            Exercise(
+                id = 0L,
+                name = "Бёрпи",
+                category = "PUSH",
+                isCustom = true,
+                comment = null,
+                createdAt = 99L,
+                measuredBy = ExerciseMeasuredBy.REPS
+            ),
+            listOf(
+                BackupEntry(
+                    exerciseName = "Бёрпи",
+                    date = 1_700_000_000_000L,
+                    sets = 3,
+                    reps = 12,
+                    weightKg = null,
+                    durationSec = null,
+                    comment = "из копии",
+                    createdAt = 42L
+                ),
+                BackupEntry(
+                    exerciseName = "Подтягивания",
+                    date = 1_700_000_100_000L,
+                    sets = 4,
+                    reps = 8,
+                    weightKg = null,
+                    durationSec = null,
+                    comment = null,
+                    createdAt = 43L
+                )
+            )
+        )
+
+    /** Сид перед «Удалить все данные»: кастомное упражнение, запись и кастомная категория. */
+    private fun seedCustomDataBeforeWipe() {
+        runBlocking {
+            val customId =
+                repository
+                    .addExercise(
+                        Exercise(
+                            id = 0L,
+                            name = "Бёрпи",
+                            category = "PUSH",
+                            isCustom = true,
+                            comment = null,
+                            createdAt = 99L
+                        )
+                    ).getOrThrow()
+            repository
+                .addEntry(
+                    com.myworkouts.domain.model.ExerciseEntry(
+                        id = 0L,
+                        exerciseId = customId,
+                        workoutId = null,
+                        date = 1_700_000_000_000L,
+                        sets = 3,
+                        reps = 12,
+                        weightKg = null,
+                        durationSec = null,
+                        comment = null,
+                        createdAt = 1L,
+                        modifiedAt = 1L
+                    )
+                ).getOrThrow()
+            database.categoryDao().insert(
+                CategoryEntity(
+                    name = "Спина",
+                    colorArgb = 0xFF448AFF.toInt(),
+                    isCustom = true,
+                    createdAt = 5L
+                )
+            )
+        }
+    }
 }

@@ -1,5 +1,6 @@
 package com.myworkouts.ui.screens.main
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -121,6 +123,61 @@ class MainScreenEntryNavigationTest {
 
     // ===== Harness =====
 
+    /** Экран списка в тестовом NavHost — фабрика VM повторяет `RootScreen`. */
+    @Composable
+    private fun MainDestination(
+        repository: WorkoutDataRepository,
+        navController: NavHostController
+    ) {
+        MainScreen(
+            viewModel =
+                viewModel(
+                    factory =
+                        MainViewModel.factory(
+                            repository,
+                            NoopAnalyticsProvider(),
+                            NoopCrashReporter(),
+                            isReviewEnabled = false,
+                            reviewCountersDataStore =
+                                (context.applicationContext as MyWorkoutsApplication)
+                                    .reviewCountersDataStore,
+                            reviewFlowLauncher = ReviewFlowLauncherFactory.create(context),
+                            reviewSessionHolder = ReviewSessionHolder()
+                        )
+                ),
+            onAddEntryClick = {},
+            analyticsProvider = NoopAnalyticsProvider(),
+            onOpenEntryClick = { entryId ->
+                navController.navigate(Screen.EntryDetail.createRoute(entryId))
+            }
+        )
+    }
+
+    /** Экран деталей в тестовом NavHost; Back — popBackStack, «Изменить» не используется. */
+    @Composable
+    private fun EntryDetailDestination(
+        repository: WorkoutDataRepository,
+        navController: NavHostController,
+        backStackEntry: NavBackStackEntry
+    ) {
+        val entryId =
+            backStackEntry.arguments?.getLong(Screen.EntryDetail.ARG_ENTRY_ID) ?: 0L
+        EntryDetailScreen(
+            viewModel =
+                viewModel(
+                    factory =
+                        EntryDetailViewModel.factory(
+                            repository,
+                            NoopAnalyticsProvider(),
+                            NoopCrashReporter(),
+                            entryId
+                        )
+                ),
+            onBackClick = { navController.popBackStack() },
+            onEditClick = {}
+        )
+    }
+
     /**
      * NavHost с реальными [MainScreen] и [EntryDetailScreen] — обёртка
      * повторяет регистрацию `RootScreen`: тап/a11y/«Открыть» ведут на
@@ -135,50 +192,12 @@ class MainScreenEntryNavigationTest {
             val navController = rememberNavController()
             onControllerReady(navController)
             NavHost(navController = navController, startDestination = Screen.Main.route) {
-                composable(Screen.Main.route) {
-                    MainScreen(
-                        viewModel =
-                            viewModel(
-                                factory =
-                                    MainViewModel.factory(
-                                        repository,
-                                        NoopAnalyticsProvider(),
-                                        NoopCrashReporter(),
-                                        isReviewEnabled = false,
-                                        reviewCountersDataStore =
-                                            (context.applicationContext as MyWorkoutsApplication)
-                                                .reviewCountersDataStore,
-                                        reviewFlowLauncher = ReviewFlowLauncherFactory.create(context),
-                                        reviewSessionHolder = ReviewSessionHolder()
-                                    )
-                            ),
-                        onAddEntryClick = {},
-                        analyticsProvider = NoopAnalyticsProvider(),
-                        onOpenEntryClick = { entryId ->
-                            navController.navigate(Screen.EntryDetail.createRoute(entryId))
-                        }
-                    )
-                }
+                composable(Screen.Main.route) { MainDestination(repository, navController) }
                 composable(
                     Screen.EntryDetail.route,
                     arguments = Screen.EntryDetail.arguments
                 ) { backStackEntry ->
-                    val entryId =
-                        backStackEntry.arguments?.getLong(Screen.EntryDetail.ARG_ENTRY_ID) ?: 0L
-                    EntryDetailScreen(
-                        viewModel =
-                            viewModel(
-                                factory =
-                                    EntryDetailViewModel.factory(
-                                        repository,
-                                        NoopAnalyticsProvider(),
-                                        NoopCrashReporter(),
-                                        entryId
-                                    )
-                            ),
-                        onBackClick = { navController.popBackStack() },
-                        onEditClick = {}
-                    )
+                    EntryDetailDestination(repository, navController, backStackEntry)
                 }
             }
         }

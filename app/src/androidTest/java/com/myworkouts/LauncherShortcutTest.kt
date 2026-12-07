@@ -170,6 +170,38 @@ class LauncherShortcutTest {
         // intent должны совпадать с Kotlin-константой ACTION_ADD_WORKOUT —
         // иначе шорткат молча открывает приложение на списке, а тесты,
         // строящие intent из константы, ничего не заметят.
+        val facts = shortcutsXmlFacts(shortcutsXmlRes)
+        assertEquals(
+            "Шорткат add_workout должен ссылаться на иконку ic_shortcut_add_workout",
+            R.drawable.ic_shortcut_add_workout,
+            facts.iconResId
+        )
+        assertEquals(
+            "Action intent в shortcuts.xml должен совпадать с ACTION_ADD_WORKOUT",
+            ACTION_ADD_WORKOUT,
+            facts.shortcutAction
+        )
+        // Фильтр в манифесте тоже должен ловить именно наш action
+        // (category DEFAULT входит в MATCH_DEFAULT_ONLY).
+        val resolves =
+            context.packageManager.queryIntentActivities(
+                Intent(ACTION_ADD_WORKOUT).setPackage(context.packageName),
+                PackageManager.MATCH_DEFAULT_ONLY
+            )
+        assertTrue(
+            "Intent-filter шортката в манифесте должен соответствовать ACTION_ADD_WORKOUT",
+            resolves.any { it.activityInfo.name == MainActivity::class.java.name }
+        )
+    }
+
+    /** Иконка и action шортката из shortcuts.xml (detekt LongMethod: проход по XML вынесен). */
+    private data class ShortcutXmlFacts(
+        val iconResId: Int,
+        val shortcutAction: String?
+    )
+
+    /** Полный проход по скомпилированному shortcuts.xml. */
+    private fun shortcutsXmlFacts(shortcutsXmlRes: Int): ShortcutXmlFacts {
         val parser = context.resources.getXml(shortcutsXmlRes)
         var iconResId = 0
         var shortcutAction: String? = null
@@ -188,27 +220,7 @@ class LauncherShortcutTest {
             }
         }
         parser.close()
-        assertEquals(
-            "Шорткат add_workout должен ссылаться на иконку ic_shortcut_add_workout",
-            R.drawable.ic_shortcut_add_workout,
-            iconResId
-        )
-        assertEquals(
-            "Action intent в shortcuts.xml должен совпадать с ACTION_ADD_WORKOUT",
-            ACTION_ADD_WORKOUT,
-            shortcutAction
-        )
-        // Фильтр в манифесте тоже должен ловить именно наш action
-        // (category DEFAULT входит в MATCH_DEFAULT_ONLY).
-        val resolves =
-            context.packageManager.queryIntentActivities(
-                Intent(ACTION_ADD_WORKOUT).setPackage(context.packageName),
-                PackageManager.MATCH_DEFAULT_ONLY
-            )
-        assertTrue(
-            "Intent-filter шортката в манифесте должен соответствовать ACTION_ADD_WORKOUT",
-            resolves.any { it.activityInfo.name == MainActivity::class.java.name }
-        )
+        return ShortcutXmlFacts(iconResId, shortcutAction)
     }
 
     private companion object {

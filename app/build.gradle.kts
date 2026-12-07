@@ -107,6 +107,13 @@ android {
     sourceSets {
         getByName("androidTest").assets.directories += "$rootDir/shared/schemas"
     }
+
+    lint {
+        // Обновление версий зависимостей — отдельный процесс, не линтер:
+        // «доступна новая версия» — шум, в гейт не входит
+        disable += listOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+        warningsAsErrors = true
+    }
 }
 
 dependencies {
@@ -195,6 +202,17 @@ detekt {
     config.setFrom(files("../config/detekt/detekt.yml"))
     buildUponDefaultConfig = true
     allRules = false
+    // Дефолтные globs detekt покрывают только src/main и src/test —
+    // задаём каталоги всех наборов явно (flavor-наборы и androidTest
+    // иначе не анализируются вовсе).
+    source.setFrom(
+        "src/main/java",
+        "src/github/java",
+        "src/rustore/java",
+        "src/test/java",
+        "src/testRustore/java",
+        "src/androidTest/java"
+    )
 }
 
 tasks.withType<Test> {

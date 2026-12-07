@@ -12,19 +12,19 @@ import org.junit.jupiter.api.Test
  */
 class ScreenEntryDetailTest {
     @Test
-    fun `createRoute returns route with entry id`() {
+    fun createRoute_thenReturnsRouteWithEntryId() {
         assertEquals("entry_detail/7", Screen.EntryDetail.createRoute(7L))
     }
 
     @Test
-    fun `object is sealed Screen with route only`() {
+    fun entryDetail_thenIsSealedScreenWithRouteOnly() {
         val obj: Screen = Screen.EntryDetail
         assertEquals(true, obj is Screen)
         assertEquals("entry_detail/{entryId}", obj.route)
     }
 
     @Test
-    fun `arguments has long type without default value`() {
+    fun arguments_thenHasLongTypeWithoutDefaultValue() {
         val named = Screen.EntryDetail.arguments.single()
         val argument = named.argument
 
@@ -36,7 +36,7 @@ class ScreenEntryDetailTest {
     }
 
     @Test
-    fun `arg entry id constant equals route placeholder`() {
+    fun argEntryId_thenEqualsRoutePlaceholder() {
         assertEquals("entryId", Screen.EntryDetail.ARG_ENTRY_ID)
     }
 }

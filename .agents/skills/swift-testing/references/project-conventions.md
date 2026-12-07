@@ -146,6 +146,12 @@ func validatesInput() {
   `MockCrashlyticsRecording`, `MockReviewRequesting`).
 - Если появятся серверные клиенты — для их запросов используй только
   мок-клиенты, вынесенные в общие файлы тестовой папки.
+- Общая фабрика in-memory репозитория для unit-тестов:
+  `TestRepositories.makeRepository()` (`TestRepositories.swift`) —
+  стандартные упражнения + `createInMemory` +
+  `RoomWorkoutDataRepository`; не дублируй её приватными хелперами в
+  отдельных тестовых файлах (другое тело — отдельная функция, как
+  `makeOverviewRepository()` в `StatsViewModelTests`).
 
 ```swift
 // SwiftUI-MyWorkoutsTests/ExercisesViewModelTests.swift — общий фейк порта

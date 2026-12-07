@@ -66,6 +66,13 @@ test: _ensure_secrets
 guard_domain: _ensure_secrets
 	./gradlew test$(FLAVOR_TITLE)DebugUnitTest --tests "com.myworkouts.domain.DomainPurityTest" --quiet
 
+## guard_conventions: Guard-тесты конвенций (com.myworkouts.guard.*) — правила AGENTS.md как тесты
+guard_conventions: _ensure_secrets
+	./gradlew test$(FLAVOR_TITLE)DebugUnitTest --tests "com.myworkouts.guard.*" --quiet
+
+## guard: Все guard-тесты: чистота домена + конвенции
+guard: guard_domain guard_conventions
+
 ## android-test: Запуск интеграционных тестов на Android устройстве со статистикой в консоли. Использование: make android-test FLAVOR=rustore (по умолчанию FLAVOR=github)
 # notClass исключает LeakCanary-регрессию (медленный heap-анализ) —
 # она гоняется отдельным memory-check; DemoDataSeederTest — тул
@@ -76,6 +83,16 @@ guard_domain: _ensure_secrets
 ANDROID_TEST_NOTCLASS := com.myworkouts.ui.screens.root.MemoryLeakRegressionTest,com.myworkouts.tools.DemoDataSeederTest
 android-test: _ensure_secrets _ensure_animations_off
 	$(call run_tests,connected$(FLAVOR_TITLE)DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=$(ANDROID_TEST_NOTCLASS),app/build/outputs/androidTest-results/connected/debug)
+
+## test-one: Точечный прогон одного тестового класса/метода одной командой. Использование: make test-one CLASS=com.myworkouts.domain.DomainPurityTest [METHOD=test_name] [FLAVOR=rustore] (source set — app/src/test, app/src/androidTest или shared/src/commonTest — определяется по файлу класса)
+test-one: _ensure_secrets
+	python3 scripts/run_test.py --class $(CLASS) $(if $(METHOD),--method $(METHOD)) --flavor $(FLAVOR)
+
+## test-kmp: Гейт :shared — JVM и iOS-таргеты подряд, отчёт с сверкой тест-каунтов обоих каталогов
+test-kmp: _ensure_secrets
+	$(call run_tests,:shared:testAndroidHostTest,shared/build/test-results/testAndroidHostTest)
+	$(call run_tests,:shared:iosSimulatorArm64Test,shared/build/test-results/iosSimulatorArm64Test)
+	python3 scripts/test_report.py shared/build/test-results/testAndroidHostTest --min-tests 1 --compare shared/build/test-results/iosSimulatorArm64Test
 
 ## memory-check: Прогон LeakCanary-регрессии на эмуляторе (только leak-тесты). Использование: make memory-check FLAVOR=rustore (по умолчанию FLAVOR=github)
 memory-check: _ensure_secrets _ensure_animations_off
@@ -252,12 +269,12 @@ scripts-test:
 	python3 -m unittest discover -s scripts -p "*_test.py"
 	python3 -m unittest discover -s tools/release/scripts -p "*_test.py"
 	python3 -m unittest discover -s .agents/skills/ios-localization/scripts -p "*_test.py"
+	@if [ -d .zcode/hooks ]; then python3 -m unittest discover -s .zcode/hooks -p "*_test.py"; fi
 
 # Анализ кода
-## lint: Запуск ktlint, detekt и markdownlint (проверка)
-lint:
-	./gradlew ktlintCheck
-	./gradlew app:detekt :shared:detekt
+## lint: Запуск ktlint, detekt, Android Lint и markdownlint (проверка)
+lint: _ensure_secrets
+	./gradlew ktlintCheck app:detekt :shared:detekt :app:lintGithubDebug :app:lintRustoreDebug
 	@if command -v markdownlint >/dev/null 2>&1; then \
 		markdownlint "**/*.md"; \
 	else \
@@ -287,7 +304,7 @@ lint-ios-l10n:
 # Сборка и запуск всех проверок
 ## check: Полная проверка (сборка + тесты + линтер)
 check: build test
-	./gradlew ktlintCheck detekt
+	./gradlew ktlintCheck detekt :app:lintGithubDebug :app:lintRustoreDebug
 	# Гейт iOS-компиляции :shared: guard и линтеры java.*-протечку в
 	# commonMain не ловят, без неё «iOS собирает домен» дрейфует до фазы 2
 	./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
@@ -499,4 +516,4 @@ setup_git_hooks:
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test guard_domain scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
+.PHONY: help build clean test test-one test-kmp guard guard_domain guard_conventions scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab

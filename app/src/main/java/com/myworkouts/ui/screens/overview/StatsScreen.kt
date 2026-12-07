@@ -707,8 +707,8 @@ private fun StatsPeriodPicker(
 @Composable
 private fun DonutChart(
     slices: List<Pair<Color, Int>>,
-    size: Dp = 200.dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    size: Dp = 200.dp
 ) {
     Canvas(modifier = modifier.size(size)) {
         val total = slices.sumOf { it.second }.coerceAtLeast(1)

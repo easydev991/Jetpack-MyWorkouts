@@ -252,7 +252,7 @@ final class ExercisesViewModel {
                         event: .AppError(operation: .DELETE_EXERCISE, throwable: throwable)
                     )
                     NSLog(
-                        "deleteExercise failed for id=\(id): \(outcome.exceptionDescription)"
+                        "Не удалось удалить упражнение id=\(id): \(outcome.exceptionDescription)"
                     )
                     self.deleteError = mapped
                 } else {
@@ -377,7 +377,7 @@ final class ExercisesViewModel {
                         event: .AppError(operation: .DELETE_CATEGORY, throwable: throwable)
                     )
                     NSLog(
-                        "deleteCategory failed for id=\(id): \(outcome.exceptionDescription)"
+                        "Не удалось удалить категорию id=\(id): \(outcome.exceptionDescription)"
                     )
                     self.categoryDeleteError = mapped
                 } else {

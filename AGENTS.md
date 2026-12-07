@@ -4,7 +4,8 @@
 Compose + MVVM + Clean Architecture, manual DI без Hilt) и iOS-приложение
 (SwiftUI, раздел «iOS» ниже) поверх общего KMP-ядра `:shared`.
 
-- Локализация: ru — основной, en — дополнительный. Логи в коде — на русском.
+- Локализация: ru — основной, en — дополнительный. Логи в коде — на
+  русском: Kotlin ловит ConventionGuardTest (`log_messages_in_russian`), Swift — swiftlint.
 - Реальные слои добавляй по мере фич, не плоди заранее.
 
 ---
@@ -17,19 +18,28 @@ DataStore, Room. Manual DI — без Hilt.
 Версии — `gradle/libs.versions.toml`, конфиг — `gradle.properties`,
 `app/build.gradle.kts`. **JDK 17 обязателен** для сборки и detekt.
 
-**Detekt**: лимит `maxIssues: 5` (`config/detekt/detekt.yml`). Повышать
-лимит **без прямого согласования с владельцем репо запрещено**. Новые
-detekt-предупреждения исправляются до завершения задачи. Исключение —
-заранее известное предупреждение, запланированное к исправлению на
-следующих этапах той же задачи: допустимо на промежуточном этапе,
-злоупотреблять нельзя.
+**Detekt**: лимит `maxIssues: 0` (`config/detekt/detekt.yml`) — detekt
+падает на любой новой находке. Легаси-находки (2 шт., обе в `:shared`:
+`LongMethod` в `BackupFileDtoTest`, `MaxLineLength` в
+`WorkoutDatabaseBuilder.ios.kt`) перечислены в `shared/detekt-baseline.xml`;
+baseline **только сокращается**. Рост лимита или baseline **без явного
+указания владельца репо запрещён**. Подавление правил архитектуры
+(`ForbiddenImport`, `UnsafeCallOnNullableType`, `ForbiddenComment`,
+`UseCheckNotNull`) через `@Suppress` запрещено — ловит detekt
+`ForbiddenSuppress`. Новые detekt-предупреждения исправляются до
+завершения задачи.
 
 ---
 
 ## Build
 
 `make help` — список целей. Перед коммитом:
-`make format && make lint && make test`.
+`make format && make lint && make test`. `make lint` — ktlint, detekt,
+Android Lint (`:app:lintGithubDebug`) и markdownlint. Pre-push хук по
+диапазону push (`scripts/pushed_files.sh`) при наличии Kotlin/Android-правок
+(kt/kts/toml, `app/src/main/res/`, `config/detekt/`, `.editorconfig`)
+запускает `make _check_jdk`, `make lint`, `make guard`; push без таких
+правок гейты пропускает.
 
 Флейворы дистрибуции: `github` (дефолт сборки) и `rustore` (основной
 канал релизов), выбор — `FLAVOR=`. `make install` — debug-APK на
@@ -42,11 +52,17 @@ detekt-предупреждения исправляются до заверше
 ## Tests
 
 `make test` (JVM), `make android-test` (на эмуляторе), `make memory-check`
-(LeakCanary). Правила прогонов — один прогон → один отчёт; детали —
+(LeakCanary), `make test-one CLASS=<FQN>` (точечный прогон класса/метода,
+source set по файлу), `make test-kmp` (гейт `:shared`: JVM + iOS со сверкой
+тест-каунтов), `make guard` — guard-тесты правил: чистота домена
+(`DomainPurityTest`) и конвенции из раздела Conventions
+(`ConventionGuardTest`). Правила прогонов — один прогон → один отчёт; детали —
 `.opencode/rules/test-execution.md` (инжектятся хуком при старте сессии),
 руководства — навыки `kotlin-testing`, `kotlin-ui-testing`, `kmp-testing`
 (`.agents/skills/`). `make screenshots{,-ru,-en}` — скриншоты маркетплейса
 (модуль `:screenshot-tests`; эмулятор без google_play, API 33+).
+Имена тестов — snake_case без backticks во всех source set'ах
+(ловит ConventionGuardTest, правило `backtick_test_names`).
 
 **TDD для логики**: use-cases, ViewModel, репозитории, валидация —
 сначала падающий тест, потом реализация. Не применяется к верстке/навигации.
@@ -56,7 +72,9 @@ detekt-предупреждения исправляются до заверше
 
 ## Conventions
 
-- **Никогда `!!`** — `checkNotNull` с сообщением, `?.let`, `?:`.
+- **Никогда `!!`** — `checkNotNull` с сообщением, `?.let`, `?:`; в тестах
+  тоже — проверяется guard-правилом `no_bang_bang` во всех Kotlin
+  source set'ах, включая flavor-наборы (detekt 1.23 правило `!!` не видит).
 - UiState экрана — data class по умолчанию: поля-флаги +
   одноразовые события типом enum/sealed-kind (например,
   `AppDataResult`). Sealed-иерархия `Loading` / `Success(data)` /
@@ -66,14 +84,22 @@ detekt-предупреждения исправляются до заверше
   наследники `data object`/`data class` без вызова конструктора базы
   (прецеденты: все UiState в `ui/state/`, `AnalyticsEvent`);
   `sealed class` — только если базовому типу нужно состояние или
-  конструктор-параметры (как `Screen`).
+  конструктор-параметры (как `Screen`). `sealed class X {` без
+  конструктора ловит guard-тест; исключение из allowlist —
+  `DeleteCategoryError` и `DeleteExerciseError`: потребляются
+  Swift-стороной через `.shared`, конверсия меняла бы экспортируемый тип.
 - `Result<T>` с `try/catch` в use-cases.
 - Не использовать deprecated API — заменять на актуальные альтернативы.
+  Restricted API Android SDK/navigation ловит Android Lint
+  (`make lint`, `warningsAsErrors = true`).
 - Импорт/бэкап JSON: неизвестные поля игнорируются (толерантный парсинг),
   фильтрация дубликатов при merge — импорт идемпотентен; стримы — через
   `use {}`; любая ошибка файла — `BackupException(INVALID_FILE)`.
-- StateFlow + `SharingStarted.WhileSubscribed(5000)` в ViewModel — для
-  холодных потоков из репозитория/DataStore. Для UiState на собственном
+- StateFlow + `SharingStarted.WhileSubscribed(defaultSubscriptionTimeoutMs())`
+  в ViewModel — для холодных потоков из репозитория/DataStore; таймаут —
+  хелпер `ui/viewmodel/SubscriptionTimeout.kt` (5 с), отклонения — только
+  из allowlist guard-теста (сейчас `Eagerly` в `ExercisesViewModel` с
+  обоснованием в KDoc). Для UiState на собственном
   `MutableStateFlow` это не применяется: `mutableUiState.asStateFlow()`
   без sharing-слоя (`save()` читает всегда свежий `.value`).
 - `LazyColumn` с `key = { it.id }`.
@@ -85,6 +111,12 @@ detekt-предупреждения исправляются до заверше
   «рядом» допустимо только для мелких компонентов вроде строки списка
   или контекстного меню).
   Превью могут жить в соседнем `*Preview.kt`-файле рядом с экраном.
+  Атрибуты `@Preview` (`showBackground`, `locale`) и парность
+  светлая/тёмная (стек из двух аннотаций или имена
+  `LightPreview`/`DarkPreview`) ловит guard-тест. Отсутствие превью у
+  компонента ловит `ConventionGuardTest` (правило `preview_coverage`:
+  composable из `ui/components`/`ui/screens` должен иметь `@Preview` в
+  своём файле или вызываться в превью-файле).
 - **Offline-only**: приложение не ходит в сеть за данными — никаких
   фича-сетевых библиотек (конкретный запрет пакетов — detekt
   `ForbiddenImport`; текст правила шире: линтер не покрывает
@@ -116,6 +148,11 @@ detekt-предупреждения исправляются до заверше
 
 ## Quirks
 
+- **Защищённые пути контура проверок** — ослабление проверок (конфиги
+  линтеров, detekt-baseline, guard-тесты, подавления) только с явного
+  указания владельца; список — `.githooks/protected-paths.txt` (ловят
+  PreToolUse-хук ZCode и pre-push). Правки защищённых путей — только
+  в основной сессии, субагентам их не поручать.
 - **`gradle/gradle-daemon-jvm.properties`** — генерируется Android Studio при
   миграции на daemon toolchain. В `.gitignore`, миграция не нужна (`JAVA_HOME`
   уже JDK 17). Если IDE снова создал файл — игнорируй и удали.
@@ -197,7 +234,13 @@ pre-push-хук `swiftformat --lint .` (мягкий: бинаря нет —
 `make format-ios`) и `swiftlint` (конфиг `.swiftlint.yml` — канонический
 для pet-репозиториев SwiftUI-*, локальная секция разрешает `_` в
 type_name; ошибки — push блокируется, отсутствие бинаря —
-предупреждение). Установка обоих — `make setup`.
+предупреждение). Проектные правила swiftlint (8 custom_rules уровня
+`error`: NSLocalizedString, скрытая back-кнопка, подложка нижней панели,
+file-level-функции, XCTest вне UI-тестов, русские описания `@Test` и
+русские NSLog-логи) живут в my-tools
+(`configs/swiftlint-overrides/Jetpack-MyWorkouts.yml`, секция
+`# anchor: eof`) и синхронизируются в `.swiftlint.yml` — в репо только
+сгенерированная копия, руками не править. Установка обоих — `make setup`.
 
 **Тесты** — навык `swift-testing` (`.agents/skills/swift-testing`,
 проектный; в него перенесён глобальный ios-unit-testing и добавлены

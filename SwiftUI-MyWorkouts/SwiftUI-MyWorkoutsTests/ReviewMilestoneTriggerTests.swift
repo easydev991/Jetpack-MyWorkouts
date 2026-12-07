@@ -87,15 +87,6 @@ struct ReviewMilestoneTriggerTests {
 
     // MARK: - Фикстуры
 
-    private func makeRepository() -> RoomWorkoutDataRepository {
-        let standardList = StandardExercisesKt.standardExercises()
-        let database = WorkoutDatabaseFactory.shared.createInMemory(
-            context: IosPlatformContext.shared,
-            standardExercises: standardList
-        )
-        return RoomWorkoutDataRepository(database: database, standardExercises: standardList)
-    }
-
     private func firstCatalog(of repository: RoomWorkoutDataRepository) async -> [Exercise] {
         let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
         return (value as? NSArray) as? [Exercise] ?? []
@@ -134,7 +125,7 @@ struct ReviewMilestoneTriggerTests {
 
     @Test("Успешное сохранение при достижении майлстоуна инициирует запрос оценки ровно один раз")
     func saveAtMilestoneRequestsReviewExactlyOnce() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps },
@@ -165,7 +156,7 @@ struct ReviewMilestoneTriggerTests {
 
     @Test("Сохранение без достижения майлстоуна не инициирует запрос оценки")
     func saveBelowMilestoneSkipsReviewRequest() async throws {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let catalog = await firstCatalog(of: repository)
         let exercise = try #require(
             catalog.first { $0.measuredBy === ExerciseMeasuredBy.reps },
@@ -215,7 +206,7 @@ struct ReviewMilestoneTriggerTests {
 
     @Test("Показ главного экрана не инициирует запрос оценки")
     func mainScreenShownDoesNotRequestReview() async {
-        let repository = makeRepository()
+        let repository = TestRepositories.makeRepository()
         let store = FakeReviewCountersStore()
         // Pending уже запланирован: старый путь «показ главного экрана»
         // по нему запускал диалог прямо при старте приложения.

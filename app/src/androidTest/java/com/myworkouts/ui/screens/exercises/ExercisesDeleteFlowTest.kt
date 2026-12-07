@@ -423,18 +423,7 @@ class ExercisesErrorSnackbarTest(
         composeTestRule.waitForIdle()
 
         // When — long-press → Delete → confirm (первый failure)
-        composeTestRule
-            .onNodeWithText("Жим")
-            .performTouchInput { longClick() }
-        composeTestRule.waitForIdle()
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.exercise_list_menu_delete))
-            .performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.exercise_delete_dialog_confirm))
-            .performClick()
-        composeTestRule.waitForIdle()
+        deleteViaContextMenu("Жим")
 
         // Then — виден снекбар с конкретным текстом (маппинг DeleteExerciseError)
         composeTestRule
@@ -453,8 +442,20 @@ class ExercisesErrorSnackbarTest(
         // Decision 6 — конвенция «одноразовые события» AGENTS.md).
         composeTestRule.mainClock.advanceTimeBy(10_000L)
         composeTestRule.waitForIdle()
+        deleteViaContextMenu("Жим")
+
+        // Then — новый снекбар с тем же текстом виден (one-shot reset
+        // работает: каждый новый failure получает свою эмиссию
+        // `deleteError` → свой снекбар)
         composeTestRule
-            .onNodeWithText("Жим")
+            .onNodeWithText(context.getString(expectedTextRes))
+            .assertIsDisplayed()
+    }
+
+    /** Long-press по [name] → пункт «Удалить» → подтверждение в алерте. */
+    private fun deleteViaContextMenu(name: String) {
+        composeTestRule
+            .onNodeWithText(name)
             .performTouchInput { longClick() }
         composeTestRule.waitForIdle()
         composeTestRule
@@ -465,13 +466,6 @@ class ExercisesErrorSnackbarTest(
             .onNodeWithText(context.getString(R.string.exercise_delete_dialog_confirm))
             .performClick()
         composeTestRule.waitForIdle()
-
-        // Then — новый снекбар с тем же текстом виден (one-shot reset
-        // работает: каждый новый failure получает свою эмиссию
-        // `deleteError` → свой снекбар)
-        composeTestRule
-            .onNodeWithText(context.getString(expectedTextRes))
-            .assertIsDisplayed()
     }
 
     companion object {

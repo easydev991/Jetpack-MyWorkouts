@@ -697,38 +697,10 @@ class ExercisesScreenTest {
     fun row_long_press_when_custom_tap_archive_then_alert_with_name_then_cancel_keeps() {
         // Given — экран с локальной state-машиной (как в MainScreenTest)
         val cancelled = mutableListOf<Unit>()
-        composeTestRule.setContent {
-            var menu by remember { mutableStateOf<ExerciseContextMenuState?>(null) }
-            var pendingArchiveId by remember { mutableStateOf<Long?>(null) }
-            val current =
-                ExercisesUiState.Success(
-                    exercises = listOf(bench, plank),
-                    pendingArchiveId = pendingArchiveId
-                )
-            ExercisesScreenContent(
-                state =
-                    ExercisesScreenState(
-                        uiState = current,
-                        contextMenu = menu,
-                        onAddExerciseClick = {},
-                        onContextMenuItemChange = { menu = it },
-                        onRequestEdit = {},
-                        onRequestArchive = { item ->
-                            menu = null
-                            pendingArchiveId = item.id
-                        },
-                        onRequestDelete = {},
-                        onConfirmDelete = {},
-                        onCancelDelete = {},
-                        onConfirmArchive = { pendingArchiveId = null },
-                        onCancelArchive = {
-                            cancelled += Unit
-                            pendingArchiveId = null
-                        },
-                        onArchivedExercisesClick = {}
-                    )
-            )
-        }
+        setArchiveAlertContent(
+            onConfirm = {},
+            onCancel = { cancelled += Unit }
+        )
 
         // When — long-press на кастомном, тап «Архивировать»
         composeTestRule
@@ -764,6 +736,52 @@ class ExercisesScreenTest {
             .onNodeWithText("Жим")
             .assertIsDisplayed()
         assertEquals("cancelArchive должен быть вызван один раз", 1, cancelled.size)
+    }
+
+    /**
+     * Контент сценария архивации: две записи и локальная state-машина
+     * меню/алерта. [onConfirm]/[onCancel] — side-effects теста; закрытие
+     * алерта (сброс `pendingArchiveId`) остаётся внутри, как в реальной
+     * склейке `MainScreen`.
+     */
+    private fun setArchiveAlertContent(
+        onConfirm: (Boolean) -> Unit,
+        onCancel: () -> Unit
+    ) {
+        composeTestRule.setContent {
+            var menu by remember { mutableStateOf<ExerciseContextMenuState?>(null) }
+            var pendingArchiveId by remember { mutableStateOf<Long?>(null) }
+            ExercisesScreenContent(
+                state =
+                    ExercisesScreenState(
+                        uiState =
+                            ExercisesUiState.Success(
+                                exercises = listOf(bench, plank),
+                                pendingArchiveId = pendingArchiveId
+                            ),
+                        contextMenu = menu,
+                        onAddExerciseClick = {},
+                        onContextMenuItemChange = { menu = it },
+                        onRequestEdit = {},
+                        onRequestArchive = { item ->
+                            menu = null
+                            pendingArchiveId = item.id
+                        },
+                        onRequestDelete = {},
+                        onConfirmDelete = {},
+                        onCancelDelete = {},
+                        onConfirmArchive = { suppress ->
+                            pendingArchiveId = null
+                            onConfirm(suppress)
+                        },
+                        onCancelArchive = {
+                            pendingArchiveId = null
+                            onCancel()
+                        },
+                        onArchivedExercisesClick = {}
+                    )
+            )
+        }
     }
 
     /**
@@ -858,37 +876,12 @@ class ExercisesScreenTest {
     fun archive_alert_when_label_tapped_then_checkbox_toggles_and_confirm_records_suppress() {
         // Given — экран с алертом архивации и захватом suppress
         var confirmedSuppress: Boolean? = null
-        composeTestRule.setContent {
-            var menu by remember { mutableStateOf<ExerciseContextMenuState?>(null) }
-            var pendingArchiveId by remember { mutableStateOf<Long?>(null) }
-            ExercisesScreenContent(
-                state =
-                    ExercisesScreenState(
-                        uiState =
-                            ExercisesUiState.Success(
-                                exercises = listOf(bench, plank),
-                                pendingArchiveId = pendingArchiveId
-                            ),
-                        contextMenu = menu,
-                        onAddExerciseClick = {},
-                        onContextMenuItemChange = { menu = it },
-                        onRequestEdit = {},
-                        onRequestArchive = { item ->
-                            menu = null
-                            pendingArchiveId = item.id
-                        },
-                        onRequestDelete = {},
-                        onConfirmDelete = {},
-                        onCancelDelete = {},
-                        onConfirmArchive = { suppress ->
-                            confirmedSuppress = suppress
-                            pendingArchiveId = null
-                        },
-                        onCancelArchive = { pendingArchiveId = null },
-                        onArchivedExercisesClick = {}
-                    )
-            )
-        }
+        setArchiveAlertContent(
+            onConfirm = { suppress ->
+                confirmedSuppress = suppress
+            },
+            onCancel = {}
+        )
         composeTestRule
             .onNodeWithText("Жим")
             .performTouchInput { longClick() }

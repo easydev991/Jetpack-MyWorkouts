@@ -2085,23 +2085,6 @@
         }
       }
     },
-    "exercise_field_category_select" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Select category"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Выберите категорию"
-          }
-        }
-      }
-    },
     "exercise_field_comment" : {
       "extractionState" : "manual",
       "localizations" : {
