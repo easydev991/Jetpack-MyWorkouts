@@ -11,10 +11,21 @@ import XCTest
 /// упражнения с записями (ошибка FK-защиты снекбаром) и архив →
 /// восстановление. Подписи элементов — паритет Android
 /// contentDescription/текстов (`app/src/main/res/values/strings.xml`):
-/// контекстное меню «Изменить/Архивировать/Удалить», снекбар
-/// «Это упражнение уже используется в тренировках», меню архива
-/// «Вернуть». Данные на симуляторе живут между прогонами — каждый тест
+/// свайпы строк «Изменить/Архивировать/Удалить» (design D3), снекбар
+/// «Это упражнение уже используется в тренировках», long-press меню
+/// архива «Вернуть» (архивные списки переиспользуют строку без свайпов).
+/// Данные на симуляторе живут между прогонами — каждый тест
 /// создаёт собственное упражнение с уникальным именем-маркером.
+///
+/// Секция 4 change'а list-swipe-actions (tasks.md 4.2): UI-тесты свайпов
+/// строк — главный экран (trailing «Изменить»/«Удалить», long-press меню
+/// нет, тап открывает детали) и каталог упражнений/категорий (состав по
+/// типу строки и «последнему активному», FK-снекбар удаления, оверлей
+/// архивации). Кнопки ищутся по a11y-идентификаторам editButton/
+/// deleteButton/archiveButton (Utilities/SwipeActionButtons.swift),
+/// состав — design D3: у кастомных строк trailing «Удалить»+«Изменить»,
+/// leading «Архивировать» у всех; у последнего активного элемента
+/// каталога — только «Изменить» (ExerciseListItemRow.swift:30–37).
 ///
 /// Секция 6 (tasks.md 6.4): бэкап — экспорт → импорт round-trip через
 /// UIDocumentPickerViewController (системные подписи «Сохранить»,
@@ -249,7 +260,9 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
     /// Удаление упражнения, использованного в тренировках, — ошибка
     /// FK-защиты снекбаром без диалога (паритет Android: pre-check
     /// `HasLinkedEntries` → снекбар «Это упражнение уже используется
-    /// в тренировках», упражнение остаётся в списке).
+    /// в тренировках», упражнение остаётся в списке). Удаление —
+    /// trailing-свайп строки каталога (design D3), long-press меню больше
+    /// нет.
     @MainActor
     func testDeleteExerciseWithEntriesShowsError() throws {
         let app = launchTestApp()
@@ -264,11 +277,11 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         let row = exerciseRow(name, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Упражнение \(name) не найдено в каталоге")
         makeHittable(row, in: app)
-        row.press(forDuration: 1.1)
-
-        let deleteMenu = app.buttons["Удалить"]
-        XCTAssertTrue(deleteMenu.waitForExistence(timeout: 5), "Пункт «Удалить» контекстного меню не найден")
-        deleteMenu.tap()
+        guard let deleteButton = revealSwipe(row, edge: .trailing, expecting: "deleteButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Удалить» строки упражнения")
+            return
+        }
+        deleteButton.tap()
 
         // Снекбар живёт ~3 с (SnackbarDefaults.Short) — проверяем его
         // первым: ожидание отсутствия диалога с полным таймаутом сожгло бы
@@ -291,9 +304,11 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
     }
 
     /// Архив → восстановление упражнения (паритет Android
-    /// exercises-archive): архивация через контекстное меню с
-    /// подтверждением, исчезновение из каталога, кнопка «Архив» в
-    /// TopAppBar, экран архива, меню «Вернуть», возврат в каталог.
+    /// exercises-archive): архивация leading-свайпом строки каталога
+    /// (design D3) с подтверждением-оверлеем, исчезновение из каталога,
+    /// кнопка «Архив» в TopAppBar, экран архива, long-press меню «Вернуть»
+    /// (архивная строка переиспользуется без свайпов — design Non-Goals),
+    /// возврат в каталог.
     @MainActor
     func testArchiveThenRestoreExercise() throws {
         let app = launchTestApp()
@@ -302,16 +317,18 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         let row = exerciseRow(name, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 10), "Упражнение \(name) не найдено в каталоге")
         makeHittable(row, in: app)
-        row.press(forDuration: 1.1)
-
-        let archiveMenu = app.buttons["Архивировать"]
-        XCTAssertTrue(archiveMenu.waitForExistence(timeout: 5), "Пункт «Архивировать» контекстного меню не найден")
-        archiveMenu.tap()
+        guard let archiveSwipe = revealSwipe(row, edge: .leading, expecting: "archiveButton", in: app) else {
+            XCTFail("Свайп вправо не раскрыл кнопку «Архивировать» строки упражнения")
+            return
+        }
+        archiveSwipe.tap()
 
         // Подтверждение архивации — кастомный оверлей с чекбоксом
         // «Не показывать снова» (паритет ArchiveConfirmDialog; системный
         // .alert не принимает Toggle). Показ зависит от выбора прошлых
-        // прогонов (живёт в БД) — тест толерантен к обоим вариантам
+        // прогонов (живёт в БД) — тест толерантен к обоим вариантам.
+        // После тапа по свайп-кнопке жест закрывается: «Архивировать»
+        // в дереве — только кнопка оверлея
         let dialogTitle = app.staticTexts["Архивировать упражнение?"]
         if dialogTitle.waitForExistence(timeout: 3) {
             let confirm = app.buttons["Архивировать"].firstMatch
@@ -350,6 +367,480 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         XCTAssertTrue(
             row.waitForExistence(timeout: 10),
             "Восстановленное упражнение не вернулось в каталог"
+        )
+    }
+
+    // MARK: - Секция 4 list-swipe-actions: свайпы строк (tasks.md 4.2)
+
+    /// Главный экран: long-press строки записи меню больше не открывает
+    /// (design D2), тап открывает детали (MainScreen.swift:295–298),
+    /// trailing-свайп раскрывает «Изменить» и «Удалить»
+    /// (MainScreen.swift:303–310), тап «Удалить» открывает алерт
+    /// подтверждения (MainScreen.swift:238–258), «Отмена» сохраняет
+    /// запись. Роль .destructive кнопки удаления
+    /// (SwipeActionButtons.swift:33) XCUITest не экспортирует —
+    /// проверяем подпись «Удалить»; роль видна статически в коде кнопки.
+    @MainActor
+    func testEntryRowSwipeActionsAndTapOpensDetails() throws {
+        let app = launchTestApp()
+        // Единственная запись в БД после сброса: строка ищется по имени
+        // упражнения (UiTestConfigurator оставляет каталог, записи пусты)
+        try createEntry(withExercise: "Отжимания", in: app)
+
+        let row = exerciseRow("Отжимания", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Строка записи не найдена на главном экране")
+        makeHittable(row, in: app)
+
+        // Long-press меню не открывает: ни контекстных пунктов, ни
+        // свайп-кнопок, ни алерта удаления — экран не изменился
+        row.press(forDuration: 1.1)
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "Long-press открыл меню: свайп-кнопка «Удалить»"
+        )
+        XCTAssertTrue(
+            app.buttons["Изменить"].firstMatch.waitForNonExistence(timeout: 1),
+            "Long-press открыл контекстное меню «Изменить»"
+        )
+        XCTAssertEqual(app.alerts.count, 0, "Long-press открыл алерт удаления")
+        XCTAssertTrue(
+            app.buttons["Добавить тренировку"].exists,
+            "Long-press увёл с главного экрана"
+        )
+
+        // Тап по строке — открытие деталей (design D7)
+        row.tap()
+        XCTAssertTrue(
+            app.navigationBars["Детали записи"].waitForExistence(timeout: 5),
+            "Тап по строке не открыл детали записи"
+        )
+        let backButton = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(backButton.waitForExistence(timeout: 5), "Кнопка «Назад» не найдена на экране деталей")
+        backButton.tap()
+
+        // Trailing-свайп: «Изменить» + «Удалить» по a11y-идентификаторам
+        let entryRow = exerciseRow("Отжимания", in: app)
+        XCTAssertTrue(entryRow.waitForExistence(timeout: 5), "Строка записи пропала после возврата из деталей")
+        makeHittable(entryRow, in: app)
+        XCTAssertNotNil(
+            revealSwipe(entryRow, edge: .trailing, expecting: "editButton", in: app),
+            "Свайп влево не раскрыл кнопку «Изменить» строки записи"
+        )
+        let deleteButton = app.buttons["deleteButton"].firstMatch
+        XCTAssertTrue(deleteButton.waitForExistence(timeout: 2), "Свайп влево не раскрыл кнопку «Удалить» строки записи")
+        XCTAssertEqual(deleteButton.label, "Удалить", "Кнопка удаления подписана «Удалить»")
+
+        // Тап «Удалить» из свайпа открывает алерт подтверждения
+        // (дельта list-swipe-actions: «Тап „Удалить“ из свайпа открывает
+        // алерт удаления»); «Отмена» закрывает алерт — запись остаётся
+        deleteButton.tap()
+        let alert = app.alerts["Удалить запись?"]
+        XCTAssertTrue(
+            alert.waitForExistence(timeout: 5),
+            "Тап «Удалить» из свайпа не открыл алерт удаления записи"
+        )
+        let cancel = alert.buttons["Отмена"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 3), "Кнопка «Отмена» алерта удаления не найдена")
+        cancel.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "Алерт не закрылся после «Отмены»")
+        XCTAssertTrue(
+            entryRow.waitForExistence(timeout: 5),
+            "Отмена алерта удаления удалила запись"
+        )
+    }
+
+    /// Тап «Удалить» из свайпа строки записи + подтверждение в алерте —
+    /// запись удаляется и исчезает из списка (confirm-ветка алерта;
+    /// cancel-ветка — в testEntryRowSwipeActionsAndTapOpensDetails,
+    /// образец confirm-ветки — testDeleteCategorySwipeConfirmRemovesRow).
+    @MainActor
+    func testEntryRowSwipeDeleteConfirmRemovesRow() throws {
+        let app = launchTestApp()
+        // Единственная запись в БД после сброса: строка ищется по имени
+        // упражнения (UiTestConfigurator оставляет каталог, записи пусты)
+        try createEntry(withExercise: "Отжимания", in: app)
+
+        let entryRow = exerciseRow("Отжимания", in: app)
+        XCTAssertTrue(entryRow.waitForExistence(timeout: 10), "Строка записи не найдена на главном экране")
+        makeHittable(entryRow, in: app)
+        guard let deleteButton = revealSwipe(entryRow, edge: .trailing, expecting: "deleteButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Удалить» строки записи")
+            return
+        }
+        deleteButton.tap()
+
+        let alert = app.alerts["Удалить запись?"]
+        XCTAssertTrue(
+            alert.waitForExistence(timeout: 5),
+            "Тап «Удалить» из свайпа не открыл алерт удаления записи"
+        )
+        let confirm = alert.buttons["Удалить"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3), "Кнопка «Удалить» алерта не найдена")
+        confirm.tap()
+
+        XCTAssertTrue(
+            entryRow.waitForNonExistence(timeout: 10),
+            "Запись не исчезла из списка после подтверждения удаления"
+        )
+    }
+
+    /// Состав свайпов строки каталога упражнений (design D3,
+    /// ExerciseListItemRow.swift:30–37): кастомное — trailing «Удалить» +
+    /// «Изменить» и leading «Архивировать»; стандартное — только leading
+    /// (trailing не подключается). Тап по строке каталога ничего не
+    /// открывает — закрывает раскрытый свайп.
+    @MainActor
+    func testExerciseRowSwipeComposition() throws {
+        let app = launchTestApp()
+        let customName = try createCustomExercise(in: app)
+
+        // Кастомное: trailing «Удалить» + «Изменить»
+        let customRow = exerciseRow(customName, in: app)
+        XCTAssertTrue(customRow.waitForExistence(timeout: 10), "Упражнение \(customName) не найдено в каталоге")
+        makeHittable(customRow, in: app)
+        XCTAssertNotNil(
+            revealSwipe(customRow, edge: .trailing, expecting: "deleteButton", in: app),
+            "Свайп влево не раскрыл кнопку «Удалить» кастомного упражнения"
+        )
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForExistence(timeout: 2),
+            "Свайп влево не раскрыл кнопку «Изменить» кастомного упражнения"
+        )
+        customRow.tap()
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 3),
+            "Свайп не закрылся после тапа по строке"
+        )
+        XCTAssertNotNil(
+            revealSwipe(customRow, edge: .leading, expecting: "archiveButton", in: app),
+            "Свайп вправо не раскрыл кнопку «Архивировать» кастомного упражнения"
+        )
+
+        // Стандартное: trailing не подключён, leading «Архивировать»
+        let standardRow = exerciseRow("Скакалка", in: app)
+        XCTAssertTrue(standardRow.waitForExistence(timeout: 10), "Упражнение «Скакалка» не найдено в каталоге")
+        makeHittable(standardRow, in: app)
+        standardRow.swipeLeft()
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У стандартного упражнения есть свайп «Удалить»"
+        )
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForNonExistence(timeout: 1),
+            "У стандартного упражнения есть свайп «Изменить»"
+        )
+        XCTAssertNotNil(
+            revealSwipe(standardRow, edge: .leading, expecting: "archiveButton", in: app),
+            "Свайп вправо не раскрыл кнопку «Архивировать» стандартного упражнения"
+        )
+    }
+
+    /// «Последний активный» элемент каталога (ExerciseListItemRow.swift:25–37,
+    /// ExercisesScreen.swift:501–503): после архивации всех прочих
+    /// упражнений у кастомного остаётся только свайп «Изменить» —
+    /// «Удалить» и «Архивировать» скрыты (prevent-from-archiving-all).
+    /// Прочие упражнения архивируются leading-свайпом.
+    @MainActor
+    func testLastActiveCustomExerciseHasOnlyEditSwipe() throws {
+        let app = launchTestApp()
+        let name = try createCustomExercise(in: app)
+        archiveAllRows(
+            except: name,
+            rowFormat: "(label CONTAINS 'повторы' OR label CONTAINS 'длительность')",
+            overlayTitle: "Архивировать упражнение?",
+            in: app
+        )
+
+        let row = exerciseRow(name, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Упражнение \(name) не осталось в каталоге")
+        makeHittable(row, in: app)
+        XCTAssertNotNil(
+            revealSwipe(row, edge: .trailing, expecting: "editButton", in: app),
+            "Свайп влево не раскрыл кнопку «Изменить» последнего активного упражнения"
+        )
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последнего активного упражнения «Удалить» должен быть скрыт"
+        )
+        row.tap()
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForNonExistence(timeout: 3),
+            "Свайп не закрылся после тапа по строке"
+        )
+        row.swipeRight()
+        XCTAssertTrue(
+            app.buttons["archiveButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последнего активного упражнения «Архивировать» должен быть скрыт"
+        )
+    }
+
+    /// «Последний активный» стандартное упражнение: свайпов нет вовсе —
+    /// и trailing, и leading не подключены (ExerciseListItemRow.swift:40–48).
+    @MainActor
+    func testLastActiveStandardExerciseHasNoSwipes() {
+        let app = launchTestApp()
+        enableExercisesTabIfHidden(in: app)
+        tapTab("Упражнения", in: app)
+        archiveAllRows(
+            except: "Скакалка",
+            rowFormat: "(label CONTAINS 'повторы' OR label CONTAINS 'длительность')",
+            overlayTitle: "Архивировать упражнение?",
+            in: app
+        )
+
+        let row = exerciseRow("Скакалка", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Упражнение «Скакалка» не осталось в каталоге")
+        makeHittable(row, in: app)
+        row.swipeLeft()
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последнего активного упражнения есть свайп «Удалить»"
+        )
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForNonExistence(timeout: 1),
+            "У последнего активного упражнения есть свайп «Изменить»"
+        )
+        row.swipeRight()
+        XCTAssertTrue(
+            app.buttons["archiveButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последнего активного упражнения есть свайп «Архивировать»"
+        )
+    }
+
+    /// Состав свайпов строки категории через сегмент «Категории» каталога
+    /// (design D3, ExercisesScreen.swift:408–412,
+    /// CategoryListItemRow.swift:54–61): стандартная — только leading
+    /// «Архивировать»; кастомная — trailing «Удалить»+«Изменить» и leading.
+    @MainActor
+    func testCategoryRowSwipeComposition() throws {
+        let app = launchTestApp()
+        let customName = try createCustomCategory(in: app)
+
+        // Стандартная: trailing не подключён, leading «Архивировать»
+        let standardRow = exerciseRow("Толкающие", in: app)
+        XCTAssertTrue(standardRow.waitForExistence(timeout: 10), "Категория «Толкающие» не найдена")
+        makeHittable(standardRow, in: app)
+        standardRow.swipeLeft()
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У стандартной категории есть свайп «Удалить»"
+        )
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForNonExistence(timeout: 1),
+            "У стандартной категории есть свайп «Изменить»"
+        )
+        XCTAssertNotNil(
+            revealSwipe(standardRow, edge: .leading, expecting: "archiveButton", in: app),
+            "Свайп вправо не раскрыл кнопку «Архивировать» стандартной категории"
+        )
+
+        // Кастомная: trailing «Удалить» + «Изменить», leading «Архивировать»
+        let customRow = exerciseRow(customName, in: app)
+        XCTAssertTrue(customRow.waitForExistence(timeout: 10), "Категория \(customName) не найдена")
+        makeHittable(customRow, in: app)
+        XCTAssertNotNil(
+            revealSwipe(customRow, edge: .trailing, expecting: "deleteButton", in: app),
+            "Свайп влево не раскрыл кнопку «Удалить» кастомной категории"
+        )
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForExistence(timeout: 2),
+            "Свайп влево не раскрыл кнопку «Изменить» кастомной категории"
+        )
+        customRow.tap()
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 3),
+            "Свайп не закрылся после тапа по строке"
+        )
+        XCTAssertNotNil(
+            revealSwipe(customRow, edge: .leading, expecting: "archiveButton", in: app),
+            "Свайп вправо не раскрыл кнопку «Архивировать» кастомной категории"
+        )
+    }
+
+    /// Удаление категории, используемой в упражнении, — ошибка FK-защиты
+    /// снекбаром без диалога (паритет Android: pre-check → снекбар
+    /// «Эта категория уже используется в упражнении»). Удаление —
+    /// trailing-свайп кастомной строки (design D3).
+    @MainActor
+    func testDeleteCategoryWithLinkedExerciseShowsError() throws {
+        let app = launchTestApp()
+        let categoryName = try createCustomCategory(in: app)
+        // Упражнение в этой категории делает удаление невозможным (FK)
+        try createCustomExercise(in: app, category: categoryName)
+
+        selectCatalogSegment("Категории", in: app)
+        let row = exerciseRow(categoryName, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Категория \(categoryName) не найдена")
+        makeHittable(row, in: app)
+        guard let deleteButton = revealSwipe(row, edge: .trailing, expecting: "deleteButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Удалить» строки категории")
+            return
+        }
+        deleteButton.tap()
+
+        let snackbar = app.staticTexts["Эта категория уже используется в упражнении"]
+        XCTAssertTrue(snackbar.waitForExistence(timeout: 5), "Снекбар ошибки FK-защиты не показан")
+        XCTAssertFalse(
+            app.alerts["Удалить категорию?"].exists,
+            "FK-защита должна показывать снекбар без диалога удаления"
+        )
+        XCTAssertTrue(
+            row.waitForExistence(timeout: 5),
+            "Категория с упражнением не должна удаляться"
+        )
+    }
+
+    /// Happy-path удаления категории из свайпа (дельта list-swipe-actions:
+    /// «Действия свайпа категории открывают те же алерты» — пара к
+    /// testDeleteCategoryWithLinkedExerciseShowsError): trailing-свайп
+    /// кастомной категории → «Удалить» → алерт «Удалить категорию?» →
+    /// подтверждение «Удалить» → строка исчезла из каталога.
+    @MainActor
+    func testDeleteCategorySwipeConfirmRemovesRow() throws {
+        let app = launchTestApp()
+        let categoryName = try createCustomCategory(in: app)
+
+        selectCatalogSegment("Категории", in: app)
+        let row = exerciseRow(categoryName, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Категория \(categoryName) не найдена")
+        makeHittable(row, in: app)
+        guard let deleteButton = revealSwipe(row, edge: .trailing, expecting: "deleteButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Удалить» строки категории")
+            return
+        }
+        deleteButton.tap()
+
+        let alert = app.alerts["Удалить категорию?"]
+        XCTAssertTrue(
+            alert.waitForExistence(timeout: 5),
+            "Тап «Удалить» из свайпа не открыл алерт удаления категории"
+        )
+        let confirm = alert.buttons["Удалить"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3), "Кнопка «Удалить» алерта не найдена")
+        confirm.tap()
+
+        XCTAssertTrue(
+            row.waitForNonExistence(timeout: 10),
+            "Категория не исчезла из каталога после подтверждения удаления"
+        )
+    }
+
+    /// «Последняя активная» кастомная категория: только свайп «Изменить» —
+    /// «Удалить» и «Архивировать» скрыты (CategoryListItemRow.swift:49–61).
+    /// Стандартные категории архивируются leading-свайпом.
+    @MainActor
+    func testLastActiveCustomCategoryHasOnlyEditSwipe() throws {
+        let app = launchTestApp()
+        let name = try createCustomCategory(in: app)
+        archiveAllRows(
+            except: name,
+            rowFormat: "(label == 'Толкающие' OR label == 'Тянущие' OR label == 'Ноги' OR label == 'Кор' OR label == 'Кардио')",
+            overlayTitle: "Архивировать категорию?",
+            in: app
+        )
+
+        let row = exerciseRow(name, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Категория \(name) не осталась в каталоге")
+        makeHittable(row, in: app)
+        XCTAssertNotNil(
+            revealSwipe(row, edge: .trailing, expecting: "editButton", in: app),
+            "Свайп влево не раскрыл кнопку «Изменить» последней активной категории"
+        )
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последней активной категории «Удалить» должен быть скрыт"
+        )
+        row.tap()
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForNonExistence(timeout: 3),
+            "Свайп не закрылся после тапа по строке"
+        )
+        row.swipeRight()
+        XCTAssertTrue(
+            app.buttons["archiveButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последней активной категории «Архивировать» должен быть скрыт"
+        )
+    }
+
+    /// «Последняя активная» стандартная категория: свайпов нет вовсе.
+    @MainActor
+    func testLastActiveStandardCategoryHasNoSwipes() {
+        let app = launchTestApp()
+        enableExercisesTabIfHidden(in: app)
+        tapTab("Упражнения", in: app)
+        selectCatalogSegment("Категории", in: app)
+        archiveAllRows(
+            except: "Кардио",
+            rowFormat: "(label == 'Толкающие' OR label == 'Тянущие' OR label == 'Ноги' OR label == 'Кор' OR label == 'Кардио')",
+            overlayTitle: "Архивировать категорию?",
+            in: app
+        )
+
+        let row = exerciseRow("Кардио", in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Категория «Кардио» не осталась в каталоге")
+        makeHittable(row, in: app)
+        row.swipeLeft()
+        XCTAssertTrue(
+            app.buttons["deleteButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последней активной категории есть свайп «Удалить»"
+        )
+        XCTAssertTrue(
+            app.buttons["editButton"].firstMatch.waitForNonExistence(timeout: 1),
+            "У последней активной категории есть свайп «Изменить»"
+        )
+        row.swipeRight()
+        XCTAssertTrue(
+            app.buttons["archiveButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "У последней активной категории есть свайп «Архивировать»"
+        )
+    }
+
+    /// Тап «Изменить» из свайпа открывает edit-экран (дельта
+    /// list-swipe-actions: workouts-main-screen «Тап „Изменить“ из свайпа
+    /// открывает редактирование», exercises-screen «Тап „Изменить“ из
+    /// свайпа навигирует на edit-экран»): трейлинг-свайп строки записи —
+    /// «Изменить запись» (RootView: onEditEntryClick → .entryCreate),
+    /// строки каталога — «Изменить упражнение» (→ .exerciseCreate).
+    /// При обрыве проводки колбэка (не тот id, потерянный замыкание)
+    /// editButton остаётся видимой, но никуда не ведёт — этот тест
+    /// ловит расхождение.
+    @MainActor
+    func testSwipeEditOpensEditScreens() throws {
+        let app = launchTestApp()
+        try createEntry(withExercise: "Отжимания", in: app)
+
+        // Строка записи: trailing-свайп → «Изменить» → «Изменить запись»
+        let entryRow = exerciseRow("Отжимания", in: app)
+        XCTAssertTrue(entryRow.waitForExistence(timeout: 10), "Строка записи не найдена на главном экране")
+        makeHittable(entryRow, in: app)
+        guard let editEntryButton = revealSwipe(entryRow, edge: .trailing, expecting: "editButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Изменить» строки записи")
+            return
+        }
+        editEntryButton.tap()
+        XCTAssertTrue(
+            app.navigationBars["Изменить запись"].waitForExistence(timeout: 5),
+            "Тап «Изменить» из свайпа записи не открыл экран редактирования"
+        )
+        // Назад — по лейблу заголова предыдущего экрана: в навбаре формы
+        // есть и trailing-кнопка «Настроить экран», firstMatch неоднозначен
+        let backButton = app.navigationBars.buttons["Тренировки"]
+        XCTAssertTrue(backButton.waitForExistence(timeout: 5), "Кнопка «Назад» не найдена на экране редактирования записи")
+        backButton.tap()
+
+        // Строка каталога: trailing-свайп → «Изменить» → «Изменить упражнение»
+        let name = try createCustomExercise(in: app)
+        let exerciseRowItem = exerciseRow(name, in: app)
+        XCTAssertTrue(exerciseRowItem.waitForExistence(timeout: 10), "Упражнение \(name) не найдено в каталоге")
+        makeHittable(exerciseRowItem, in: app)
+        guard let editExerciseButton = revealSwipe(exerciseRowItem, edge: .trailing, expecting: "editButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Изменить» строки каталога")
+            return
+        }
+        editExerciseButton.tap()
+        XCTAssertTrue(
+            app.navigationBars["Изменить упражнение"].waitForExistence(timeout: 5),
+            "Тап «Изменить» из свайпа упражнения не открыл экран редактирования"
         )
     }
 
@@ -550,11 +1041,15 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
 
     /// Создание кастомного упражнения с уникальным именем-маркером:
     /// FAB «Добавить упражнение» → форма «Новое упражнение» → имя →
-    /// «Сохранить» → возврат в каталог. Возвращает имя упражнения.
+    /// «Сохранить» → возврат в каталог. [category] — выбираемая категория
+    /// (параметр для FK-тестов: упражнение в конкретной категории).
+    /// Возвращает имя упражнения.
     @MainActor
-    private func createCustomExercise(in app: XCUIApplication) throws -> String {
+    private func createCustomExercise(in app: XCUIApplication, category: String = "Толкающие") throws -> String {
         enableExercisesTabIfHidden(in: app)
         tapTab("Упражнения", in: app)
+        // Сегмент мог остаться «Категориями» после createCustomCategory
+        selectCatalogSegment("Упражнения", in: app)
 
         let fab = app.buttons["Добавить упражнение"]
         XCTAssertTrue(fab.waitForExistence(timeout: 10), "FAB «Добавить упражнение» не найден")
@@ -574,8 +1069,8 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         let categoryMenu = app.buttons["exercise_category_picker"]
         XCTAssertTrue(categoryMenu.waitForExistence(timeout: 5), "Поле выбора категории не найдено")
         categoryMenu.tap()
-        let categoryItem = app.buttons["Толкающие"]
-        XCTAssertTrue(categoryItem.waitForExistence(timeout: 5), "Категория «Толкающие» не найдена в меню")
+        let categoryItem = app.buttons[category]
+        XCTAssertTrue(categoryItem.waitForExistence(timeout: 5), "Категория \(category) не найдена в меню")
         categoryItem.tap()
 
         let save = app.buttons["Сохранить"]
@@ -632,5 +1127,154 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
             app.buttons["Добавить тренировку"].waitForExistence(timeout: 10),
             "Возврат на главный список не произошёл"
         )
+    }
+
+    // MARK: - Хелперы свайпов (tasks.md 4.2)
+
+    /// Ребро свайпа строки.
+    private enum SwipeEdge {
+        /// Trailing — действия справа (жест влево).
+        case trailing
+        /// Leading — действия слева (жест вправо).
+        case leading
+    }
+
+    /// Раскрывает свайп-действия строки и возвращает кнопку с
+    /// [identifier]: XCUITest-swipe может не раскрыть кнопки с первого
+    /// раза (velocity, gotcha design D3) — до 4 попыток;
+    /// `allowsFullSwipe: false` у всех свайпов (design D2/D3) — полный
+    /// свайп действие не выполняет, повтор безопасен. nil — кнопка так
+    /// и не появилась (вызывающий тест сообщает свою причину;
+    /// continueAfterFailure = false останавливает прогон).
+    @MainActor
+    @discardableResult
+    private func revealSwipe(_ row: XCUIElement, edge: SwipeEdge, expecting identifier: String, in app: XCUIApplication) -> XCUIElement? {
+        let button = app.buttons[identifier].firstMatch
+        for _ in 0 ..< 4 {
+            if button.exists {
+                return button
+            }
+            switch edge {
+            case .trailing:
+                row.swipeLeft()
+            case .leading:
+                row.swipeRight()
+            }
+            _ = button.waitForExistence(timeout: 1)
+        }
+        return button.exists ? button : nil
+    }
+
+    /// Подтверждает оверлей архивации, если он показан: показ зависит от
+    /// чекбокса «Больше не показывать» (живёт в БД) — толерантен к обоим
+    /// вариантам (образец testArchiveThenRestoreExercise). После тапа по
+    /// свайп-кнопке жест закрывается: «Архивировать» в дереве — только
+    /// кнопка оверлея. [suppressNext] — при первом подтверждении включить
+    /// чекбокс, чтобы массовая архивация шла без оверлея (флаг живёт
+    /// до конца прогона); пропавший тогл не ломает подтверждение.
+    @MainActor
+    private func confirmArchiveOverlayIfPresent(title: String, suppressNext: inout Bool, in app: XCUIApplication) {
+        guard app.staticTexts[title].waitForExistence(timeout: 2) else { return }
+        if suppressNext {
+            let dontShowAgain = app.switches["Больше не показывать"]
+            if dontShowAgain.waitForExistence(timeout: 1) {
+                dontShowAgain.tap()
+            }
+            suppressNext = false
+        }
+        let confirm = app.buttons["Архивировать"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 3), "Кнопка «Архивировать» оверлея не найдена")
+        confirm.tap()
+        _ = app.staticTexts[title].waitForNonExistence(timeout: 5)
+    }
+
+    /// Архивирует все ряды каталога, кроме содержащих [keep] (leading-свайп
+    /// → «Архивировать»): [rowFormat] — предикат лейбла ряда (упражнения —
+    /// по лейблу типа измерения «повторы»/«длительность» в комбинированной
+    /// a11y-подписи строки, категории — точные стандартные названия).
+    /// Комбинированная строка экспонирует и дочерние тексты, поэтому
+    /// «голые» подписи-суффиксы исключены предикатом; цель — самый верхний
+    /// видимый кандидат, перед жестом перевычисляемый по точному лейблу:
+    /// свайп по несвежему элементу после прокрутки попадает в чужой ряд.
+    /// Кандидатов нет — остался только [keep]; видимых нет — прокрутка.
+    /// Каталог должен быть на нужном сегменте.
+    @MainActor
+    private func archiveAllRows(except keep: String, rowFormat: String, overlayTitle: String, in app: XCUIApplication) {
+        var suppressNext = true
+        for _ in 0 ..< 60 {
+            let matches = app.descendants(matching: .any).matching(
+                NSPredicate(
+                    format: "\(rowFormat) AND NOT label CONTAINS %@ AND NOT (label == 'повторы' OR label == 'длительность')",
+                    keep
+                )
+            ).allElementsBoundByIndex
+            if matches.isEmpty {
+                break
+            }
+            let visible = matches.filter(\.isHittable)
+            if visible.isEmpty {
+                app.swipeUp()
+                continue
+            }
+            let rowLabel = visible.first?.label ?? ""
+            let candidate = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label == %@", rowLabel)
+            ).firstMatch
+            guard let archiveButton = revealSwipe(candidate, edge: .leading, expecting: "archiveButton", in: app) else {
+                XCTFail("Свайп вправо не раскрыл «Архивировать» для ряда «\(rowLabel)»")
+                return
+            }
+            archiveButton.tap()
+            confirmArchiveOverlayIfPresent(title: overlayTitle, suppressNext: &suppressNext, in: app)
+            let gone = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label == %@", rowLabel)
+            ).firstMatch.waitForNonExistence(timeout: 10)
+            XCTAssertTrue(gone, "Ряд «\(rowLabel)» не исчез из каталога после архивации")
+        }
+    }
+
+    /// Переключение сегмента каталога «Упражнения»/«Категории» (segmented
+    /// Picker, ExercisesScreen.swift:408–412).
+    @MainActor
+    private func selectCatalogSegment(_ title: String, in app: XCUIApplication) {
+        let segment = app.segmentedControls.buttons[title]
+        XCTAssertTrue(segment.waitForExistence(timeout: 5), "Сегмент «\(title)» не найден")
+        segment.tap()
+    }
+
+    /// Создание кастомной категории с уникальным именем-маркером (сегмент
+    /// «Категории»): FAB «Добавить категорию» → «Новая категория» →
+    /// название → «Сохранить» → возврат в каталог. Возвращает имя
+    /// категории.
+    @MainActor
+    private func createCustomCategory(in app: XCUIApplication) throws -> String {
+        enableExercisesTabIfHidden(in: app)
+        tapTab("Упражнения", in: app)
+        selectCatalogSegment("Категории", in: app)
+
+        let fab = app.buttons["Добавить категорию"]
+        XCTAssertTrue(fab.waitForExistence(timeout: 10), "FAB «Добавить категорию» не найден")
+        fab.tap()
+        XCTAssertTrue(
+            app.navigationBars["Новая категория"].waitForExistence(timeout: 5),
+            "Экран создания категории не открылся"
+        )
+
+        let nameField = app.textFields["Название"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "Поле «Название» не найдено")
+        let name = "uitest-cat-\(Int(Date().timeIntervalSince1970))"
+        tapAndType(nameField, text: name, in: app)
+
+        let save = app.buttons["Сохранить"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Кнопка сохранения не найдена")
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 5, handler: nil)
+        tapSave(save, in: app)
+
+        XCTAssertTrue(
+            fab.waitForExistence(timeout: 10),
+            "Возврат в каталог после сохранения категории не произошёл"
+        )
+        return name
     }
 }

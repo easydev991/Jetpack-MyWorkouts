@@ -104,7 +104,6 @@
 
     <!-- Entry list screen (список записей на главном экране) -->
     <string name="entry_value_separator">" х "</string>
-    <string name="entry_list_menu_view">Открыть</string>
     <string name="entry_list_menu_edit">Изменить</string>
     <string name="entry_list_menu_delete">Удалить</string>
     <!-- Accessibility: единый лейбл действия «открыть контекстное меню»

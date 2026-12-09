@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DonutLarge
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -77,8 +77,8 @@ import kotlin.math.roundToInt
  *   открыть экран редактирования записи с этим id (entry-edit-mode).
  *   Дефолт-заглушка — как у [onAddEntryClick], навигация не здесь.
  * @param onOpenEntryClick Открытие экрана деталей записи с этим id:
- *   тап по строке (при закрытом меню), пункт «Открыть» и a11y-действие
- *   «Показать детали» (workout-entry-detail-screen, design Decision 7).
+ *   тап по строке (при закрытом меню) и a11y-действие «Показать детали»
+ *   (workout-entry-detail-screen, design Decision 7).
  *   Дефолт-заглушка — как у [onEditEntryClick], навигация не здесь.
  * @param analyticsProvider Провайдер аналитики (FAB-событие в точке
  *   нажатия, design D10)
@@ -147,12 +147,6 @@ fun MainScreen(
                         openEntryDetails(item.id)
                     }
                 },
-                onRequestView = { item ->
-                    // Паттерн onRequestEdit: обёртка закрывает меню,
-                    // открывает детали тем же каналом (design Decision 7)
-                    contextMenu = null
-                    openEntryDetails(item.id)
-                },
                 onRequestEdit = { item ->
                     // Паттерн onRequestDelete: обёртка закрывает меню,
                     // делегирует без побочных эффектов (design Decision 6)
@@ -197,7 +191,6 @@ internal data class MainScreenState(
     val onOverviewClick: () -> Unit = {},
     val onContextMenuItemChange: (ContextMenuState?) -> Unit = {},
     val onEntryTap: (EntryListItem) -> Unit = {},
-    val onRequestView: (EntryListItem) -> Unit = {},
     val onRequestEdit: (EntryListItem) -> Unit = {},
     val onRequestDelete: (EntryListItem) -> Unit = {},
     val onConfirmDelete: () -> Unit = {},
@@ -308,7 +301,6 @@ private fun SuccessBody(
                             )
                         },
                         onMenuDismiss = { state.onContextMenuItemChange(null) },
-                        onRequestView = state.onRequestView,
                         onRequestEdit = state.onRequestEdit,
                         onRequestDelete = state.onRequestDelete,
                         onOpenDetails = state.onOpenDetails
@@ -336,7 +328,6 @@ internal data class EntryListCallbacks(
     val onItemTap: (EntryListItem) -> Unit,
     val onItemLongPress: (EntryListItem, Offset) -> Unit,
     val onMenuDismiss: () -> Unit,
-    val onRequestView: (EntryListItem) -> Unit,
     val onRequestEdit: (EntryListItem) -> Unit,
     val onRequestDelete: (EntryListItem) -> Unit,
     val onOpenDetails: (EntryListItem) -> Unit
@@ -393,7 +384,6 @@ private fun EntryList(
                     EntryContextMenu(
                         item = menu.item,
                         onMenuDismiss = callbacks.onMenuDismiss,
-                        onRequestView = callbacks.onRequestView,
                         onRequestEdit = callbacks.onRequestEdit,
                         onRequestDelete = callbacks.onRequestDelete
                     )
@@ -501,8 +491,8 @@ private fun EntryListItems(
 }
 
 /**
- * Меню `DropdownMenu` в точке long-press: «Открыть» (глаз) выше
- * «Изменить» (карандаш) выше «Удалить» (корзина), у всех `leadingIcon`
+ * Меню `DropdownMenu` в точке long-press: «Изменить» (карандаш) выше
+ * «Удалить» (корзина), у обоих `leadingIcon`
  * с `contentDescription = null` — текст пункта сам читается службами
  * доступности (entry-edit-mode design Decision 6,
  * workout-entry-detail-screen design Decision 7). Вынесено из
@@ -510,11 +500,16 @@ private fun EntryListItems(
  * Позиционирование — нулевым Box-якорем в точке нажатия (см.
  * [EntryList]).
  */
+/** Тест-канал ведущей иконки «Изменить» пункта меню записи (вне a11y). */
+internal const val ENTRY_MENU_EDIT_ICON_TEST_TAG = "entry_menu_edit_icon"
+
+/** Тест-канал ведущей иконки «Удалить» пункта меню записи (вне a11y). */
+internal const val ENTRY_MENU_DELETE_ICON_TEST_TAG = "entry_menu_delete_icon"
+
 @Composable
 private fun EntryContextMenu(
     item: EntryListItem,
     onMenuDismiss: () -> Unit,
-    onRequestView: (EntryListItem) -> Unit,
     onRequestEdit: (EntryListItem) -> Unit,
     onRequestDelete: (EntryListItem) -> Unit
 ) {
@@ -523,24 +518,25 @@ private fun EntryContextMenu(
         onDismissRequest = onMenuDismiss
     ) {
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.entry_list_menu_view)) },
-            onClick = { onRequestView(item) },
-            leadingIcon = {
-                Icon(imageVector = Icons.Filled.Visibility, contentDescription = null)
-            }
-        )
-        DropdownMenuItem(
             text = { Text(stringResource(R.string.entry_list_menu_edit)) },
             onClick = { onRequestEdit(item) },
             leadingIcon = {
-                Icon(imageVector = Icons.Filled.Edit, contentDescription = null)
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.testTag(ENTRY_MENU_EDIT_ICON_TEST_TAG)
+                )
             }
         )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.entry_list_menu_delete)) },
             onClick = { onRequestDelete(item) },
             leadingIcon = {
-                Icon(imageVector = Icons.Filled.Delete, contentDescription = null)
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = null,
+                    modifier = Modifier.testTag(ENTRY_MENU_DELETE_ICON_TEST_TAG)
+                )
             }
         )
     }

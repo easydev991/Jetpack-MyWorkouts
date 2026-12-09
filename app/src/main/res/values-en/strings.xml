@@ -102,7 +102,6 @@
 
     <!-- Entry list screen (workout entries list on the main screen) -->
     <string name="entry_value_separator">" x "</string>
-    <string name="entry_list_menu_view">Open</string>
     <string name="entry_list_menu_edit">Edit</string>
     <string name="entry_list_menu_delete">Delete</string>
     <!-- Accessibility: shared label of the "open context menu" action

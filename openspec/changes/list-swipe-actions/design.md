@@ -60,8 +60,11 @@ long-press меню требований покрыты.
 - **D3. Компоненты кнопок свайпов — общий файл в `Utilities/`.** По
   образцу Days: `SwipeEditButton`, `SwipeDeleteButton`,
   `SwipeArchiveButton` — маленькие `Button` с системными иконками
-  (pencil/trash/archivebox), destructive-роль у удаления и архивации
-  (системный красный стиль), a11y-идентификаторы
+  (pencil/trash/archivebox), destructive-роль только у удаления
+  (системный красный стиль); архивация — без tint и роли: системный
+  стандарт swipe-кнопки (серая заливка, белый текст/иконка; решение
+  владельца 10.12: архивация обратима из архива и не является
+  деструктивным действием), a11y-идентификаторы
   `editButton`/`deleteButton`/`archiveButton`. Общий файл
   (`Utilities/SwipeActionButtons.swift`) вместо дублирования на каждый
   экран: кнопки нужны двум экранам (Main и Exercises); файл рядом с

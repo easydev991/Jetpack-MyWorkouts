@@ -174,8 +174,8 @@ struct MainScreen: View {
 
 /// Контент главного экрана (паритет `MainScreenContent`): заголовок
 /// «Тренировки», кнопка обзора (пока есть записи), FAB создания записи,
-/// список секций с long-press контекстным меню, алерт подтверждения
-/// удаления, пустое состояние. Данные и колбэки — параметры: превью и
+/// список секций со свайп-действиями строки («Изменить», «Удалить»),
+/// алерт подтверждения удаления, пустое состояние. Данные и колбэки — параметры: превью и
 /// тесты передают готовое состояние без ViewModel (паритет
 /// `MainScreenState` Android).
 struct MainScreenContent: View {
@@ -276,8 +276,8 @@ struct MainScreenContent: View {
     }
 
     /// `List` секций (паритет `EntryListItems`): sticky-заголовки (кроме
-    /// «Сегодня» — `sectionDateLabel` возвращает nil), строки с tap и
-    /// long-press контекстным меню «Открыть/Изменить/Удалить».
+    /// «Сегодня» — `sectionDateLabel` возвращает nil), строки с tap-открытием
+    /// деталей и trailing-свайпом «Удалить»/«Изменить» (design D2).
     private func entryList(_ entries: [EntryListItem]) -> some View {
         let calendar = Calendar.current
         let sections = EntryListFormatting.groupEntriesByDate(entries, calendar: calendar)
@@ -296,23 +296,16 @@ struct MainScreenContent: View {
                                 // Тап по строке — открытие деталей (design D7)
                                 onOpenDetails(item.id)
                             }
-                            .contextMenu {
-                                // Иконки — паритет Android DropdownMenuItem
-                                // (глаз/карандаш/корзина) и меню каталога
-                                Button {
-                                    onOpenDetails(item.id)
-                                } label: {
-                                    Label(String(localized: .entryListMenuView), systemImage: "eye")
-                                }
-                                Button {
-                                    onEditEntryClick(item.id)
-                                } label: {
-                                    Label(String(localized: .entryListMenuEdit), systemImage: "pencil")
-                                }
-                                Button(role: .destructive) {
+                            // Свайп trailing: порядок и роли — образец
+                            // SwiftUI-Days MainScreen+ListView; полный свайп
+                            // действие не выполняет, leading не используется
+                            // (design D2).
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                SwipeDeleteButton(title: String(localized: .entryListMenuDelete)) {
                                     onRequestDelete(item)
-                                } label: {
-                                    Label(String(localized: .entryListMenuDelete), systemImage: "trash")
+                                }
+                                SwipeEditButton(title: String(localized: .entryListMenuEdit)) {
+                                    onEditEntryClick(item.id)
                                 }
                             }
                             .listRowSeparator(.hidden)

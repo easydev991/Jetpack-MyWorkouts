@@ -236,8 +236,8 @@ struct ExercisesScreen: View {
 
 /// Контент экрана «Упражнения»: заголовок, кнопка архива в toolbar при
 /// непустом архиве, таб-переключатель «Упражнения / Категории» (сегментный
-/// пикер — стандартный аналог SecondaryTabRow), FAB по вкладке, списки с
-/// long-press контекстным меню (стандартный `.contextMenu`), алерты
+/// пикер — стандартный аналог SecondaryTabRow), FAB по вкладке, списки со
+/// свайп-действиями строк (design D3, `.swipeActions`), алерты
 /// подтверждений удаления/архивации, пустые состояния. Данные и колбэки —
 /// параметры: превью передают готовое состояние без ViewModel (паритет
 /// `ExercisesScreenState`).
@@ -446,45 +446,20 @@ struct ExercisesScreenContent: View {
     private func exercisesList(_ success: ExercisesSuccessState) -> some View {
         List {
             ForEach(success.exercises, id: \.id) { exercise in
-                ExerciseListItemRow(exercise: exercise)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
-                    .contextMenuIfNotEmpty(
-                        isPresent: exercise.isCustom || !isLastActive(exercise, in: success.exercises)
-                    ) {
-                        exerciseMenu(exercise: exercise, isLastActive: isLastActive(exercise, in: success.exercises))
-                    }
+                // Свайпы строки вместо контекст-меню (design D3): видимость
+                // пунктов — по isCustom строки и флагу «последний активный».
+                ExerciseListItemRow(
+                    exercise: exercise,
+                    onEdit: onRequestEdit,
+                    onArchive: onRequestArchive,
+                    onDelete: onRequestDelete,
+                    isLastActive: isLastActive(exercise, in: success.exercises)
+                )
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets())
             }
         }
         .listStyle(.plain)
-    }
-
-    /// Пункты меню строки каталога (паритет ActiveContextMenu): кастомный —
-    /// Изменить/Архивировать/Удалить (последние два скрываются у последнего
-    /// активного), стандартный — только Архивировать.
-    @ViewBuilder
-    private func exerciseMenu(exercise: Exercise, isLastActive: Bool) -> some View {
-        if exercise.isCustom {
-            Button {
-                onRequestEdit(exercise)
-            } label: {
-                Label(String(localized: .exerciseListMenuEdit), systemImage: "pencil")
-            }
-        }
-        if !isLastActive {
-            Button {
-                onRequestArchive(exercise)
-            } label: {
-                Label(String(localized: .exerciseListMenuArchive), systemImage: "archivebox")
-            }
-            if exercise.isCustom {
-                Button(role: .destructive) {
-                    onRequestDelete(exercise)
-                } label: {
-                    Label(String(localized: .exerciseListMenuDelete), systemImage: "trash")
-                }
-            }
-        }
     }
 
     // MARK: Тело — категории
@@ -501,51 +476,28 @@ struct ExercisesScreenContent: View {
     private func categoriesList(_ success: ExercisesSuccessState) -> some View {
         List {
             ForEach(success.categories, id: \.id) { category in
-                CategoryListItemRow(category: category)
-                    .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets())
-                    .contextMenuIfNotEmpty(
-                        isPresent: category.isCustom || !isLastActive(category, in: success.categories)
-                    ) {
-                        categoryMenu(category: category, isLastActive: isLastActive(category, in: success.categories))
-                    }
+                // Свайпы строки вместо контекст-меню (design D3, паритет
+                // упражнений): видимость пунктов — по isCustom строки и
+                // флагу «последний активный».
+                CategoryListItemRow(
+                    category: category,
+                    onEdit: onRequestCategoryEdit,
+                    onArchive: onRequestCategoryArchive,
+                    onDelete: onRequestCategoryDelete,
+                    isLastActive: isLastActive(category, in: success.categories)
+                )
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets())
             }
         }
         .listStyle(.plain)
     }
 
-    /// Пункты меню категории (паритет ActiveContextMenu с текстами
-    /// category_list_menu_*): кастомная — три пункта, стандартная —
-    /// только Архивировать.
-    @ViewBuilder
-    private func categoryMenu(category: Category, isLastActive: Bool) -> some View {
-        if category.isCustom {
-            Button {
-                onRequestCategoryEdit(category)
-            } label: {
-                Label(String(localized: .categoryListMenuEdit), systemImage: "pencil")
-            }
-        }
-        if !isLastActive {
-            Button {
-                onRequestCategoryArchive(category)
-            } label: {
-                Label(String(localized: .categoryListMenuArchive), systemImage: "archivebox")
-            }
-            if category.isCustom {
-                Button(role: .destructive) {
-                    onRequestCategoryDelete(category)
-                } label: {
-                    Label(String(localized: .categoryListMenuDelete), systemImage: "trash")
-                }
-            }
-        }
-    }
-
     // MARK: Общее
 
     /// «Последний активный» элемент каталога (паритет isLastActive):
-    /// guard видимости пунктов меню — prevent-from-archiving-all.
+    /// флаг видимости «Удалить»/«Архивировать» в свайпах строки —
+    /// prevent-from-archiving-all.
     private func isLastActive(_ item: Exercise, in items: [Exercise]) -> Bool {
         items.count == 1 && items[0].id == item.id
     }
@@ -634,25 +586,6 @@ private struct ArchiveConfirmDialog: View {
             .padding(20)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
             .padding(40)
-        }
-    }
-}
-
-// MARK: - Условное контекстное меню
-
-extension View {
-    /// Подключает `.contextMenu` только когда меню непусто (паритет
-    /// подавления long-press у пустого меню последнего активного
-    /// стандартного элемента: пустое меню на iOS не открывается вовсе).
-    @ViewBuilder
-    func contextMenuIfNotEmpty(
-        isPresent: Bool,
-        @ViewBuilder content: () -> some View
-    ) -> some View {
-        if isPresent {
-            contextMenu { content() }
-        } else {
-            self
         }
     }
 }

@@ -30,6 +30,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -61,7 +62,7 @@ import kotlin.math.abs
  *   «1 час» (change update-entry-list-duration-format, spec «Формат
  *   значения записи»);
  * - пустое состояние при `entries = emptyList()` (5.1);
- * - long-press → меню «Открыть»/«Изменить»/«Удалить» → алерт
+ * - long-press → меню «Изменить»/«Удалить» → алерт
  *   подтверждения → отмена/подтверждение (5.3);
  * - комментарий в строке записи: показ текста / скрытие при null-blank
  *   (mainscreen-itemrow-comment);
@@ -315,8 +316,8 @@ class MainScreenTest {
             counters.menuChanges
         )
 
-        // Then — трёхпунктовое меню появилось: «Открыть», «Изменить»,
-        // «Удалить» (workout-detail-view)
+        // Then — двухпунктовое меню появилось: «Изменить», «Удалить»
+        // (без «Открыть», workout-detail-view)
         assertContextMenuItemsExist()
 
         // When — тап по пункту «Удалить» в меню
@@ -437,16 +438,19 @@ class MainScreenTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Трёхпунктовое меню присутствует: «Открыть», «Изменить», «Удалить». */
+    /** Двухпунктовое меню присутствует: «Изменить», «Удалить», с иконками. */
     private fun assertContextMenuItemsExist() {
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_view))
-            .assertExists()
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_menu_edit))
             .assertExists()
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_menu_delete))
+            .assertExists()
+        composeTestRule
+            .onNodeWithTag(ENTRY_MENU_EDIT_ICON_TEST_TAG, useUnmergedTree = true)
+            .assertExists()
+        composeTestRule
+            .onNodeWithTag(ENTRY_MENU_DELETE_ICON_TEST_TAG, useUnmergedTree = true)
             .assertExists()
     }
 
@@ -487,7 +491,7 @@ class MainScreenTest {
      * `DropdownMenuPositionProvider` не проходит проверку влезания у
      * нижней строки, лестница M3 уходит в фолбэки, трактующие
      * отрицательный offset относительно верха якоря, — меню улетает к
-     * TopAppBar. У главного экрана трёхпунктовое меню и фолбэки
+     * TopAppBar. У главного экрана двухпунктовое меню и фолбэки
      * отсекаются margin-проверкой, но латентная полоса (нижние
      * десятки px списка) существует — тест фиксирует её закрытие.
      *
@@ -703,10 +707,10 @@ class MainScreenTest {
         composeTestRule.waitForIdle()
 
         // Then — меню открыто. Верх меню меряем по ПЕРВОМУ пункту
-        // «Открыть» (не по «Удалить» — он третий, его текст на 2 пункта
+        // «Изменить» (не по «Удалить» — он второй, его текст на пункт
         // ниже верха окна меню; у exercises-теста пункт один, там
         // разница незаметна)
-        val viewText = context.getString(R.string.entry_list_menu_view)
+        val viewText = context.getString(R.string.entry_list_menu_edit)
         composeTestRule
             .onNodeWithText(viewText)
             .assertExists()
@@ -716,7 +720,7 @@ class MainScreenTest {
         val menuTop = findTextBoundsInScreen(viewText).top
         val rowHeight = firstRow.boundsInWindow.height
         assertTrue(
-            "Верх меню (пункт «Открыть», top=$menuTop) должен совпадать с " +
+            "Верх меню (пункт «Изменить», top=$menuTop) должен совпадать с " +
                 "точкой нажатия (pressY=$pressY, строка $firstName) " +
                 "в пределах двух высот строки",
             abs(menuTop - pressY) <= 2 * rowHeight
@@ -915,11 +919,11 @@ class MainScreenTest {
 
     /**
      * Спец «Длинное нажатие открывает контекстное меню» (entry-edit-mode,
-     * workout-detail-view): меню содержит три пункта — «Открыть» выше
-     * «Изменить» выше «Удалить».
+     * workout-detail-view): меню содержит два пункта — «Изменить» выше
+     * «Удалить», пункта «Открыть» нет.
      */
     @Test
-    fun content_long_press_then_menu_shows_view_edit_delete_items_in_order() {
+    fun content_long_press_then_menu_shows_edit_delete_items_in_order() {
         // Given — экран с одной записью и локальным состоянием меню
         composeTestRule.setContent {
             var menu by remember { mutableStateOf<ContextMenuState?>(null) }
@@ -943,10 +947,7 @@ class MainScreenTest {
             .performTouchInput { longClick() }
         composeTestRule.waitForIdle()
 
-        // Then — все три пункта в меню
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_view))
-            .assertExists()
+        // Then — оба пункта в меню
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_menu_edit))
             .assertExists()
@@ -954,11 +955,7 @@ class MainScreenTest {
             .onNodeWithText(context.getString(R.string.entry_list_menu_delete))
             .assertExists()
 
-        // Then — порядок сверху вниз: «Открыть», «Изменить», «Удалить»
-        assertDisplayedAbove(
-            higher = context.getString(R.string.entry_list_menu_view),
-            lower = context.getString(R.string.entry_list_menu_edit)
-        )
+        // Then — порядок сверху вниз: «Изменить», «Удалить»
         assertDisplayedAbove(
             higher = context.getString(R.string.entry_list_menu_edit),
             lower = context.getString(R.string.entry_list_menu_delete)
@@ -969,7 +966,7 @@ class MainScreenTest {
      * Accessibility-канал long-press (accessibility-semantics-fixes):
      * строка предоставляет custom-действие с локализованным лейблом
      * `a11y_open_menu`; выполнение действия открывает то же
-     * контекстное меню «Открыть»/«Изменить»/«Удалить», что long-press.
+     * контекстное меню «Изменить»/«Удалить», что long-press.
      */
     @Test
     fun row_when_a11y_action_invoked_then_opens_context_menu() {
@@ -1013,10 +1010,7 @@ class MainScreenTest {
         checkNotNull(openMenuAction).action.invoke()
         composeTestRule.waitForIdle()
 
-        // Then — меню открыто: все три пункта на месте, колбэк вызван
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_view))
-            .assertExists()
+        // Then — меню открыто: оба пункта на месте, колбэк вызван
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_menu_edit))
             .assertExists()

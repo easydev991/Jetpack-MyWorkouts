@@ -180,7 +180,7 @@ class MainScreenEntryNavigationTest {
 
     /**
      * NavHost с реальными [MainScreen] и [EntryDetailScreen] — обёртка
-     * повторяет регистрацию `RootScreen`: тап/a11y/«Открыть» ведут на
+     * повторяет регистрацию `RootScreen`: тап/a11y ведут на
      * `Screen.EntryDetail.createRoute(entryId)`, Back со деталей —
      * `popBackStack`, «Изменить» не используется в этих сценариях.
      */
@@ -443,7 +443,7 @@ class MainScreenEntryNavigationTest {
 
     /**
      * 5.1. Регресс: long-press по строке открывает контекстное меню
-     * («Открыть» / «Изменить» / «Удалить»), а не экран деталей.
+     * («Изменить» / «Удалить»), а не экран деталей.
      */
     @Test
     fun main_long_press_when_invoked_then_opens_menu_not_detail() {
@@ -459,10 +459,7 @@ class MainScreenEntryNavigationTest {
             .performTouchInput { longClick() }
         composeTestRule.waitForIdle()
 
-        // Then — три пункта меню отображаются
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_view))
-            .assertIsDisplayed()
+        // Then — два пункта меню отображаются
         composeTestRule
             .onNodeWithText(context.getString(R.string.entry_list_menu_edit))
             .assertIsDisplayed()
@@ -475,47 +472,6 @@ class MainScreenEntryNavigationTest {
         composeTestRule
             .onAllNodesWithText(context.getString(R.string.entry_detail_title))
             .assertCountEquals(0)
-    }
-
-    /**
-     * 5.1. Пункт «Открыть» контекстного меню открывает экран деталей —
-     * тот же канал, что тап (design Decision 7): маршрут `entry_detail/
-     * {entryId}` с аргументом id записи, заголовок «Детали записи».
-     */
-    @Test
-    fun main_when_menu_view_clicked_then_opens_entry_detail_screen() {
-        lateinit var navController: NavHostController
-        setContentWithNavHost(
-            repository = FakeRepository(listOf(repsItem)),
-            onControllerReady = { navController = it }
-        )
-
-        // When — long-press открывает меню, клик по пункту «Открыть»
-        composeTestRule
-            .onNodeWithText(repsItem.exerciseName)
-            .performTouchInput { longClick() }
-        composeTestRule.waitForIdle()
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_list_menu_view))
-            .performClick()
-        composeTestRule.waitForIdle()
-
-        // Then — маршрут `entry_detail/{entryId}` с аргументом id записи
-        assertEquals(Screen.EntryDetail.route, navController.currentDestination?.route)
-        assertEquals(
-            repsItem.id,
-            checkNotNull(
-                navController
-                    .currentBackStackEntry
-                    ?.arguments
-                    ?.getLong(Screen.EntryDetail.ARG_ENTRY_ID)
-            )
-        )
-
-        // Then — заголовок деталей отображается
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_detail_title))
-            .assertIsDisplayed()
     }
 
     /**

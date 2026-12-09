@@ -9,14 +9,37 @@ import SwiftUI
 /// ничего не рисуется, место не резервируется; лейбл типа измерения — у
 /// правого края (название сохраняет приоритет ширины через Spacer).
 ///
-/// Подсветка строки при открытом контекстном меню (паритет `isSelected` +
-/// `surfaceVariant`) не переносится: iOS `.contextMenu` не даёт колбэк
-/// открытия меню — отклонение от Android-оригинала зафиксировано в пакете
-/// (interop-гэп, visual-only).
+/// Свайпы вместо long-press меню (design D3): состав и условия — общие
+/// `CatalogSwipeRow` (Utilities/SwipeActionButtons.swift).
+/// Колбэки — optional с nil-дефолтом: архивные списки переиспользуют строку
+/// без свайпов (design Non-Goals), ребро подключается только при непустом
+/// составе — пустой `.swipeActions` дал бы «пустой» жест. Подсветка строки
+/// при действии (паритет `isSelected`) не переносится (visual-only).
 struct ExerciseListItemRow: View {
     let exercise: Exercise
+    /// nil-колбэки — свайпы не подключены (переиспользование в «Архиве»).
+    var onEdit: ((Exercise) -> Void)?
+    var onArchive: ((Exercise) -> Void)?
+    var onDelete: ((Exercise) -> Void)?
+    /// Строка — единственный активный элемент каталога: скрывает
+    /// «Удалить» и «Архивировать» (вычисляет родитель, паритет isLastActive).
+    var isLastActive = false
 
     var body: some View {
+        CatalogSwipeRow(
+            item: exercise,
+            isCustom: exercise.isCustom,
+            isLastActive: isLastActive,
+            onEdit: onEdit,
+            onArchive: onArchive,
+            onDelete: onDelete,
+            archiveTitle: String(localized: .exerciseListMenuArchive)
+        ) {
+            row
+        }
+    }
+
+    private var row: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 0) {
                 ExerciseIconView(iconNumber: exercise.iconNumber.map { Int($0.intValue) })

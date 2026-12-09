@@ -44,7 +44,7 @@ enum MainUiState {
 
 /// ViewModel главного экрана (вкладка «Тренировки») — паритет
 /// MainViewModel.kt, design D3: тонкий @Observable над реактивным списком
-/// ядра. Удаление через long-press меню — три шага: requestDelete
+/// ядра. Удаление из свайпа строки записи — три шага: requestDelete
 /// выставляет `pendingDeleteId` (UI показывает алерт), confirmDelete
 /// удаляет через репозиторий (список обновляется сам), cancelDelete
 /// очищает pending без удаления.
