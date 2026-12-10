@@ -12,8 +12,9 @@ import XCTest
 /// восстановление. Подписи элементов — паритет Android
 /// contentDescription/текстов (`app/src/main/res/values/strings.xml`):
 /// свайпы строк «Изменить/Архивировать/Удалить» (design D3), снекбар
-/// «Это упражнение уже используется в тренировках», long-press меню
-/// архива «Вернуть» (архивные списки переиспользуют строку без свайпов).
+/// «Это упражнение уже используется в тренировках», trailing-свайп
+/// архива «Вернуть» (кнопка restoreButton — свайпы как в остальных
+/// списках, change archive-screen-swipe-actions).
 /// Данные на симуляторе живут между прогонами — каждый тест
 /// создаёт собственное упражнение с уникальным именем-маркером.
 ///
@@ -306,9 +307,9 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
     /// Архив → восстановление упражнения (паритет Android
     /// exercises-archive): архивация leading-свайпом строки каталога
     /// (design D3) с подтверждением-оверлеем, исчезновение из каталога,
-    /// кнопка «Архив» в TopAppBar, экран архива, long-press меню «Вернуть»
-    /// (архивная строка переиспользуется без свайпов — design Non-Goals),
-    /// возврат в каталог.
+    /// кнопка «Архив» в TopAppBar, экран архива, trailing-свайп архивной
+    /// строки с кнопкой «Вернуть» (restoreButton, design D5 change'а
+    /// archive-screen-swipe-actions), возврат в каталог.
     @MainActor
     func testArchiveThenRestoreExercise() throws {
         let app = launchTestApp()
@@ -352,11 +353,11 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         let archivedRow = exerciseRow(name, in: app)
         XCTAssertTrue(archivedRow.waitForExistence(timeout: 10), "Упражнение не найдено в архиве")
         makeHittable(archivedRow, in: app)
-        archivedRow.press(forDuration: 1.1)
-
-        let restoreMenu = app.buttons["Вернуть"]
-        XCTAssertTrue(restoreMenu.waitForExistence(timeout: 5), "Пункт «Вернуть» контекстного меню не найден")
-        restoreMenu.tap()
+        guard let restoreButton = revealSwipe(archivedRow, edge: .trailing, expecting: "restoreButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Вернуть» архивной строки")
+            return
+        }
+        restoreButton.tap()
 
         // Возврат в каталог: ряд снова в активном списке. Назад —
         // системная кнопка навигации (лейбл = заголовок предыдущего
@@ -367,6 +368,160 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         XCTAssertTrue(
             row.waitForExistence(timeout: 10),
             "Восстановленное упражнение не вернулось в каталог"
+        )
+    }
+
+    /// Состав свайпа архивной строки (design D5 change'а
+    /// archive-screen-swipe-actions): trailing-свайп раскрывает «Вернуть»
+    /// (restoreButton); long-press строки меню больше не открывает
+    /// (contextMenu заменён свайпом); полный свайп действие не выполняет
+    /// (allowsFullSwipe: false) — строка остаётся в архиве. Образец —
+    /// testExerciseRowSwipeComposition.
+    @MainActor
+    func testArchivedRowSwipeComposition() throws {
+        let app = launchTestApp()
+        let name = try createCustomExercise(in: app)
+
+        // Архивация: leading-свайп → «Архивировать» → оверлей подтверждения
+        // (толерантен к обоим вариантам — выбор прошлых прогонов живёт в БД)
+        let row = exerciseRow(name, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Упражнение \(name) не найдено в каталоге")
+        makeHittable(row, in: app)
+        guard let archiveSwipe = revealSwipe(row, edge: .leading, expecting: "archiveButton", in: app) else {
+            XCTFail("Свайп вправо не раскрыл кнопку «Архивировать» строки упражнения")
+            return
+        }
+        archiveSwipe.tap()
+        let dialogTitle = app.staticTexts["Архивировать упражнение?"]
+        if dialogTitle.waitForExistence(timeout: 3) {
+            let confirm = app.buttons["Архивировать"].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 3), "Кнопка «Архивировать» диалога не найдена")
+            confirm.tap()
+        }
+        XCTAssertTrue(
+            row.waitForNonExistence(timeout: 10),
+            "Упражнение не исчезло из каталога после архивации"
+        )
+
+        // Экран архива из TopAppBar при непустом архиве
+        let archiveButton = app.buttons["Архив"]
+        XCTAssertTrue(archiveButton.waitForExistence(timeout: 5), "Кнопка «Архив» не появилась в TopAppBar")
+        archiveButton.tap()
+        XCTAssertTrue(
+            app.navigationBars["Архив"].waitForExistence(timeout: 5),
+            "Экран архива не открылся"
+        )
+
+        let archivedRow = exerciseRow(name, in: app)
+        XCTAssertTrue(archivedRow.waitForExistence(timeout: 10), "Упражнение не найдено в архиве")
+        makeHittable(archivedRow, in: app)
+
+        // Trailing-свайп раскрывает кнопку «Вернуть»
+        XCTAssertNotNil(
+            revealSwipe(archivedRow, edge: .trailing, expecting: "restoreButton", in: app),
+            "Свайп влево не раскрыл кнопку «Вернуть» архивной строки"
+        )
+        // Закрываем свайп тапом по строке — long-press проверяется на
+        // нераскрытом ряде (образец testExerciseRowSwipeComposition)
+        archivedRow.tap()
+        XCTAssertTrue(
+            app.buttons["restoreButton"].firstMatch.waitForNonExistence(timeout: 3),
+            "Свайп не закрылся после тапа по строке"
+        )
+
+        // Long-press: ни свайп-кнопки, ни контекстного пункта «Вернуть»,
+        // экран архива не закрылся
+        archivedRow.press(forDuration: 1.1)
+        XCTAssertTrue(
+            app.buttons["restoreButton"].firstMatch.waitForNonExistence(timeout: 2),
+            "Long-press открыл свайп-кнопку «Вернуть»"
+        )
+        XCTAssertTrue(
+            app.buttons["Вернуть"].firstMatch.waitForNonExistence(timeout: 1),
+            "Long-press открыл контекстное меню «Вернуть»"
+        )
+        XCTAssertTrue(
+            app.navigationBars["Архив"].exists,
+            "Long-press закрыл экран архива"
+        )
+
+        // Полный свайп действие не выполняет (allowsFullSwipe: false):
+        // строка остаётся в архиве, навигация не ушла
+        archivedRow.swipeLeft()
+        XCTAssertTrue(
+            archivedRow.waitForExistence(timeout: 5),
+            "Полный свайп выполнил возврат: строка покинула архив"
+        )
+        XCTAssertTrue(
+            app.navigationBars["Архив"].exists,
+            "Полный свайп увёл с экрана архива"
+        )
+    }
+
+    /// Архив → восстановление категории (симметрия
+    /// testArchiveThenRestoreExercise, change archive-screen-swipe-actions):
+    /// архивация leading-свайпом строки сегмента «Категории» с оверлеем
+    /// подтверждения, экран архива (при единственной заархивированной
+    /// категории categoriesList показывается без вкладок), trailing-свайп
+    /// архивной строки с кнопкой «Вернуть» (restoreButton,
+    /// ArchivedExercisesScreen.swift categoriesList), возврат в каталог.
+    @MainActor
+    func testArchiveThenRestoreCategory() throws {
+        let app = launchTestApp()
+        let name = try createCustomCategory(in: app)
+
+        let row = exerciseRow(name, in: app)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Категория \(name) не найдена в каталоге")
+        makeHittable(row, in: app)
+        guard let archiveSwipe = revealSwipe(row, edge: .leading, expecting: "archiveButton", in: app) else {
+            XCTFail("Свайп вправо не раскрыл кнопку «Архивировать» строки категории")
+            return
+        }
+        archiveSwipe.tap()
+
+        // Подтверждение архивации категории — оверлей (толерантен к обоим
+        // вариантам выбора прошлых прогонов, как в exercise-ветке)
+        let dialogTitle = app.staticTexts["Архивировать категорию?"]
+        if dialogTitle.waitForExistence(timeout: 3) {
+            let confirm = app.buttons["Архивировать"].firstMatch
+            XCTAssertTrue(confirm.waitForExistence(timeout: 3), "Кнопка «Архивировать» диалога не найдена")
+            confirm.tap()
+        }
+
+        // Категория исчезла из активного каталога
+        XCTAssertTrue(
+            row.waitForNonExistence(timeout: 10),
+            "Категория не исчезла из каталога после архивации"
+        )
+
+        // Экран архива из TopAppBar. Только категория в архиве —
+        // categoriesList показывается напрямую (вкладки рендерятся при
+        // двух непустых коллекциях, ArchivedExercisesScreen.swift:68–71,
+        // content:87–100)
+        let archiveButton = app.buttons["Архив"]
+        XCTAssertTrue(archiveButton.waitForExistence(timeout: 5), "Кнопка «Архив» не появилась в TopAppBar")
+        archiveButton.tap()
+        XCTAssertTrue(
+            app.navigationBars["Архив"].waitForExistence(timeout: 5),
+            "Экран архива не открылся"
+        )
+
+        let archivedRow = exerciseRow(name, in: app)
+        XCTAssertTrue(archivedRow.waitForExistence(timeout: 10), "Категория не найдена в архиве")
+        makeHittable(archivedRow, in: app)
+        guard let restoreButton = revealSwipe(archivedRow, edge: .trailing, expecting: "restoreButton", in: app) else {
+            XCTFail("Свайп влево не раскрыл кнопку «Вернуть» архивной категории")
+            return
+        }
+        restoreButton.tap()
+
+        // Возврат в каталог: ряд снова в сегменте «Категории»
+        let backButton = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(backButton.waitForExistence(timeout: 5), "Кнопка «Назад» не найдена на экране архива")
+        backButton.tap()
+        XCTAssertTrue(
+            row.waitForExistence(timeout: 10),
+            "Восстановленная категория не вернулась в каталог"
         )
     }
 

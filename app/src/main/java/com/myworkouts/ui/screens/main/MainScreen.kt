@@ -490,6 +490,12 @@ private fun EntryListItems(
     }
 }
 
+/** Тест-канал ведущей иконки «Изменить» пункта меню записи (вне a11y). */
+internal const val ENTRY_MENU_EDIT_ICON_TEST_TAG = "entry_menu_edit_icon"
+
+/** Тест-канал ведущей иконки «Удалить» пункта меню записи (вне a11y). */
+internal const val ENTRY_MENU_DELETE_ICON_TEST_TAG = "entry_menu_delete_icon"
+
 /**
  * Меню `DropdownMenu` в точке long-press: «Изменить» (карандаш) выше
  * «Удалить» (корзина), у обоих `leadingIcon`
@@ -500,12 +506,6 @@ private fun EntryListItems(
  * Позиционирование — нулевым Box-якорем в точке нажатия (см.
  * [EntryList]).
  */
-/** Тест-канал ведущей иконки «Изменить» пункта меню записи (вне a11y). */
-internal const val ENTRY_MENU_EDIT_ICON_TEST_TAG = "entry_menu_edit_icon"
-
-/** Тест-канал ведущей иконки «Удалить» пункта меню записи (вне a11y). */
-internal const val ENTRY_MENU_DELETE_ICON_TEST_TAG = "entry_menu_delete_icon"
-
 @Composable
 private fun EntryContextMenu(
     item: EntryListItem,

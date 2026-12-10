@@ -36,7 +36,7 @@ struct ArchivedExercisesScreen: View {
 
 /// Контент экрана «Архив»: заголовок «Архив», таб-бар только при двух
 /// непустых коллекциях (паритет видимости таб-бара), списки по вкладке или
-/// заглушка пустого архива, long-press меню «Вернуть». Данные и колбэки —
+/// заглушка пустого архива, свайп «Вернуть». Данные и колбэки —
 /// параметры: превью передают готовое состояние без ViewModel (паритет
 /// `ArchivedExercisesState`).
 struct ArchivedExercisesScreenContent: View {
@@ -130,14 +130,9 @@ struct ArchivedExercisesScreenContent: View {
                 ExerciseListItemRow(exercise: exercise)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets())
-                    .contextMenu {
-                        Button {
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        SwipeRestoreButton(title: String(localized: .exerciseListMenuUnarchive)) {
                             onUnarchiveExercise(exercise.id)
-                        } label: {
-                            Label(
-                                String(localized: .exerciseListMenuUnarchive),
-                                systemImage: "tray.and.arrow.up"
-                            )
                         }
                     }
             }
@@ -151,14 +146,9 @@ struct ArchivedExercisesScreenContent: View {
                 CategoryListItemRow(category: category)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets())
-                    .contextMenu {
-                        Button {
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        SwipeRestoreButton(title: String(localized: .exerciseListMenuUnarchive)) {
                             onUnarchiveCategory(category.id)
-                        } label: {
-                            Label(
-                                String(localized: .exerciseListMenuUnarchive),
-                                systemImage: "tray.and.arrow.up"
-                            )
                         }
                     }
             }

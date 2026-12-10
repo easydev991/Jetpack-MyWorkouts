@@ -46,6 +46,7 @@ struct SwipeDeleteButton: View {
 /// и не является деструктивным действием; системный стандарт swipe-кнопки
 /// без tint — серая заливка с белым текстом/иконкой (role/tint дали бы
 /// красный/заданный цвет).
+struct SwipeArchiveButton: View {
     let title: String
     let action: () -> Void
 
@@ -61,6 +62,27 @@ struct SwipeDeleteButton: View {
 
 #Preview {
     SwipeArchiveButton(title: "Архивировать") {}
+}
+
+/// Кнопка «Вернуть» для `.swipeActions` списков архива (design D3,
+/// образец — SwipeArchiveButton: обоснование отсутствия destructive-роли
+/// и tint — в его doc-комментарии).
+struct SwipeRestoreButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(
+            title,
+            systemImage: "tray.and.arrow.up",
+            action: action
+        )
+        .accessibilityIdentifier("restoreButton")
+    }
+}
+
+#Preview {
+    SwipeRestoreButton(title: "Вернуть") {}
 }
 
 /// Общая композиция свайпов строки каталога (design D3, паритет старых
