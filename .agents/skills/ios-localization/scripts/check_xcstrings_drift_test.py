@@ -144,7 +144,7 @@ class GateTest(unittest.TestCase):
         self.assertIsNone(module.find_root(outside))
 
     def test_copied_skill_discovers_root_without_flags(self):
-        # Копия скрипта в чужом дереве (сюжет «навык скопирован в ~/.zcode/skills»)
+        # Копия скрипта в чужом дереве (сюжет «навык скопирован в сторону»)
         # находит корень сама — по маркерной папке, без --root.
         root = self.make_repo(['let a = String(localized: "present_key")'], {"present_key": self.key_entry({"ru": string_unit("х"), "en": string_unit("x")})})
         copy_dir = root / ".agents/skills/ios-localization/scripts"

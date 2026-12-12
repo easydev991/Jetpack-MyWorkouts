@@ -14,6 +14,12 @@
     "xcode": {
       "type": "local",
       "command": ["xcrun", "mcpbridge"],
+      "enabled": true,
+      "timeout": 600000
+    },
+    "android-debug-bridge": {
+      "type": "local",
+      "command": ["npx", "android-debug-bridge-mcp"],
       "enabled": true
     },
     "xcodebuild-mcp": {
@@ -23,5 +29,5 @@
       "enabled": false
     }
   },
-  "instructions": [".opencode/rules/*.md"]
+  "instructions": [".agents/rules/*.md"]
 }

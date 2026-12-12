@@ -101,7 +101,7 @@ source set `jvmDomain` расформирован и `java.time` из `:shared`
 - JVM-тесты домена в `app/src/test` (JUnit 5, MockK, golden) → навык
   `kotlin-testing`
 - androidTest/Compose UI → навык `kotlin-ui-testing`
-- Правила одного прогона → `.opencode/rules/test-execution.md`
+- Правила одного прогона → `.agents/rules/test-execution.md`
 - Структура source sets и guard-пути → `AGENTS.md` (разделы
   Project Structure / Tests)
 

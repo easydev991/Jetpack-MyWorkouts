@@ -161,7 +161,7 @@ description: >
   `app/build/outputs/androidTest-results/connected/debug/`.
 - **Workflow** (точечный прогон в разработке / полный suite перед
   коммитом / `make emulator-fast`) — канон:
-  `.opencode/rules/test-execution.md`; шпаргалка команд —
+  `.agents/rules/test-execution.md`; шпаргалка команд —
   `references/running-tests.md`.
 - **Unit + интеграционные раздельно**: `make test` (JVM),
   `make android-test` (на устройстве). Объединённой цели нет
@@ -334,7 +334,7 @@ description: >
       (обязателен перед релизом и при изменениях в `ui/screens/root/`
       или других потенциально leak-ёмких местах), все зелёные; повторные
       прогоны ради чтения отчёта запрещены
-      (см. `.opencode/rules/test-execution.md`)
+      (см. `.agents/rules/test-execution.md`)
 
 ## References
 

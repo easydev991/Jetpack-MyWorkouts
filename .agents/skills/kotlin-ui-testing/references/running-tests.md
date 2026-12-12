@@ -117,7 +117,7 @@ make android-test   # androidTest на подключённом устройст
 
 ## Шпаргалка: класс затронутого экрана
 
-Точечный прогон — канон-команда в `.opencode/rules/test-execution.md`
+Точечный прогон — канон-команда в `.agents/rules/test-execution.md`
 («Один тест-класс / один метод»): `:app:connectedGithubDebugAndroidTest`
 с `-Pandroid.testInstrumentationRunnerArguments.class='<FQN>#метод'`.
 

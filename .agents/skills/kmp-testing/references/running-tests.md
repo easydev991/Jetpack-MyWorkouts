@@ -1,7 +1,7 @@
 # Запуск KMP-тестов :shared — точечные команды и отчёты
 
 Все команды — из корня репозитория. Правила одного прогона — контракт
-п.1 SKILL.md и `.opencode/rules/test-execution.md`.
+п.1 SKILL.md и `.agents/rules/test-execution.md`.
 
 ## Таргеты и задачи
 

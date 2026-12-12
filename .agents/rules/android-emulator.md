@@ -9,7 +9,7 @@
   не для автоматизации.
 - **Gradle-сборка и тесты** — через `bash` (`./gradlew ...`, `make ...`), не MCP.
 - **После старта эмулятора** — `make emulator-fast` (см.
-  `.opencode/rules/test-execution.md`).
+  `.agents/rules/test-execution.md`).
 -  Если **MCP недоступен** — фоллбек на `adb` через `bash`: проверь `adb devices`;
   если девайс есть, а MCP не отвечает — `adb shell input tap X Y`,
   `adb shell screencap -p /sdcard/...` и т.п. Пустой список — эмулятор не
