@@ -32,6 +32,8 @@ enum Route: Hashable {
     case entryDetail(entryId: Int64)
     /// `exercise_create?exerciseId={exerciseId}` (секция 5).
     case exerciseCreate(exerciseId: Int64)
+    /// `exercise_detail/{exerciseId}` — детали упражнения (секция 3).
+    case exerciseDetail(exerciseId: Int64)
     /// `category_create?categoryId={categoryId}` (секция 5).
     case categoryCreate(categoryId: Int64)
 
@@ -352,7 +354,8 @@ struct RootView: View {
                     onAddCategoryClick: { exercisesPath.append(Route.categoryCreateRoute()) },
                     onArchivedExercisesClick: { exercisesPath.append(.archivedExercises) },
                     onEditExercise: { exercisesPath.append(.exerciseCreate(exerciseId: $0)) },
-                    onEditCategory: { exercisesPath.append(.categoryCreate(categoryId: $0)) }
+                    onEditCategory: { exercisesPath.append(.categoryCreate(categoryId: $0)) },
+                    onOpenExercise: { exercisesPath.append(.exerciseDetail(exerciseId: $0)) }
                 )
                 .toolbar(exercisesPath.isEmpty ? .automatic : .hidden, for: .tabBar)
                 .navigationDestination(for: Route.self) { destination(for: $0, path: $exercisesPath) }
@@ -404,6 +407,8 @@ struct RootView: View {
             EntryDetailRouteView(entryId: entryId, dependencies: deps, path: path)
         case let .exerciseCreate(exerciseId):
             ExerciseCreateRouteView(exerciseId: exerciseId, dependencies: deps, path: path)
+        case let .exerciseDetail(exerciseId):
+            ExerciseDetailRouteView(exerciseId: exerciseId, dependencies: deps, path: path)
         case let .categoryCreate(categoryId):
             CategoryCreateRouteView(categoryId: categoryId, dependencies: deps, path: path)
         case .entrySettings:

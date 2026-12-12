@@ -199,9 +199,25 @@ screenshots-en: ; $(MAKE) screenshots LOCALES=en-US
 # configure() безусловный). НА НОВОЙ МАШИНЕ скачать plist из Firebase-консоли
 # в SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/ ДО первого запуска: без него
 # приложение падает на старте (сборка при этом проходит).
-# Канонические симуляторы (design D7): destination задаётся явно по UDID
-IOS_SIM_IPHONE_UDID := 94CFFB4C-5EA2-46AC-A124-EC19E6E14A39
-IOS_SIM_IPAD_UDID := 1BEDA20D-7854-4713-A7D0-39C370AF708F
+# Канонические симуляторы (design D7): ищутся по имени; если на машине
+# нет — создаются с тем же именем по актуальным devicetypes/runtime
+IOS_SIM_IPHONE_NAME := iPhone 11
+IOS_SIM_IPAD_NAME := iPad Pro 11-inch (M5)
+
+# Печатает UDID симулятора с именем $(1); при отсутствии создаёт его
+# (devicetype по имени, последний iOS-runtime)
+define resolve_sim_udid
+udid=$$(xcrun simctl list devices available | grep -F "$(1) (" | sed -E 's/.*\(([A-F0-9-]{36})\).*/\1/' | head -n1); \
+if [ -z "$$udid" ]; then \
+	devtype=$$(xcrun simctl list devicetypes | grep -F "$(1) (" | awk '{print $$NF}' | head -n1); \
+	runtime=$$(xcrun simctl list runtimes | grep '^iOS' | tail -n1 | awk '{print $$NF}'); \
+	udid=$$(xcrun simctl create "$(1)" "$$devtype" "$$runtime"); \
+fi; \
+printf '%s\n' "$$udid"
+endef
+
+IOS_SIM_IPHONE_UDID = $(call resolve_sim_udid,$(IOS_SIM_IPHONE_NAME))
+IOS_SIM_IPAD_UDID = $(call resolve_sim_udid,$(IOS_SIM_IPAD_NAME))
 XCODE_PROJECT := SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj
 IOS_SCHEME := SwiftUI-MyWorkouts
 # fastlane — через Bundler (версия гема зафиксирована Gemfile.lock,
@@ -214,11 +230,12 @@ ios-build:
 	@printf "$(YELLOW)Собираю SharedKit.xcframework (:shared, Debug)...$(RESET)\n"
 	./gradlew :shared:assembleSharedKitDebugXCFramework --console=plain
 	@printf "$(YELLOW)Сборка SwiftUI-MyWorkouts (iPhone 11, iOS Simulator)...$(RESET)\n"
-	xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -sdk iphonesimulator -configuration Debug -destination 'platform=iOS Simulator,id=$(IOS_SIM_IPHONE_UDID)' build
+	@udid=`$(IOS_SIM_IPHONE_UDID)`; \
+	xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -sdk iphonesimulator -configuration Debug -destination "platform=iOS Simulator,id=$$udid" build
 
 ## ios-test: Тесты iOS: unit (Swift Testing) + UI (XCUITest) на канонических симуляторах iPhone 11 и iPad Pro 11-inch (M5) из design D7
 ios-test: ios-build
-	@for udid in $(IOS_SIM_IPHONE_UDID) $(IOS_SIM_IPAD_UDID); do \
+	@for udid in $$(`$(IOS_SIM_IPHONE_UDID)`) $$(`$(IOS_SIM_IPAD_UDID)`); do \
 		printf "$(YELLOW)iOS-тесты на симуляторе $$udid...$(RESET)\n"; \
 		xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -sdk iphonesimulator -destination "platform=iOS Simulator,id=$$udid" test || exit 1; \
 	done; \

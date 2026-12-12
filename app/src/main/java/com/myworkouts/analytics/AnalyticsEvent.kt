@@ -18,6 +18,7 @@ enum class AppScreen {
     EntryDetailScreen,
     EntrySettingsScreen,
     ExerciseCreateScreen,
+    ExerciseDetailScreen,
     CategoryCreateScreen,
     OverviewScreen,
     OverviewSettingsScreen
@@ -45,6 +46,7 @@ enum class UserActionType {
     OPEN_ENTRY_CREATE,
     OPEN_ENTRY_DETAIL,
     OPEN_EXERCISE_CREATE,
+    OPEN_EXERCISE_DETAIL,
     OPEN_CATEGORY_CREATE,
     OPEN_OVERVIEW,
     SELECT_THEME,

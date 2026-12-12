@@ -4,11 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import com.myworkouts.analytics.AnalyticsEvent
 import com.myworkouts.analytics.AnalyticsProvider
+import com.myworkouts.analytics.UserActionType
 import com.myworkouts.data.preferences.AppSettingsDataStore
 import com.myworkouts.domain.crash.CrashReporter
 import com.myworkouts.domain.repository.WorkoutDataRepository
 import com.myworkouts.navigation.Screen
+import com.myworkouts.ui.screens.exercisedetail.ExerciseDetailScreen
 import com.myworkouts.ui.screens.exercises.ArchivedExercisesScreen
 import com.myworkouts.ui.screens.exercises.CategoryCreateScreen
 import com.myworkouts.ui.screens.exercises.ExerciseCreateScreen
@@ -16,6 +19,7 @@ import com.myworkouts.ui.screens.exercises.ExercisesScreen
 import com.myworkouts.ui.viewmodel.ArchivedExercisesViewModel
 import com.myworkouts.ui.viewmodel.CategoryCreateViewModel
 import com.myworkouts.ui.viewmodel.ExerciseCreateViewModel
+import com.myworkouts.ui.viewmodel.ExerciseDetailViewModel
 import com.myworkouts.ui.viewmodel.ExercisesViewModel
 
 /*
@@ -54,6 +58,14 @@ internal fun ExercisesNavDestination(
         },
         onArchivedExercisesClick = {
             navController.navigate(Screen.ArchivedExercises.route)
+        },
+        onOpenExercise = { exerciseId ->
+            // Лог OPEN_EXERCISE_DETAIL в точке тапа (design D10), затем
+            // навигация на просмотр (exercise-detail-screen, tasks 2.4)
+            analyticsProvider.log(
+                AnalyticsEvent.UserAction(UserActionType.OPEN_EXERCISE_DETAIL)
+            )
+            navController.navigate(Screen.ExerciseDetail.createRoute(exerciseId))
         },
         analyticsProvider = analyticsProvider
     )
@@ -130,5 +142,34 @@ internal fun CategoryCreateNavDestination(
                 factory = CategoryCreateViewModel.factory(repository, categoryId, analyticsProvider)
             ),
         onBackClick = { navController.popBackStack() }
+    )
+}
+
+/**
+ * `composable(Screen.ExerciseDetail.route) { ... }`. Обязательный
+ * path-аргумент exerciseId (exercise-detail-screen): «Изменить» логирует
+ * `UserAction EDIT` и открывает форму редактирования упражнения
+ * (паттерн [EntryDetailNavDestination]).
+ */
+@Composable
+internal fun ExerciseDetailNavDestination(
+    backStackEntry: NavBackStackEntry,
+    repository: WorkoutDataRepository,
+    analyticsProvider: AnalyticsProvider,
+    crashReporter: CrashReporter,
+    navController: NavHostController
+) {
+    val exerciseId = backStackEntry.arguments?.getLong(Screen.ExerciseDetail.ARG_EXERCISE_ID) ?: 0L
+    ExerciseDetailScreen(
+        viewModel =
+            viewModel(
+                factory =
+                    ExerciseDetailViewModel.factory(repository, analyticsProvider, crashReporter, exerciseId)
+            ),
+        onBackClick = { navController.popBackStack() },
+        onEditClick = {
+            analyticsProvider.log(AnalyticsEvent.UserAction(UserActionType.EDIT))
+            navController.navigate(Screen.ExerciseCreate.createRoute(exerciseId))
+        }
     )
 }

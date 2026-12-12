@@ -46,7 +46,7 @@ allowlist sealed class, потребляется Swift-стороной) + guard
 (`ExerciseIcon`, без tint, `contentDescription = null`), название
 (`titleLarge`), категория (`headlineMedium`, `primary`) через
 `categoryLabel` (единая точка локализации `ui/util` — стандартная →
-ресурс, кастомная → как есть), тип измерения (`bodySmall`,
+ресурс, кастомная → как есть), тип измерения (`bodyMedium`,
 `onSurfaceVariant`, ресурсы `exercise_measured_by_*`), комментарий в
 тональном блоке (`surfaceContainerHigh`, скругление 12dp). Пустой
 комментарий/неизвестная иконка — слоты не резервируются. Чистовая
@@ -130,7 +130,11 @@ SharedKit — пре-чек и каталог-фильтр), push через `Ro
 свайпы не трогаются. `onOpenExercise` — контрактное имя тапа уровня
 спеки: на iOS это колбэк строки, на Android строка получает
 `onClick: (() -> Unit)? = null`, а `onOpenExercise: (Long) -> Unit` —
-колбэк списка `ExercisesScreen` (задачи 2.4/3.4). Алерт — реюз
+колбэк списка `ExercisesScreen` (задачи 2.4/3.4).
+Факт реализации (Android): строка не менялась — тап подключён через
+уже существующий gesture-handler `ContextMenuList.onTap` в
+`ExercisesScreen` (один обработчик на тап + long-press меню;
+поведение идентично спеке). Алерт — реюз
 confirmationDialog с
 `.exerciseDeleteDialog*`; снекбар — one-shot паттерн списка
 (`snackbarText`, 3 с). Swift-типы `:shared` не меняются.

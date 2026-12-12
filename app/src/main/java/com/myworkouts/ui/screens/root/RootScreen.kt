@@ -284,7 +284,7 @@ private fun NavGraphBuilder.entryDestinations(deps: NavHostDeps) {
     }
 }
 
-/** Маршруты каталога: exercise_create, archived_exercises, category_create. */
+/** Маршруты каталога: exercise_create, archived_exercises, exercise_detail, category_create. */
 private fun NavGraphBuilder.createDestinations(deps: NavHostDeps) {
     composable(Screen.ExerciseCreate.route, arguments = Screen.ExerciseCreate.arguments) { backStackEntry ->
         ExerciseCreateNavDestination(
@@ -296,6 +296,15 @@ private fun NavGraphBuilder.createDestinations(deps: NavHostDeps) {
     }
     composable(Screen.ArchivedExercises.route) {
         ArchivedExercisesNavDestination(deps.repository, deps.analyticsProvider, deps.navController)
+    }
+    composable(Screen.ExerciseDetail.route, arguments = Screen.ExerciseDetail.arguments) { backStackEntry ->
+        ExerciseDetailNavDestination(
+            backStackEntry,
+            deps.repository,
+            deps.analyticsProvider,
+            deps.crashReporter,
+            deps.navController
+        )
     }
     composable(Screen.CategoryCreate.route, arguments = Screen.CategoryCreate.arguments) { backStackEntry ->
         CategoryCreateNavDestination(
@@ -326,6 +335,7 @@ private val routeToScreen =
         Screen.EntryDetail.route to AppScreen.EntryDetailScreen,
         Screen.EntrySettings.route to AppScreen.EntrySettingsScreen,
         Screen.ExerciseCreate.route to AppScreen.ExerciseCreateScreen,
+        Screen.ExerciseDetail.route to AppScreen.ExerciseDetailScreen,
         Screen.CategoryCreate.route to AppScreen.CategoryCreateScreen,
         Screen.Overview.route to AppScreen.OverviewScreen,
         Screen.OverviewSettings.route to AppScreen.OverviewSettingsScreen

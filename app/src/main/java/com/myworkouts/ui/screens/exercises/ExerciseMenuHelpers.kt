@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import com.myworkouts.R
@@ -64,6 +65,7 @@ import kotlin.math.roundToInt
  *   long-press и a11y-действием «Открыть меню» (обязателен к применению)
  * @param menu Слот `DropdownMenu` (позиционируется нулевым якорем);
  *   видимость решает вызывающий через [menuOffsetInRoot]
+ * @param onTap Тап строки (`null` — некликабельна; exercise-detail-screen)
  */
 @Suppress("LongParameterList")
 @Composable
@@ -73,7 +75,8 @@ internal fun <T> ContextMenuList(
     menuOffsetInRoot: Offset?,
     onLongPress: (T, Offset) -> Unit,
     rowContent: @Composable (T, Modifier) -> Unit,
-    menu: @Composable () -> Unit
+    menu: @Composable () -> Unit,
+    onTap: ((T) -> Unit)? = null
 ) {
     var listOrigin by remember { mutableStateOf(IntOffset.Zero) }
     Layout(
@@ -101,7 +104,8 @@ internal fun <T> ContextMenuList(
                                 item = item,
                                 positionInRootProvider = { positionInRoot },
                                 onItemLongPress = onLongPress,
-                                openMenuLabel = stringResource(R.string.a11y_open_menu)
+                                openMenuLabel = stringResource(R.string.a11y_open_menu),
+                                onTap = onTap
                             )
                     )
                 }
@@ -160,16 +164,23 @@ internal fun <T> ContextMenuList(
  * @param onItemLongPress Открытие меню: элемент + офсет long-press
  *   в корне; вызывающий собирает свой контекст-стейт
  *   ([ExerciseContextMenuState] / [CategoryContextMenuState])
+ * @param onTap Тап строки (exercise-detail-screen, tasks 2.4): тап и
+ *   long-press живут в ОДНОМ `detectTapGestures` — отдельный `clickable`
+ *   на строке срабатывал бы и на отпускании после long-press (детект
+ *   тапа без `onLongPress` не отменяет жест по таймауту), открывая
+ *   экран просмотра вместо меню. `null` — строка некликабельна (архив)
  */
 internal fun <T> Modifier.applyLongPress(
     item: T,
     positionInRootProvider: () -> Offset,
     onItemLongPress: (item: T, offsetInRoot: Offset) -> Unit,
-    openMenuLabel: String
+    openMenuLabel: String,
+    onTap: ((T) -> Unit)? = null
 ): Modifier =
     this
-        .pointerInput(item) {
+        .pointerInput(item, onTap) {
             detectTapGestures(
+                onTap = { localOffset -> onTap?.invoke(item) },
                 onLongPress = { localOffset ->
                     onItemLongPress(item, positionInRootProvider() + localOffset)
                 }
@@ -178,6 +189,16 @@ internal fun <T> Modifier.applyLongPress(
             // mergeDescendants: действие обязано попасть в тот же узел,
             // что и текст строки — иначе TalkBack не покажет его в меню
             // действий строки.
+            // Тап — semantics-действие OnClick: detectTapGestures не создаёт
+            // активируемого действия, TalkBack «двойное нажатие» иначе не
+            // открывает просмотр упражнения (кликабельна только строка
+            // каталога, archive — некликабельна).
+            if (onTap != null) {
+                onClick {
+                    onTap.invoke(item)
+                    true
+                }
+            }
             customActions =
                 listOf(
                     CustomAccessibilityAction(openMenuLabel) {

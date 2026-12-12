@@ -368,8 +368,10 @@ private extension MainScreenContent {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
         func millis(_ day: Date, hour: Int) -> Int64 {
-            Int64(calendar.date(bySettingHour: hour, minute: 30, second: 0, of: day)!
-                .timeIntervalSince1970 * 1000)
+            Int64(
+                calendar.date(bySettingHour: hour, minute: 30, second: 0, of: day)!
+                    .timeIntervalSince1970 * 1000
+            )
         }
         let previousYear = calendar.date(byAdding: .year, value: -1, to: today)!
         return [

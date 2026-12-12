@@ -20,6 +20,8 @@ struct ExercisesScreen: View {
     let onArchivedExercisesClick: () -> Void
     var onEditExercise: (Int64) -> Void = { _ in }
     var onEditCategory: (Int64) -> Void = { _ in }
+    /// Тап строки каталога — открытие деталей упражнения (tasks.md 3.4).
+    var onOpenExercise: (Int64) -> Void = { _ in }
 
     /// Текст one-shot снекбара; `nil` — скрыт (паритет SnackbarHostState).
     @State private var snackbarText: String?
@@ -39,7 +41,8 @@ struct ExercisesScreen: View {
         onAddCategoryClick: @escaping () -> Void,
         onArchivedExercisesClick: @escaping () -> Void,
         onEditExercise: @escaping (Int64) -> Void = { _ in },
-        onEditCategory: @escaping (Int64) -> Void = { _ in }
+        onEditCategory: @escaping (Int64) -> Void = { _ in },
+        onOpenExercise: @escaping (Int64) -> Void = { _ in }
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onAddExerciseClick = onAddExerciseClick
@@ -47,6 +50,7 @@ struct ExercisesScreen: View {
         self.onArchivedExercisesClick = onArchivedExercisesClick
         self.onEditExercise = onEditExercise
         self.onEditCategory = onEditCategory
+        self.onOpenExercise = onOpenExercise
     }
 
     var body: some View {
@@ -69,6 +73,14 @@ struct ExercisesScreen: View {
             onArchivedExercisesClick: onArchivedExercisesClick,
             onRequestEdit: { exercise in
                 onEditExercise(exercise.id)
+            },
+            onOpenExercise: { id in
+                // Единый канал открытия деталей: лог события + навигация
+                // (паритет MainScreen.onOpenDetails, design D10)
+                analytics.log(
+                    event: .UserAction(action: .OPEN_EXERCISE_DETAIL, value: nil)
+                )
+                onOpenExercise(id)
             },
             onRequestArchive: { viewModel.requestArchive(item: $0) },
             onRequestDelete: { viewModel.requestDelete(item: $0) },
@@ -112,18 +124,10 @@ struct ExercisesScreen: View {
     /// не Equatable, поэтому для `.onChange` ошибки сворачиваются в enum-
     /// виды. `nil`/false — канала нет.
     private struct ErrorTrigger: Equatable {
-        var exerciseDelete: ExerciseDeleteErrorKind?
+        var exerciseDelete: DeleteErrorKind?
         var exerciseArchive = false
         var categoryDelete: CategoryDeleteErrorKind?
         var categoryArchive = false
-    }
-
-    /// Вид ошибки удаления упражнения (паритет DeleteExerciseError).
-    private enum ExerciseDeleteErrorKind: Equatable {
-        case hasLinkedEntries
-        case standardExercise
-        case lastActive
-        case other
     }
 
     /// Вид ошибки удаления категории (паритет DeleteCategoryError).
@@ -144,22 +148,8 @@ struct ExercisesScreen: View {
         )
     }
 
-    private func exerciseDeleteKind(_ error: DeleteExerciseError?) -> ExerciseDeleteErrorKind? {
-        // Варианты sealed-класса импортируются вложенными типами
-        // (swift_name «DeleteExerciseError.HasLinkedEntries»)
-        if error is DeleteExerciseError.HasLinkedEntries {
-            return .hasLinkedEntries
-        }
-        if error is DeleteExerciseError.StandardExercise {
-            return .standardExercise
-        }
-        if error is DeleteExerciseError.LastActive {
-            return .lastActive
-        }
-        if error is DeleteExerciseError.Other {
-            return .other
-        }
-        return nil
+    private func exerciseDeleteKind(_ error: DeleteExerciseError?) -> DeleteErrorKind? {
+        DeleteErrorMessages.kind(for: error)
     }
 
     private func categoryDeleteKind(_ error: DeleteCategoryError?) -> CategoryDeleteErrorKind? {
@@ -183,16 +173,7 @@ struct ExercisesScreen: View {
     /// упражнения приоритетнее категорий.
     private func snackbarMessage(for trigger: ErrorTrigger) -> String? {
         if let kind = trigger.exerciseDelete {
-            switch kind {
-            case .hasLinkedEntries:
-                return String(localized: .exerciseDeleteErrorUsedInWorkouts)
-            case .standardExercise:
-                return String(localized: .exerciseDeleteErrorStandard)
-            case .lastActive:
-                return String(localized: .exerciseLastActiveDeleteError)
-            case .other:
-                return String(localized: .exerciseDeleteErrorGeneric)
-            }
+            return DeleteErrorMessages.message(for: kind)
         }
         if trigger.exerciseArchive {
             return String(localized: .exerciseLastActiveArchiveError)
@@ -248,6 +229,8 @@ struct ExercisesScreenContent: View {
     var onTabSelect: (ExercisesTab) -> Void = { _ in }
     var onArchivedExercisesClick: () -> Void = {}
     var onRequestEdit: (Exercise) -> Void = { _ in }
+    /// Тап строки — открытие деталей упражнения (id) (tasks.md 3.4).
+    var onOpenExercise: (Int64) -> Void = { _ in }
     var onRequestArchive: (Exercise) -> Void = { _ in }
     var onRequestDelete: (Exercise) -> Void = { _ in }
     var onConfirmDelete: () -> Void = {}
@@ -453,6 +436,7 @@ struct ExercisesScreenContent: View {
                     onEdit: onRequestEdit,
                     onArchive: onRequestArchive,
                     onDelete: onRequestDelete,
+                    onOpenExercise: { onOpenExercise(exercise.id) },
                     isLastActive: isLastActive(exercise, in: success.exercises)
                 )
                 .listRowSeparator(.hidden)

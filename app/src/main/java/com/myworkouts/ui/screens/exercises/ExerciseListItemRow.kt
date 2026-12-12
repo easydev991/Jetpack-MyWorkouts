@@ -61,6 +61,9 @@ internal fun ExerciseListItemRow(
                 .fillMaxWidth()
                 .background(color = backgroundColor)
                 .padding(horizontal = 16.dp, vertical = 16.dp)
+                // Дефолт null — архивные строки некликабельны; тап строки
+                // каталога обрабатывается в [applyLongPress] (один
+                // gesture-handler с long-press контекстного меню).
                 .semantics(mergeDescendants = true) {
                     selected = isSelected
                 },

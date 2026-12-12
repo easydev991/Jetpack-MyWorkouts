@@ -15,6 +15,7 @@ enum AppScreen: String {
     case EntryDetailScreen
     case EntrySettingsScreen
     case ExerciseCreateScreen
+    case ExerciseDetailScreen
     case CategoryCreateScreen
     case OverviewScreen
     case OverviewSettingsScreen
@@ -40,6 +41,7 @@ enum UserActionType: String {
     case OPEN_ENTRY_CREATE
     case OPEN_ENTRY_DETAIL
     case OPEN_EXERCISE_CREATE
+    case OPEN_EXERCISE_DETAIL
     case OPEN_CATEGORY_CREATE
     case OPEN_OVERVIEW
     case SELECT_THEME

@@ -163,6 +163,31 @@ sealed class Screen(
     }
 
     /**
+     * Экран деталей упражнения (не в нижней навигации): только просмотр
+     * с действиями для кастомных (exercise-detail-screen). Обязательный
+     * path-аргумент `exerciseId` (LongType без `defaultValue`) — экран
+     * всегда открывается с конкретным id, паттерн — [EntryDetail]:
+     * [arguments] передаётся в место регистрации
+     * `composable(route, arguments)`, нижний бар скрыт контрактом
+     * `currentRoute in tabs.map { it.route }`.
+     */
+    object ExerciseDetail : Screen(route = "exercise_detail/{exerciseId}") {
+        /** Ключ path-аргумента маршрута. */
+        const val ARG_EXERCISE_ID: String = "exerciseId"
+
+        /** Аргументы маршрута для регистрации в `composable(...)`. */
+        val arguments =
+            listOf(
+                navArgument(ARG_EXERCISE_ID) {
+                    type = NavType.LongType
+                }
+            )
+
+        /** Route для навигации: `exercise_detail/{id}`. */
+        fun createRoute(exerciseId: Long): String = "exercise_detail/$exerciseId"
+    }
+
+    /**
      * Экран создания/редактирования категории (custom-categories, tasks
      * 6.1): один composable на оба режима. Опциональный query-аргумент
      * `categoryId` выбирает режим: отсутствует/[NO_CATEGORY_ID] —

@@ -21,6 +21,9 @@ struct ExerciseListItemRow: View {
     var onEdit: ((Exercise) -> Void)?
     var onArchive: ((Exercise) -> Void)?
     var onDelete: ((Exercise) -> Void)?
+    /// Тап по строке — открытие деталей упражнения; `nil` — строка
+    /// некликабельна (переиспользование в «Архиве», tasks.md 3.4).
+    var onOpenExercise: (() -> Void)?
     /// Строка — единственный активный элемент каталога: скрывает
     /// «Удалить» и «Архивировать» (вычисляет родитель, паритет isLastActive).
     var isLastActive = false
@@ -35,7 +38,16 @@ struct ExerciseListItemRow: View {
             onDelete: onDelete,
             archiveTitle: String(localized: .exerciseListMenuArchive)
         ) {
-            row
+            if let onOpenExercise {
+                // Тап — trait «кнопка»: onTapGesture сам не выставляет
+                // активируемого действия, VoiceOver иначе не открывает
+                // просмотр двойным нажатием.
+                row
+                    .onTapGesture(perform: onOpenExercise)
+                    .accessibilityAddTraits(.isButton)
+            } else {
+                row
+            }
         }
     }
 

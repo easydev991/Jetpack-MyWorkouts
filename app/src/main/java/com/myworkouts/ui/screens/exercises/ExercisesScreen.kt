@@ -62,11 +62,11 @@ import com.myworkouts.analytics.AnalyticsProvider
 import com.myworkouts.analytics.UserActionType
 import com.myworkouts.domain.model.Category
 import com.myworkouts.domain.model.DeleteCategoryError
-import com.myworkouts.domain.model.DeleteExerciseError
 import com.myworkouts.domain.model.Exercise
 import com.myworkouts.ui.state.ExercisesTab
 import com.myworkouts.ui.state.ExercisesUiState
 import com.myworkouts.ui.util.categoryLabel
+import com.myworkouts.ui.util.deleteErrorText
 import com.myworkouts.ui.viewmodel.ExercisesViewModel
 
 /**
@@ -109,7 +109,8 @@ fun ExercisesScreen(
     analyticsProvider: AnalyticsProvider,
     modifier: Modifier = Modifier,
     onEditExercise: (Long) -> Unit = {},
-    onEditCategory: (Long) -> Unit = {}
+    onEditCategory: (Long) -> Unit = {},
+    onOpenExercise: (Long) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     var contextMenu by remember { mutableStateOf<ExerciseContextMenuState?>(null) }
@@ -140,6 +141,7 @@ fun ExercisesScreen(
                     onAddCategoryClick = onAddCategoryClick,
                     onEditExercise = onEditExercise,
                     onArchivedExercisesClick = onArchivedExercisesClick,
+                    onOpenExercise = onOpenExercise,
                     setContextMenu = { contextMenu = it }
                 ),
             viewModel = viewModel,
@@ -176,6 +178,7 @@ private fun exercisesScreenState(
     onAddCategoryClick: () -> Unit,
     onEditExercise: (Long) -> Unit,
     onArchivedExercisesClick: () -> Unit,
+    onOpenExercise: (Long) -> Unit,
     setContextMenu: (ExerciseContextMenuState?) -> Unit
 ): ExercisesScreenState =
     ExercisesScreenState(
@@ -213,7 +216,8 @@ private fun exercisesScreenState(
         onCancelDelete = viewModel::cancelDelete,
         onConfirmArchive = viewModel::confirmArchive,
         onCancelArchive = viewModel::cancelArchive,
-        onArchivedExercisesClick = onArchivedExercisesClick
+        onArchivedExercisesClick = onArchivedExercisesClick,
+        onOpenExercise = onOpenExercise
     )
 
 /**
@@ -366,7 +370,9 @@ internal data class ExercisesScreenState(
      */
     val onConfirmCategoryArchive: (Boolean) -> Unit = {},
     val onCancelCategoryArchive: () -> Unit = {},
-    val onArchivedExercisesClick: () -> Unit = {}
+    val onArchivedExercisesClick: () -> Unit = {},
+    /** Тап строки каталога → просмотр упражнения (exercise-detail-screen). */
+    val onOpenExercise: (Long) -> Unit = {}
 )
 
 /**
@@ -653,6 +659,7 @@ private fun ExercisesList(
                 state.onContextMenuItemChange(ExerciseContextMenuState(item, offset))
             }
         },
+        onTap = { exercise -> state.onOpenExercise(exercise.id) },
         rowContent = { exercise, modifier ->
             ExerciseListItemRow(
                 exercise = exercise,
@@ -1035,27 +1042,6 @@ internal fun exerciseConfirmButtonColors(confirmInError: Boolean): ButtonColors 
         ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
     } else {
         ButtonDefaults.textButtonColors()
-    }
-
-/**
- * Локализованный текст типизированной ошибки удаления для снекбара
- * (спека «Ошибка удаления — типизированные причины в снекбаре»).
- * Резолвится на уровне композиции: `stringResource` — `@Composable`.
- * Вынесено из VM-обёртки [ExercisesScreen] ради лимита detekt
- * `LongMethod: 60` (место инлайна возвращено после выноса общих
- * long-press хелперов в `ExerciseMenuHelpers.kt`).
- */
-@Composable
-private fun deleteErrorText(error: DeleteExerciseError): String =
-    when (error) {
-        DeleteExerciseError.HasLinkedEntries ->
-            stringResource(R.string.exercise_delete_error_used_in_workouts)
-        DeleteExerciseError.StandardExercise ->
-            stringResource(R.string.exercise_delete_error_standard)
-        DeleteExerciseError.LastActive ->
-            stringResource(R.string.exercise_last_active_delete_error)
-        DeleteExerciseError.Other ->
-            stringResource(R.string.exercise_delete_error_generic)
     }
 
 /**

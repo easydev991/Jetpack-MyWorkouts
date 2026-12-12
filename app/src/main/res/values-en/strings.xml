@@ -120,6 +120,8 @@
     <string name="entry_details_weight_suffix">(+ %1$s kg)</string>
     <string name="entry_detail_title">Entry details</string>
     <string name="entry_detail_not_found">Entry not found</string>
+    <string name="exercise_detail_title">Exercise</string>
+    <string name="exercise_detail_not_found">Exercise not found</string>
 
     <!-- Exercise edit / delete (edit-mode title, menu, dialog, snackbars) -->
     <string name="exercise_edit_title">Edit exercise</string>
