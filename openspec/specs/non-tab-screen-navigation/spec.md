@@ -23,8 +23,8 @@ single source of truth for navigation route strings.
   `Screen.EntryCreate.route`, `Screen.ExerciseCreate.route`,
   `Screen.ArchivedExercises.route`, `Screen.EntrySettings.route`,
   `Screen.CategoryCreate.route`, `Screen.Overview.route`,
-  `Screen.OverviewSettings.route`, `Screen.EntryDetail.route` as the
-  registered destinations
+  `Screen.OverviewSettings.route`, `Screen.EntryDetail.route`,
+  `Screen.ExerciseDetail.route` as the registered destinations
 
 #### Scenario: Screen has only route parameter
 
@@ -360,3 +360,67 @@ create-режима). Объект SHALL содержать `ARG_ENTRY_ID` и
 - **AND** контракт — `shouldShowBottomBar = currentRoute in tabs.map {
   it.route }`: `entry_detail` не входит в список, правок `RootScreen`
   для скрытия бара не требуется
+
+### Requirement: ExerciseDetail object added to sealed Screen
+
+`Screen.ExerciseDetail` SHALL быть
+`object ExerciseDetail : Screen(route = "exercise_detail/{exerciseId}")`
+с обязательным path-аргументом `exerciseId` (`NavType.LongType`, без
+`defaultValue`) — паттерн `Screen.EntryDetail`, в отличие от
+query-аргументов `EntryCreate`/`ExerciseCreate` (у просмотра нет
+create-режима). Объект SHALL содержать `ARG_EXERCISE_ID` и
+`createRoute(exerciseId: Long)`; маршрут без id SHALL NOT матчиться;
+`Screen` остаётся единственным источником истины маршрутов.
+
+#### Scenario: Константы и фабрика маршрута
+
+- **WHEN** объявляется `Screen.ExerciseDetail`
+- **THEN** он содержит `const val ARG_EXERCISE_ID: String =
+  "exerciseId"`, фабрику маршрута
+  `fun createRoute(exerciseId: Long): String = "exercise_detail/$exerciseId"`
+  и `val arguments = listOf(navArgument(ARG_EXERCISE_ID) { type =
+  NavType.LongType })` — без `defaultValue`
+- **AND** `Screen.ExerciseDetail` declared as `object` inside sealed
+  `Screen`
+
+#### Scenario: Фабрика маршрута с exerciseId
+
+- **WHEN** `Screen.ExerciseDetail.createRoute(7)` вычислен
+- **THEN** результат `"exercise_detail/7"`
+
+#### Scenario: Маршрут без аргумента не матчится
+
+- **WHEN** выполняется попытка навигации на `"exercise_detail"` без
+  аргумента
+- **THEN** маршрут не матчится: `exerciseId` — обязательный
+  path-аргумент без `defaultValue`
+
+#### Scenario: NavHost registers ExerciseDetail destination
+
+- **WHEN** `RootScreen` is composed
+- **THEN** `NavHost` has a
+  `composable(Screen.ExerciseDetail.route, arguments = ...) { ... }`
+  destination рядом с `EntryDetail`
+- **AND** `exerciseId` из аргументов backStackEntry передаётся в фабрику
+  `ExerciseDetailViewModel`
+- **AND** экран открывается переходом с вкладки упражнений (тап по
+  строке каталога), системный Back возвращает на список
+
+#### Scenario: Аналитика маршрута ExerciseDetail
+
+- **WHEN** `screenForRoute` вычисляется для `exercise_detail/{exerciseId}`
+- **THEN** маршрут отображается на значение
+  `AppScreen.ExerciseDetailScreen` для аналитики просмотра экранов
+
+#### Scenario: Bottom navigation скрыта на ExerciseDetail
+
+- **WHEN** активный route is `Screen.ExerciseDetail.route`
+- **THEN** нижний бар навигации скрыт (контракт — `BottomTab`-бар не
+  отображается; реализация в `RootScreen` оставлена на усмотрение
+  разработчика — конкретное имя локального флага/переменной не
+  фиксируется)
+- **AND** активный экран — экран просмотра упражнения (см. capability
+  `exercise-detail-screen`)
+- **AND** контракт — `shouldShowBottomBar = currentRoute in tabs.map {
+  it.route }`: `exercise_detail` не входит в список, правок
+  `RootScreen` для скрытия бара не требуется
