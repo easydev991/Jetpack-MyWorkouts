@@ -78,15 +78,23 @@ description: >
   `make ios-test` (обе платформы, полный suite) — MCP дополняет точечными
   прогонами, не заменяет.
 - Destination переключать ЯВНО (`XcodeSwitchRunDestination`) на канонические
-  симуляторы — iPhone 11 (UDID `94CFFB4C-5EA2-46AC-A124-EC19E6E14A39`) или
-  iPad Pro 11-inch (M5) (UDID `1BEDA20D-7854-4713-A7D0-39C370AF708F`).
-  Дефолтный destination (iPhone 18 Pro) недопустим (решение владельца 17.11).
+  симуляторы — **по модели, не по UDID**: iPhone 11 или iPad Pro 11-inch
+  (M5). Симулятор искать по имени (`xcrun simctl list devices`); если
+  удалён — создать с тем же именем по актуальным `simctl list
+  devicetypes` и runtime (UDID после пересоздания меняется — не
+  канонизировать его в доках).
 - **Gotcha JSON-проекта**: воркспейс открывать по пути
   `SwiftUI-MyWorkouts/SwiftUI-MyWorkouts.xcodeproj/project.xcworkspace` —
   прямое открытие `.xcodeproj` даёт workspace без схем и destinations.
 - **Gotcha RunSomeTests**: `testIdentifier` требует суффикс `()` (без него —
   «not found»); идентификаторы — `GetTestList` → grep `TEST_IDENTIFIER` по
   `fullTestListPath`. Результат синхронный: `counts` + `results[].state`.
+- **Gotcha parked-агент**: полный `make ios-test` идёт ~20–40 мин (два
+  лега iPhone+iPad, xcodebuild фоном). Пока он крутится, у ожидающего
+  агента/монитора нулевой рост токенов и прогресса — это норма до ~40
+  мин, не считать зависанием и не останавливать прогон (инцидент ночи
+  10→11.12: вотчдог за 3 проверки дошёл до останова, 4-я показала
+  живой прогон).
 - Диагностика упавших UI-тестов — `xcresulttool export attachments` по
   `xcresultBundlePath` из ответа: иерархия UI, фреймы элементов, видео.
   Связанные проектные gotcha'и стабильности UI-тестов — AGENTS.md, раздел iOS.

@@ -223,11 +223,16 @@ folder-референсы): новый `.swift`-файл, положенный �
 `SwiftUI-MyWorkoutsTests` (unit) и `SwiftUI-MyWorkoutsUITests` (UI).
 
 **Make-цели**: `ios-build` (assembleXCFramework + xcodebuild),
-`ios-test` (unit+UI; симуляторы канонические — iPhone 11, UDID
-`94CFFB4C-5EA2-46AC-A124-EC19E6E14A39`, iPad Pro 11-inch (M5), UDID
-`1BEDA20D-7854-4713-A7D0-39C370AF708F`; destination задаётся явно),
-`ios-screenshots` (fastlane-лейн `screenshots`, локали ru/en) и
-`format-ios` (swiftformat; Android-`format` Swift не трогает).
+`ios-test` (unit+UI; симуляторы канонические — по модели, не по UDID:
+iPhone 11 и iPad Pro 11-inch (M5); симулятор ищется по имени
+(`xcrun simctl list devices`), при отсутствии — создаётся с тем же
+именем по актуальным `simctl list devicetypes`/runtime; destination
+задаётся явно), `ios-screenshots` (fastlane-лейн `screenshots`, локали
+ru/en) и `format-ios` (swiftformat; Android-`format` Swift не трогает).
+В секциях задач (openspec `tasks.md`) перед финальным `make ios-test`
+предусматривать шаг точечного прогона затронутого тест-класса
+(`RunSomeTests`, destination явно) — полный гейт идёт один раз в конце
+задачи.
 **Перед коммитом Swift-части — `make format-ios`**; гейты —
 pre-push-хук `swiftformat --lint .` (мягкий: бинаря нет —
 предупреждение, неформатированный код — push блокируется с подсказкой
