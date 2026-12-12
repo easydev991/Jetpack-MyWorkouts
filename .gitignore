@@ -192,3 +192,6 @@ buildServer.json
 SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/GoogleService-Info.plist
 DerivedData/
 fastlane/screenshots/*.html
+
+# OpenCode dynamic-workflows: журналы прогонов (проектные воркфлоу .opencode/workflows/*.ts — трекаются)
+.opencode/workflows/runs/
