@@ -45,6 +45,9 @@ make memory-check   # только LeakCanary-тест (нужен эмулят�
   добавить `make memory-check`.
 - **Отладка без отчёта** — `./gradlew … --info`; проверка результатов всё
   равно через `test_report.py` по XML, не через повторный `make`.
+- **`make -n <цель>` — не dry-run для целей с `$(MAKE)` в строках**:
+  make реально исполняет такие строки (GNU make так обходит рекурсивный
+  make), т.е. `make -n android-test` запускает полный connected-прогон.
 - **Упали** — список фейлов в выводе отчёта; детали — HTML
   `app/build/reports/tests/.../index.html`.
 - **Эмулятор** — нужен подключённый (`adb devices`); без девайса androidTest

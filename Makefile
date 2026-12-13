@@ -39,16 +39,20 @@ clean:
 # $(1) — gradle-задача, $(2) — директория с XML-результатами
 # ponytail: report-скрипт запускается ВСЕГДА — иначе при упавших тестах
 # список фейлов пришлось бы выковыривать `grep`'ом из Gradle-вывода.
-# Финальный exit = gradle-status (ошибка сборки или тестов), иначе
+# Статус строки = gradle-status (ошибка сборки или тестов), иначе
 # report-status (упавшие тесты → sys.exit(1) внутри скрипта).
+# Без `exit`: вызывающие рецепты (android-test и др.) вешают на статус
+# строки `|| { <восстановление анимаций>; exit 1; }` — restore должен
+# отработать и при падении прогона.
 define run_tests
 	@./gradlew $(1) --console=plain; BUILD_STATUS=$$?; \
 	echo ""; \
 	python3 scripts/test_report.py $(2); REPORT_STATUS=$$?; \
 	if [ $$BUILD_STATUS -ne 0 ]; then \
 		printf "$(RED)[FAIL] СБОРКА ПРОВАЛИЛАСЬ (exit=$$BUILD_STATUS) — отчёт может быть от предыдущего прогона$(RESET)\n"; \
-		exit $$BUILD_STATUS; \
-	else exit $$REPORT_STATUS; fi
+		STATUS=$$BUILD_STATUS; \
+	else STATUS=$$REPORT_STATUS; fi; \
+	[ $$STATUS -eq 0 ]
 endef
 
 ## test: Запуск unit-тестов (JVM, без устройства) со статистикой в консоли
@@ -82,7 +86,8 @@ guard: guard_domain guard_conventions
 # директории результатов)
 ANDROID_TEST_NOTCLASS := com.myworkouts.ui.screens.root.MemoryLeakRegressionTest,com.myworkouts.tools.DemoDataSeederTest
 android-test: _ensure_secrets _ensure_animations_off
-	$(call run_tests,connected$(FLAVOR_TITLE)DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=$(ANDROID_TEST_NOTCLASS),app/build/outputs/androidTest-results/connected/debug)
+	$(call run_tests,connected$(FLAVOR_TITLE)DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=$(ANDROID_TEST_NOTCLASS),app/build/outputs/androidTest-results/connected/debug) || { $(call set_animation_scales,1,warn,"$(YELLOW)[WARN]"); exit 1; }
+	@$(call set_animation_scales,1,warn,"$(YELLOW)[WARN]")
 
 ## test-one: Точечный прогон одного тестового класса/метода одной командой. Использование: make test-one CLASS=com.myworkouts.domain.DomainPurityTest [METHOD=test_name] [FLAVOR=rustore] (source set — app/src/test, app/src/androidTest или shared/src/commonTest — определяется по файлу класса)
 test-one: _ensure_secrets
@@ -96,7 +101,8 @@ test-kmp: _ensure_secrets
 
 ## memory-check: Прогон LeakCanary-регрессии на эмуляторе (только leak-тесты). Использование: make memory-check FLAVOR=rustore (по умолчанию FLAVOR=github)
 memory-check: _ensure_secrets _ensure_animations_off
-	$(call run_tests,connected$(FLAVOR_TITLE)DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.myworkouts.ui.screens.root.MemoryLeakRegressionTest,app/build/outputs/androidTest-results/connected/debug)
+	$(call run_tests,connected$(FLAVOR_TITLE)DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.myworkouts.ui.screens.root.MemoryLeakRegressionTest,app/build/outputs/androidTest-results/connected/debug) || { $(call set_animation_scales,1,warn,"$(YELLOW)[WARN]"); exit 1; }
+	@$(call set_animation_scales,1,warn,"$(YELLOW)[WARN]")
 
 ## seed-demo-db: Заполнить БД debug-приложения на эмуляторе демо-данными для ручных тестов: 365 дней, приседания ≥5 дней/нед по 10/20 повторов (1–3 подхода), остальные стандартные случайно 5–50 (повторы/секунды). Использование: make seed-demo-db [DAYS=365] [SEED=42] [FLAVOR=github]. Требует пустую БД и установленное приложение; очистка — экран «Ещё» → «Очистить данные»
 DAYS ?= 365
@@ -120,27 +126,46 @@ seed-demo-db: _ensure_secrets
 	@adb uninstall com.myworkouts.test >/dev/null 2>&1 || true
 	@printf "$(GREEN)Демо-данные добавлены (SEED=$(SEED)). Очистка — экран «Ещё» → «Очистить данные»$(RESET)\n"
 
-## emulator-fast: Выключить анимации на запущенном эмуляторе (ускоряет androidTest). Применять после каждого старта эмулятора; android-test чинит их сам перед каждым прогоном
-# Запись сверяется read-back: масштабы умеют сами откатываться в 1.0 уже после
+# Общая механика записи масштабов анимаций; параметризуется значением SCALE.
+# Запись сверяется read-back: масштабы умеют сами откатываться уже после
 # записи (дрейф на стороне системы эмулятора; наблюдалось 2026-10-08 — это дало
-# ×3 к длительности прогонов) — запись не прижилась → exit 1.
-emulator-fast:
-	@FAILED=0; \
+# ×3 к длительности прогонов).
+# $(1) — SCALE (0/1), $(2) — флаг строгости: fail → exit 1 (emulator-fast),
+# warn → предупреждение без падения (restore, отчёт тестов уже получен),
+# $(3) — метка сообщения ([FAIL]/[WARN]).
+# ВАЖНО: макрос чисто shell-овый, без $(MAKE) — его можно инлайнить в строки
+# с gradle, не превращая `make -n` этих целей в реальный прогон (строки,
+# содержащие $(MAKE), make исполняет даже под -n).
+define set_animation_scales
+	FAILED=0; \
 	for k in window_animation transition_animation animator_duration; do \
-		adb shell settings put global $${k}_scale 0; \
+		adb shell settings put global $${k}_scale $(1); \
 		V=$$(adb shell settings get global $${k}_scale | tr -d '\r'); \
-		if [ "$$V" != "0" ]; then \
-			printf "$(RED)[FAIL] $${k}_scale = $$V (ожидалось 0) — запись не прижилась$(RESET)\n"; \
+		if [ "$$V" != "$(1)" ]; then \
+			printf "$(3) $${k}_scale = $$V (ожидалось $(1)) — запись не прижилась$(RESET)\n"; \
 			FAILED=1; \
 		fi; \
 	done; \
-	if [ $$FAILED -ne 0 ]; then exit 1; fi; \
-	printf "$(GREEN)Анимации выключены (read-back сверен)$(RESET)\n"
+	if [ "$$FAILED" != "0" ]; then if [ "$(2)" = "fail" ]; then exit 1; fi; else \
+	if [ "$(2)" = "fail" ]; then printf "$(GREEN)Анимации выключены (read-back сверен)$(RESET)\n"; \
+	else printf "$(GREEN)Анимации восстановлены (масштабы 1.0)$(RESET)\n"; fi; fi
+endef
+
+## emulator-fast: Выключить анимации на запущенном эмуляторе (ускоряет androidTest). Применять после каждого старта эмулятора; android-test чинит их сам перед каждым прогоном
+emulator-fast:
+	@$(call set_animation_scales,0,fail,"$(RED)[FAIL]")
 
 # дрейф масштабов после записи — чиним перед каждым прогоном (эмулятора нет — no-op)
 _ensure_animations_off:
 	@if [ "$$(adb get-serialno 2>/dev/null)" = "unknown" ]; then exit 0; fi; \
 	$(MAKE) --no-print-directory emulator-fast
+
+# возврат анимаций (масштабы 1.0) после прогона — для визуальной проверки
+# экранов на том же эмуляторе; расхождение read-back — предупреждение, не
+# ошибка: отчёт тестов уже получен (эмулятора нет — no-op)
+_restore_animations:
+	@if [ "$$(adb get-serialno 2>/dev/null)" = "unknown" ]; then exit 0; fi
+	@$(call set_animation_scales,1,warn,"$(YELLOW)[WARN]")
 
 # Скриншоты для маркетплейса
 DEVICE_PNG_DIR := /storage/emulated/0/Android/data/com.myworkouts/files/Pictures/screenshots
@@ -533,4 +558,4 @@ setup_git_hooks:
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test test-one test-kmp guard guard_domain guard_conventions scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
+.PHONY: help build clean test test-one test-kmp guard guard_domain guard_conventions scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _restore_animations _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
