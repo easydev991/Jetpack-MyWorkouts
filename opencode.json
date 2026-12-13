@@ -29,5 +29,13 @@
       "enabled": false
     }
   },
-  "instructions": [".agents/rules/*.md"]
+  "instructions": [".agents/rules/*.md"],
+  "permissions": {
+    "bash": {
+      "bash scripts/*": "allow",
+      "zsh scripts/*": "allow",
+      "sh scripts/*": "allow",
+      "python3 scripts/*": "allow"
+    }
+  }
 }
