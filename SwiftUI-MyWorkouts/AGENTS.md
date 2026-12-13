@@ -67,7 +67,8 @@ DEBUG-глушитель анимаций `Services/UiTestConfigurator.swift` (�
 `Screens/{Main,Entry,Exercises,More,Overview,Root}/` (по файлу на экран,
 экранные ряды — рядом с экраном), VM — `ViewModels/` (тонкие
 `@Observable` над use-case'ами `:shared`, constructor-injection),
-телеметрия/review-порты — `Services/Telemetry/`, утилиты —
+телеметрия/review-порты — `Services/Telemetry/`, переиспользуемые
+UI-компоненты — `Components/`, утилиты (без View-кода) —
 `Utilities/`; корень — `SwiftUI_MyWorkoutsApp.swift`,
 `AppDependencies.swift` (единственная инициализация зависимостей;
 доставка во view-слой — `.environment(dependencies)`, VM —

@@ -23,7 +23,7 @@ import XCTest
 /// нет, тап открывает детали) и каталог упражнений/категорий (состав по
 /// типу строки и «последнему активному», FK-снекбар удаления, оверлей
 /// архивации). Кнопки ищутся по a11y-идентификаторам editButton/
-/// deleteButton/archiveButton (Utilities/SwipeActionButtons.swift),
+/// deleteButton/archiveButton (Components/SwipeActionButtons.swift),
 /// состав — design D3: у кастомных строк trailing «Удалить»+«Изменить»,
 /// leading «Архивировать» у всех; у последнего активного элемента
 /// каталога — только «Изменить» (ExerciseListItemRow.swift:30–37).

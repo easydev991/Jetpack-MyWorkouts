@@ -31,7 +31,7 @@ extension Color {
 ///
 /// Свайпы вместо long-press меню (design D3, паритет `ExerciseListItemRow`):
 /// состав и условия — общие `CatalogSwipeRow`
-/// (Utilities/SwipeActionButtons.swift). Колбэки — optional с nil-дефолтом:
+/// (Components/SwipeActionButtons.swift). Колбэки — optional с nil-дефолтом:
 /// архивные списки переиспользуют строку без свайпов (design Non-Goals),
 /// ребро подключается только при непустом составе — пустой `.swipeActions`
 /// дал бы «пустой» жест. Подсветка строки при действии (паритет

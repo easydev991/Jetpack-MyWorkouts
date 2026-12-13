@@ -3,13 +3,10 @@
 package com.myworkouts.ui.screens.exercisedetail
 
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -40,7 +37,7 @@ import com.myworkouts.domain.model.AppTheme
 import com.myworkouts.domain.model.DeleteExerciseError
 import com.myworkouts.domain.model.Exercise
 import com.myworkouts.domain.model.ExerciseMeasuredBy
-import com.myworkouts.ui.icons.ExerciseIcon
+import com.myworkouts.ui.components.DetailContent
 import com.myworkouts.ui.icons.ExerciseIcons
 import com.myworkouts.ui.screens.exercises.ExerciseConfirmDialog
 import com.myworkouts.ui.state.ExerciseDetailUiState
@@ -237,41 +234,23 @@ private fun ExerciseDetailTopAppBar(
  * категория `headlineMedium` `primary` через [categoryLabel], тип
  * измерения `bodyMedium` `onSurfaceVariant`, комментарий целиком в
  * тональном блоке `surfaceContainerHigh` (только при наличии).
+ * Рендер — общий [DetailContent].
  */
 @Composable
 private fun ExerciseDetailContent(
     exercise: Exercise,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ExerciseIcon(iconNumber = exercise.iconNumber)
-        Text(
-            text = exercise.name,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = categoryLabel(exercise.category),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = measuredByText(exercise.measuredBy),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        val comment = exercise.comment
-        if (!comment.isNullOrBlank()) {
-            ExerciseDetailComment(comment = comment, modifier = Modifier.fillMaxWidth())
-        }
-    }
+    DetailContent(
+        iconNumber = exercise.iconNumber,
+        title = exercise.name,
+        headline = categoryLabel(exercise.category),
+        meta = measuredByText(exercise.measuredBy),
+        comment = exercise.comment,
+        commentContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        commentContentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier
+    )
 }
 
 /** Локализованный тип измерения (`exercise_measured_by_*`). */
@@ -283,26 +262,6 @@ private fun measuredByText(measuredBy: ExerciseMeasuredBy): String =
             ExerciseMeasuredBy.TIME -> R.string.exercise_measured_by_time
         }
     )
-
-/** Комментарий в тональном блоке — целиком (паритет деталей записи). */
-@Composable
-private fun ExerciseDetailComment(
-    comment: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
-    ) {
-        Text(
-            text = comment,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-        )
-    }
-}
 
 // ---------- Превью (locale ru, Light/Dark пары) ----------
 

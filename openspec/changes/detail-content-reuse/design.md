@@ -9,7 +9,7 @@
 | иконка | `ExerciseIcon(iconNumber: Int?)`, неизвестный — не рисуется | тот же | `ExerciseIconView(Int?)` | тот же |
 | название | `titleLarge`, center | тот же | `.title2`, center | тот же |
 | headline | `headlineMedium` + `primary` | `headlineMedium` + `primary` | `.title` + `.semibold` + `accentColor` | `.title` + `accentColor` (без веса) |
-| мета | `bodySmall` + `onSurfaceVariant` | `bodyMedium` + `onSurfaceVariant` | `.caption` + `.secondary` | дефолтный body + `.secondary` |
+| мета | `bodyMedium` + `onSurfaceVariant` (унифицировано, D6) | тот же | дефолтный body + `.secondary` (унифицировано, D6) | тот же |
 | комментарий (текст) | `bodyMedium` + `onSurfaceVariant` | тот же | `.subheadline` + `.secondary` | тот же |
 | комментарий (блок) | `surfaceVariant`, скругление 12, паддинг 12 | `surfaceContainerHigh`, 12, `16h/12v` | `secondary.opacity(0.15)`, 12, паддинг 12 | тот же цвет, `16h/12v` |
 
@@ -24,7 +24,7 @@
 - Сохранение байт-в-байт рендера: все стили/отступы из таблицы выше переносятся как есть.
 
 **Non-Goals:**
-- Унификация стилей между экранами (мета-стиль даты тренировки `bodySmall`/`.caption` зафиксирован спекой `workout-entry-detail-screen`).
+- Унификация остальных стилей между экранами: вес headline на iOS (`.semibold` только у записи) остаётся различием экранов; мета-шрифт изначально сохранялся различным, затем унифицирован решением владельца (D6).
 - Правки экранной обёртки: TopAppBar/toolbar, алерт удаления, снекбар, UiState/VM, навигация, аналитика.
 - Изменение `:shared`, строковых ресурсов, тестов.
 
@@ -39,7 +39,6 @@ internal fun DetailContent(
     title: String,
     headline: String,
     meta: String,
-    metaStyle: TextStyle,
     comment: String?,
     commentContainerColor: Color,
     commentContentPadding: PaddingValues,
@@ -47,7 +46,10 @@ internal fun DetailContent(
 )
 ```
 
-- `metaStyle` — `MaterialTheme.typography.bodySmall` (запись) / `bodyMedium` (упражнение); цвет мета-строки зафиксирован внутри как `onSurfaceVariant` (совпадает на обоих экранах).
+- Стиль и цвет мета-строки не параметризуются: `bodyMedium` +
+  `onSurfaceVariant` — стандартный шрифт на обоих экранах (унификация —
+  D6; изначально параметр `metaStyle` сохранял legacy-разницу
+  `bodySmall`/`bodyMedium`).
 - `commentContainerColor` — `surfaceVariant` (запись) / `surfaceContainerHigh` (упражнение); скругление 12dp — внутри.
 - `commentContentPadding` — `PaddingValues(12.dp)` (запись) / `16h/12v` (упражнение).
 - Цвет headline не параметризуется: оба экрана уже рисуют `headlineMedium` + `primary`.
@@ -55,7 +57,7 @@ internal fun DetailContent(
 
 Альтернативы: (а) слоты `@Composable () -> Unit` для headline/meta — отклонено: перегибает API ради одинаковых `Text`; (б) enum-вариант `DetailContentVariant` — отклонено: прячет реальные параметры, меньше гибкости при будущей третьей детали-экране.
 
-### D2. Контракт iOS-компонента — `DetailContentView` в `Utilities/`
+### D2. Контракт iOS-компонента — `DetailContentView` в `Components/`
 
 ```swift
 struct DetailContentView: View {
@@ -64,15 +66,15 @@ struct DetailContentView: View {
     let headline: String
     var headlineFontWeight: Font.Weight? = nil // .semibold — запись
     let meta: String
-    var metaFont: Font? = nil                  // .caption — запись; nil — дефолтный body
     let comment: String?                       // nil/пустой — блок не рисуется
     var commentPadding: EdgeInsets = EdgeInsets(top: 16, leading: 12, bottom: 16, trailing: 12)
 }
 ```
 
 - Цвет headline не параметризуется: оба экрана — `Color.accentColor`.
+- Шрифт мета-строки не параметризуется: дефолтный body на обоих экранах (унификация — D6; изначально параметр `metaFont` сохранял legacy-разницу `.caption`/body).
 - Цвет/шрифт текста комментария (`.subheadline` + `.secondary`), фон `Color.secondary.opacity(0.15)`, скругление 12 — внутри (совпадают на обоих экранах).
-- Размещение `Utilities/` (не `Screens/Shared/`): прецедент общего View в Utilities — `SwipeActionButtons.swift`; folder-референс подхватит файл без правки pbxproj.
+- Размещение `Components/` (не `Screens/Shared/`): конвенция репо — переиспользуемые UI-компоненты в `Components/` (там же прецедент общего View — `SwipeActionButtons.swift`); folder-референс подхватит файл без правки pbxproj.
 - Проверка пустоты комментария — trim-whitespace (как в текущих `*ContentView`).
 
 ### D3. Миграция экранов — замена тела, не сигнатуры
@@ -89,6 +91,12 @@ struct DetailContentView: View {
 
 - Android: в `DetailContent.kt` — пара Light/Dark с заполненным комментарием (светлый + `UI_MODE_NIGHT_YES`, `showBackground = true, locale = "ru"`, обёртка `JetpackMyWorkoutsTheme`) и пара Light/Dark без комментария (ключевое состояние «слот не резервируется»).
 - iOS: один `#Preview` в `#if DEBUG` с комментарием; существующие `#Preview` экранов остаются.
+
+### D6. Унификация шрифта мета-строки (добавлено по решению владельца 13.12)
+
+- Мета-строка (дата записи / тип измерения) на обоих экранах — стандартный шрифт: Android `bodyMedium`, iOS дефолтный body; параметры `metaStyle`/`metaFont` удалены из контрактов D1/D2.
+- Причина: legacy-разница до рефакторинга (запись `bodySmall`/`.caption` против стандартного у упражнения) после появления общего компонента выглядит как несогласованность.
+- Спека `workout-entry-detail-screen` обновлена в рамках change (`bodySmall` → `bodyMedium` в сценарии «Стили элементов экрана»); `exercise-detail-screen` не меняется (уже стандартный шрифт).
 
 ## Risks / Trade-offs
 

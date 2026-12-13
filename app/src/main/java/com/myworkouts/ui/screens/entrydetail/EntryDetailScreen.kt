@@ -1,14 +1,9 @@
 package com.myworkouts.ui.screens.entrydetail
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -18,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,8 +25,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.myworkouts.R
 import com.myworkouts.domain.model.EntryListItem
+import com.myworkouts.ui.components.DetailContent
 import com.myworkouts.ui.components.EntryDeleteDialog
-import com.myworkouts.ui.icons.ExerciseIcon
 import com.myworkouts.ui.state.EntryDetailUiState
 import com.myworkouts.ui.util.formatDetailDateTime
 import com.myworkouts.ui.util.formatDurationResource
@@ -187,50 +181,25 @@ private fun EntryDetailTopAppBar(
 }
 
 /**
- * Детали записи по центру свободного места, без Card-фона (утверждённый
- * вариант A2): иконка, название `titleLarge` по центру, крупное значение
- * (`headlineMedium` `primary`) в формате «4 х 10 (+ 5 кг)», дата/время
- * `bodySmall` `onSurfaceVariant`, комментарий целиком в тональном блоке
- * `surfaceVariant` (только при наличии).
- *
- * Ширина не ограничена: контент занимает доступную ширину с
- * горизонтальным паддингом 24dp (решение владельца после реализации —
- * cap 350dp снят).
+ * Детали записи: общий скелет [DetailContent] с параметрами экрана записи —
+ * комментарий на `surfaceVariant` с паддингом 12
+ * (контракт D1, вариант A2 — по центру, без Card-фона, отступ 24dp).
  */
 @Composable
 private fun EntryDetailContent(
     item: EntryListItem,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ExerciseIcon(iconNumber = item.iconNumber)
-        Text(
-            text = item.exerciseName,
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = entryDetailsValueText(item = item),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = formatDetailDateTime(dateMillis = item.date),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        val comment = item.comment
-        if (!comment.isNullOrBlank()) {
-            DetailComment(comment = comment)
-        }
-    }
+    DetailContent(
+        iconNumber = item.iconNumber,
+        title = item.exerciseName,
+        headline = entryDetailsValueText(item = item),
+        meta = formatDetailDateTime(dateMillis = item.date),
+        comment = item.comment,
+        commentContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+        commentContentPadding = PaddingValues(12.dp),
+        modifier = modifier
+    )
 }
 
 /**
@@ -255,34 +224,4 @@ private fun entryDetailsValueText(item: EntryListItem): String {
         separator = separator,
         weightSuffix = weightSuffix
     )
-}
-
-/**
- * Комментарий в тональном блоке — целиком: без `maxLines`/`Ellipsis`,
- * в отличие от строки списка (spec «Содержимое карточки деталей записи»).
- * Высота не фиксирована: блок растёт по содержимому, при переполнении
- * доступного места текст скроллится внутри (решение владельца после
- * реализации — cap 200dp снят). Переезжает из `EntryDetailsCard.kt`
- * (задача 3.2 плана workout-entry-detail-screen).
- */
-@Composable
-private fun DetailComment(
-    comment: String,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Text(
-            text = comment,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier =
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .padding(12.dp)
-        )
-    }
 }

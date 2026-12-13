@@ -127,7 +127,8 @@ struct EntryDetailScreenContent: View {
 }
 
 /// Детали записи по центру свободного места (паритет `EntryDetailContent`,
-/// утверждённый вариант A2): ширина не ограничена, горизонтальный отступ 24.
+/// утверждённый вариант A2): ширина не ограничена, горизонтальный отступ 24;
+/// скелет делегирует общему `DetailContentView` (см. Components/DetailContentView.swift).
 struct EntryDetailContentView: View {
     let item: EntryListItem
 
@@ -150,34 +151,15 @@ struct EntryDetailContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            // Иконка упражнения по номеру (паритет EntryDetailScreen.kt):
-            // известный номер — векторная иконка над названием,
-            // `nil`/неизвестный — ничего не рисуется, место не резервируется.
-            ExerciseIconView(iconNumber: item.iconNumber.map { Int($0.intValue) })
-            Text(item.exerciseName)
-                .font(.title2)
-                .multilineTextAlignment(.center)
-            Text(valueText)
-                .font(.title)
-                .fontWeight(.semibold)
-                .foregroundStyle(Color.accentColor)
-            Text(EntryValueFormatter.formatDetailDateTime(item.date))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let comment = item.comment, !comment.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text(comment)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.secondary.opacity(0.15))
-                    )
-            }
-        }
-        .padding(.horizontal, 24)
+        DetailContentView(
+            iconNumber: item.iconNumber.map { Int($0.intValue) },
+            title: item.exerciseName,
+            headline: valueText,
+            headlineFontWeight: .semibold,
+            meta: EntryValueFormatter.formatDetailDateTime(item.date),
+            comment: item.comment,
+            commentPadding: EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12)
+        )
     }
 }
 

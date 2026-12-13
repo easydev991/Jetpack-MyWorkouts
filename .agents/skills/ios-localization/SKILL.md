@@ -7,7 +7,7 @@ description: Правильно работай с локализацией в iO
 
 ## When to Use
 
-- Добавляешь новый текст UI в iOS-части (Screens/, ViewModels/, Utilities/, Services/)
+- Добавляешь новый текст UI в iOS-части (Screens/, Components/, ViewModels/, Utilities/, Services/)
 - Работаешь с `Localizable.xcstrings` (добавление/переименование/удаление ключей)
 - Локализуешь ошибки и системные сообщения на iOS
 - Конвертируешь код из Android-порта (строки `R.string.*`)

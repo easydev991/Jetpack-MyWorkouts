@@ -10,7 +10,7 @@ import SwiftUI
 /// правого края (название сохраняет приоритет ширины через Spacer).
 ///
 /// Свайпы вместо long-press меню (design D3): состав и условия — общие
-/// `CatalogSwipeRow` (Utilities/SwipeActionButtons.swift).
+/// `CatalogSwipeRow` (Components/SwipeActionButtons.swift).
 /// Колбэки — optional с nil-дефолтом: архивные списки переиспользуют строку
 /// без свайпов (design Non-Goals), ребро подключается только при непустом
 /// составе — пустой `.swipeActions` дал бы «пустой» жест. Подсветка строки

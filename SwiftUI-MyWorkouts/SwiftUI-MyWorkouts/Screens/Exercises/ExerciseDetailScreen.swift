@@ -188,9 +188,9 @@ struct ExerciseDetailScreenContent: View {
 }
 
 /// Детали упражнения «По центру» (design D2, паритет `ExerciseDetailContent`):
-/// иконка без tint, название, категория крупным primary-цветом, тип
-/// измерения мелким secondary, комментарий целиком в тональном блоке
-/// (только при наличии — пустой комментарий слот не резервирует).
+/// делегирование общему `DetailContentView` — headline без доп. веса,
+/// мета дефолтным body, комментарий в тональном блоке 16h/12v (только
+/// при наличии — пустой комментарий слот не резервирует).
 struct ExerciseDetailContentView: View {
     let exercise: Exercise
 
@@ -204,32 +204,15 @@ struct ExerciseDetailContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 8) {
-            ExerciseIconView(iconNumber: exercise.iconNumber.map { Int($0.intValue) })
-            Text(exercise.name)
-                .font(.title2)
-                .multilineTextAlignment(.center)
-            Text(CategoryLabels.categoryLabel(exercise.category))
-                .font(.title)
-                .foregroundStyle(Color.accentColor)
-            Text(measuredByText)
-                .foregroundStyle(.secondary)
-            if let comment = exercise.comment, !comment.trimmingCharacters(in: .whitespaces).isEmpty {
-                // Комментарий в тональном блоке (паритет surfaceContainerHigh,
-                // скругление 12dp), текст целиком
-                Text(comment)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .background(
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(Color.secondary.opacity(0.15))
-                    )
-            }
-        }
-        .padding(.horizontal, 24)
+        DetailContentView(
+            iconNumber: exercise.iconNumber.map { Int($0.intValue) },
+            title: exercise.name,
+            headline: CategoryLabels.categoryLabel(exercise.category),
+            headlineFontWeight: nil,
+            meta: measuredByText,
+            comment: exercise.comment,
+            commentPadding: EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16)
+        )
     }
 }
 
