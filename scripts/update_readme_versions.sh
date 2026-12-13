@@ -11,8 +11,8 @@ repo_dir="${1:-.}"
 kotlin_version=$(sed -n 's/^kotlin = "\(.*\)"$/\1/p' "$repo_dir/gradle/libs.versions.toml" | head -n 1)
 agp_version=$(sed -n 's/^agp = "\(.*\)"$/\1/p' "$repo_dir/gradle/libs.versions.toml" | head -n 1)
 gradle_version=$(sed -n 's/.*gradle-\(.*\)-bin.zip.*/\1/p' "$repo_dir/gradle/wrapper/gradle-wrapper.properties" | head -n 1)
-# AGP 9: compileSdk задаётся блоком `compileSdk { version = release(N) }`
-compile_sdk=$(sed -n 's/.*version = release(\([0-9]*\)).*/\1/p' "$repo_dir/app/build.gradle.kts" | head -n 1)
+# AGP 9: compileSdk задаётся блоком `compileSdk { version = release(N) { minorApiLevel = M } }`
+compile_sdk=$(sed -n 's/.*release(\([0-9]*\)).*/\1/p' "$repo_dir/app/build.gradle.kts" | head -n 1)
 min_sdk=$(sed -n 's/^[[:space:]]*minSdk = \([0-9]*\)$/\1/p' "$repo_dir/app/build.gradle.kts" | head -n 1)
 
 if [ -z "$kotlin_version" ] || [ -z "$agp_version" ] || [ -z "$gradle_version" ] \

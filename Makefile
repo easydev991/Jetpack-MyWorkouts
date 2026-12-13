@@ -45,7 +45,7 @@ clean:
 # строки `|| { <восстановление анимаций>; exit 1; }` — restore должен
 # отработать и при падении прогона.
 define run_tests
-	@./gradlew $(1) --console=plain; BUILD_STATUS=$$?; \
+	@zsh scripts/gradle_heartbeat.sh ./gradlew $(1) --console=plain; BUILD_STATUS=$$?; \
 	echo ""; \
 	python3 scripts/test_report.py $(2); REPORT_STATUS=$$?; \
 	if [ $$BUILD_STATUS -ne 0 ]; then \
@@ -85,7 +85,7 @@ guard: guard_domain guard_conventions
 # макроса (notClass ушёл бы обрезанным, хвост — в test_report.py вместо
 # директории результатов)
 ANDROID_TEST_NOTCLASS := com.myworkouts.ui.screens.root.MemoryLeakRegressionTest,com.myworkouts.tools.DemoDataSeederTest
-android-test: _ensure_secrets _ensure_animations_off
+android-test: _ensure_secrets _ensure_animations_off _require_device
 	$(call run_tests,connected$(FLAVOR_TITLE)DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=$(ANDROID_TEST_NOTCLASS),app/build/outputs/androidTest-results/connected/debug) || { $(call set_animation_scales,1,warn,"$(YELLOW)[WARN]"); exit 1; }
 	@$(call set_animation_scales,1,warn,"$(YELLOW)[WARN]")
 
@@ -100,9 +100,13 @@ test-kmp: _ensure_secrets
 	python3 scripts/test_report.py shared/build/test-results/testAndroidHostTest --min-tests 1 --compare shared/build/test-results/iosSimulatorArm64Test
 
 ## memory-check: Прогон LeakCanary-регрессии на эмуляторе (только leak-тесты). Использование: make memory-check FLAVOR=rustore (по умолчанию FLAVOR=github)
-memory-check: _ensure_secrets _ensure_animations_off
+memory-check: _ensure_secrets _ensure_animations_off _require_device
 	$(call run_tests,connected$(FLAVOR_TITLE)DebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.myworkouts.ui.screens.root.MemoryLeakRegressionTest,app/build/outputs/androidTest-results/connected/debug) || { $(call set_animation_scales,1,warn,"$(YELLOW)[WARN]"); exit 1; }
 	@$(call set_animation_scales,1,warn,"$(YELLOW)[WARN]")
+
+## _require_device: Preflight-проверка adb перед androidTest-прогонами: без живого девайса падаем сразу, а не после долгой сборки
+_require_device:
+	@adb get-state >/dev/null 2>&1 || { printf "$(RED)Устройство/эмулятор не найден (adb get-state) — запусти эмулятор и проверь 'adb devices'$(RESET)\n"; exit 1; }
 
 ## seed-demo-db: Заполнить БД debug-приложения на эмуляторе демо-данными для ручных тестов: 365 дней, приседания ≥5 дней/нед по 10/20 повторов (1–3 подхода), остальные стандартные случайно 5–50 (повторы/секунды). Использование: make seed-demo-db [DAYS=365] [SEED=42] [FLAVOR=github]. Требует пустую БД и установленное приложение; очистка — экран «Ещё» → «Очистить данные»
 DAYS ?= 365

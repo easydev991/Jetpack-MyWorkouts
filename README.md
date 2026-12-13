@@ -5,7 +5,7 @@
 [<img alt="Android SDK" src="https://img.shields.io/badge/Android_SDK-37-green">](https://developer.android.com/)
 [<img alt="Min SDK" src="https://img.shields.io/badge/Min_SDK-26-informational">](https://developer.android.com/)
 [<img alt="Gradle" src="https://img.shields.io/badge/Gradle-9.9.0-blue">](https://gradle.org/)
-[<img alt="AGP" src="https://img.shields.io/badge/AGP-9.5.1-green">](https://developer.android.com/tools/releases/gradle-plugin)
+[<img alt="AGP" src="https://img.shields.io/badge/AGP-9.5.3-green">](https://developer.android.com/tools/releases/gradle-plugin)
 <!-- END_VERSIONS -->
 
 - Идея приложения в том, чтобы записывать свои тренировки — упражнение, подходы, повторения, доп.вес, длительность и комментарий, — а потом наглядно отслеживать прогресс: статистику, рекорды и активность

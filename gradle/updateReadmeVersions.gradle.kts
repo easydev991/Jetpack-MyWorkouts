@@ -41,7 +41,7 @@ tasks.register("updateReadmeVersions") {
         // AGP 9: compileSdk задаётся блоком `compileSdk { version = release(N) }`.
         val appBuild = appBuildFile.readText()
         val compileSdk =
-            appBuild.findAfter("version = release(", ")")
+            appBuild.findAfter("release(", ")")
                 ?.trim()
                 ?: throw GradleException("compileSdk not found in app/build.gradle.kts")
 
