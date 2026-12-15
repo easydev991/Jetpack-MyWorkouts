@@ -23,7 +23,7 @@ plugins {
 val sharedKit = XCFramework("SharedKit")
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "com.myworkouts.shared"
         compileSdk = 37
         minSdk = 26
@@ -73,9 +73,6 @@ kotlin {
     jvmToolchain(17)
 
     sourceSets {
-        val commonMain by getting
-        val androidMain by getting
-
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
             // api + export в SharedKit (design D1, ios-convert задача 2.3):
@@ -117,7 +114,6 @@ kotlin {
             }
         }
 
-        val commonTest by getting
         // kotlin("test") — общая для таргетов; версия следует за Kotlin-плагином,
         // запись каталога не нужна (kotlin-test в libs.versions.toml отсутствует)
         commonTest.dependencies {
