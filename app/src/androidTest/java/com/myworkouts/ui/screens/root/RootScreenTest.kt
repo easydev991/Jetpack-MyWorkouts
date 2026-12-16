@@ -8,13 +8,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.myworkouts.MainActivity
+import com.myworkouts.MyWorkoutsApplication
 import com.myworkouts.R
-import com.myworkouts.data.db.StandardExercise
-import com.myworkouts.data.db.WorkoutDatabase
 import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.model.Exercise
 import com.myworkouts.domain.model.ExerciseEntry
@@ -36,9 +34,11 @@ import org.junit.runner.RunWith
  *    tasks 7.6): на обоих маршрутах нижняя панель навигации скрыта
  *    (`assertCountEquals(0)` по лейблу «Ещё», который живёт только в баре).
  *
- * Данные для навигационного теста — вставка напрямую в файловую БД
- * приложения вторым инстансом (прецедент — `EntryListLiveUpdate`);
- * имя упражнения уникально на прогон, данные БД переживают прогоны.
+ * Данные для навигационного теста — вставка через продакшен-репозиторий
+ * процесса приложения (`MyWorkoutsApplication.repository`, образец —
+ * `MainScreenDetailCardRecreateTest`): один инстанс Room, второй инстанс на
+ * голом builder'е создавал рассинхрон первого открытия файла БД.
+ * Имя упражнения уникально на прогон, данные БД переживают прогоны.
  */
 @RunWith(AndroidJUnit4::class)
 class RootScreenTest {
@@ -131,19 +131,10 @@ class RootScreenTest {
             .assertIsDisplayed()
     }
 
-    /** Вставка в файловую БД приложения вторым инстансом (как в образце). */
+    /** Вставка через продакшен-репозиторий приложения (process-singleton). */
     private fun insertIntoAppDatabase(insert: suspend (RoomWorkoutDataRepository) -> Unit) {
-        val database =
-            Room
-                .databaseBuilder(context, WorkoutDatabase::class.java, WorkoutDatabase.DATABASE_NAME)
-                .build()
-        val repository =
-            RoomWorkoutDataRepository(
-                database = database,
-                standardExercises = listOf(StandardExercise(name = "Отжимания", category = "PUSH"))
-            )
+        val repository = (context.applicationContext as MyWorkoutsApplication).repository
         runBlocking { insert(repository) }
-        database.close()
     }
 
     /** Сид: одно кастомное упражнение с именем [name] и одна запись на сегодня. */
