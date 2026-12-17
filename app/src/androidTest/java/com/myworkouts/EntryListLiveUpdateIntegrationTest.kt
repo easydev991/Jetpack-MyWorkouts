@@ -12,11 +12,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.myworkouts.data.db.StandardExercise
-import com.myworkouts.data.db.WorkoutDatabase
 import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.model.Exercise
 import com.myworkouts.domain.model.ExerciseEntry
@@ -32,7 +29,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Интеграционные репро-тесты живого обновления списка ЗАПИСЕЙ на главном
  * экране (fix-entry-list-live-update): реальная `MainActivity`, реальный
- * manual DI, БД на диске, настоящий `RootScreen`/NavHost. Образец —
+ * manual DI, in-memory БД приложения (тестовый раннер), настоящий
+ * `RootScreen`/NavHost. Образец —
  * `ExerciseCreateLiveUpdateIntegrationTest`.
  *
  * Три сценария спеки «Живое обновление списка записей без перезапуска
@@ -45,8 +43,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * - C `app_whenCreatedAndReturnedQuickly_thenListShowsNewEntry` —
  *   «Новая запись отображается при быстром возврате».
  *
- * Подготовка — вставка напрямую в файловую БД приложения вторым инстансом
- * (прецедент — образец). Чтобы подготовленная запись стала видна в списке,
+ * Подготовка — вставка напрямую через process-singleton `repository`
+ * приложения (design D3, образец). Чтобы подготовленная запись стала видна в списке,
  * подписка главного экрана приостанавливается уходом на вкладку «Ещё»
  * больше таймаута подписки (в тестах rule понижает его до 100 мс) —
  * пауза относится к ПОДГОТОВКЕ
@@ -54,8 +52,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * Дефектное окно — возврат на главный экран ПОСЛЕ сохранения: все шаги
  * правки/создания быстрые, без пауз (design.md Decision 2/3).
  *
- * Имена упражнений уникальны на прогон — данные файловой БД переживают
- * прогоны, старые строки не маскируют assertions.
+ * Имена упражнений уникальны на прогон (design D4, cleanup-кода нет) —
+ * строки соседних прогонов не маскируют assertions.
  */
 @RunWith(AndroidJUnit4::class)
 class EntryListLiveUpdateIntegrationTest {
@@ -172,7 +170,7 @@ class EntryListLiveUpdateIntegrationTest {
 
     /**
      * Уходит с главного экрана (вкладка «Ещё»), ждёт > таймаута подписки,
-     * вставляет данные напрямую в файловую БД
+     * вставляет данные через `repository` приложения
      * и возвращается системным back — список перезапрашивается и видит
      * подготовленные данные.
      */
@@ -190,19 +188,10 @@ class EntryListLiveUpdateIntegrationTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Вставка в файловую БД приложения вторым инстансом (как в образце). */
+    /** Вставка через process-singleton `repository` приложения (design D3). */
     private fun insertIntoAppDatabase(insert: suspend (RoomWorkoutDataRepository) -> Unit) {
-        val database =
-            Room
-                .databaseBuilder(context, WorkoutDatabase::class.java, WorkoutDatabase.DATABASE_NAME)
-                .build()
-        val repository =
-            RoomWorkoutDataRepository(
-                database = database,
-                standardExercises = listOf(StandardExercise(name = "Отжимания", category = "PUSH"))
-            )
+        val repository = (context.applicationContext as MyWorkoutsApplication).repository
         runBlocking { insert(repository) }
-        database.close()
     }
 
     private fun customExercise(name: String): Exercise =

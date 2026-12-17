@@ -9,12 +9,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.myworkouts.data.db.StandardExercise
-import com.myworkouts.data.db.WorkoutDatabase
-import com.myworkouts.data.repository.RoomWorkoutDataRepository
 import com.myworkouts.domain.model.Exercise
 import com.myworkouts.domain.model.ExerciseMeasuredBy
 import kotlinx.coroutines.delay
@@ -28,7 +24,8 @@ import kotlin.time.Duration.Companion.milliseconds
 /**
  * Интеграционный репро-тест живого обновления каталога на НАСТОЯЩЕМ
  * приложении (create-exercise, этап 5): реальная `MainActivity`, реальный
- * manual DI, БД на диске, настоящий `RootScreen`/NavHost.
+ * manual DI, in-memory БД приложения (тестовый раннер), настоящий
+ * `RootScreen`/NavHost.
  *
  * Сценарий ручной проверки, на которой дефект стабильно воспроизводился:
  * каталог открыт → уход с экрана (FAB на форму создания) → пауза больше
@@ -36,9 +33,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * упражнения → возврат на каталог → каталог ОБЯЗАН показать новое
  * упражнение без перезапуска приложения.
  *
- * Вставка идёт напрямую в БД приложения (тест живёт в том же процессе,
- * файл `workout_database` доступен) — форма не заполняется, чтобы
- * изолировать проверку живого обновления от UI-заполнения. Возврат —
+ * Вставка идёт через process-singleton `repository` приложения (тест живёт
+ * в том же процессе, общий in-memory инстанс БД) — форма не заполняется,
+ * чтобы изолировать проверку живого обновления от UI-заполнения. Возврат —
  * системный back с пустой формы (BackHandler отключён — диалога нет).
  *
  * Имя упражнения уникально на прогон — вставки предыдущих прогонов не
@@ -111,17 +108,9 @@ class ExerciseCreateLiveUpdateIntegrationTest {
         composeTestRule.onNodeWithText(exerciseName).assertIsDisplayed()
     }
 
-    /** Вставка кастомного упражнения в файловую БД приложения. */
+    /** Вставка кастомного упражнения через repository приложения. */
     private fun insertExerciseIntoAppDatabase() {
-        val database =
-            Room
-                .databaseBuilder(context, WorkoutDatabase::class.java, WorkoutDatabase.DATABASE_NAME)
-                .build()
-        val repository =
-            RoomWorkoutDataRepository(
-                database = database,
-                standardExercises = listOf(StandardExercise(name = "Отжимания", category = "PUSH"))
-            )
+        val repository = (context.applicationContext as MyWorkoutsApplication).repository
         runBlocking {
             repository
                 .addExercise(
@@ -135,7 +124,6 @@ class ExerciseCreateLiveUpdateIntegrationTest {
                         measuredBy = ExerciseMeasuredBy.REPS
                     )
                 )
-            database.close()
         }
     }
 }

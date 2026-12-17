@@ -82,8 +82,25 @@ class MyWorkoutsApplication : Application() {
      */
     val reviewSessionHolder: ReviewSessionHolder by lazy { ReviewSessionHolder() }
 
-    /** БД приложения с prepopulate стандартного набора. */
-    private val database: WorkoutDatabase by lazy { WorkoutDatabaseFactory.create(this, standardList) }
+    /**
+     * Тестовая точка расширения androidTest (in-memory-ui-tests, design D2):
+     * тестовый раннер `MyWorkoutsTestRunner` ставит true до
+     * `callApplicationOnCreate` — до первого касания [database], БД сразу
+     * создаётся in-memory. internal — androidTest — friend source set
+     * приложения; в release недостижим: запись только из тестового раннера,
+     * ветка [database] с флагом — dead code. Без `@VisibleForTesting`,
+     * чтобы не тянуть аннотацию в прод-класс.
+     */
+    internal var useInMemoryDatabase = false
+
+    /** БД приложения с prepopulate стандартного набора (в androidTest — in-memory). */
+    private val database: WorkoutDatabase by lazy {
+        if (useInMemoryDatabase) {
+            WorkoutDatabaseFactory.createInMemory(this, standardList)
+        } else {
+            WorkoutDatabaseFactory.create(this, standardList)
+        }
+    }
 
     /** Репозиторий над [database]. */
     val repository: RoomWorkoutDataRepository by lazy { RoomWorkoutDataRepository(database, standardList) }

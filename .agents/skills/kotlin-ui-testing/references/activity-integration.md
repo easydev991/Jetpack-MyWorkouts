@@ -1,24 +1,30 @@
 # Activity integration — тесты с реальной MainActivity
 
 Интеграционные UI-тесты запускают реальную `MainActivity` и полный
-стек: Activity + Compose + продакшен-Room (БД на диске) + ViewModel
-+ manual DI.
+стек: Activity + Compose + ViewModel + manual DI. БД приложения в
+прогоне — **in-memory**: кастомный `MyWorkoutsTestRunner` до
+`Application.onCreate` ставит `useInMemoryDatabase`, lazy `database`
+ветвится на `WorkoutDatabaseFactory.createInMemory` (тот же
+seedCallback со стандартным набором). Тесты не зависят от состояния БД
+эмулятора и не оставляют данных в production-БД; гвард переключения —
+`InMemoryDatabaseSmokeTest` (файл БД отсутствует при запущенной
+Activity).
 
-Таких тестов в проекте пять:
+Таких тестов в проекте тринадцать:
 `EntryListLiveUpdateIntegrationTest`, `ExerciseCreateLiveUpdateIntegrationTest`,
-`RootScreenTest`, `MainScreenDetailCardRecreateTest`,
-`ExercisesCategoriesTabRecreateTest`. Канонический
-разбор ниже — `ExerciseCreateLiveUpdateIntegrationTest`
+`LauncherShortcutTest`, `EntryDetailScreenTest`,
+`ExerciseDetailScreenTest`, `ExerciseDetailTapNavigationTest`,
+`ExercisePickerScreenTest`, `ExercisesCategoriesTabRecreateTest`,
+`ExercisesCategoriesTabTest`, `MainScreenDetailCardRecreateTest`,
+`MainScreenSectionsTest`, `MemoryLeakRegressionTest`, `RootScreenTest`.
+Канонический разбор ниже — `ExerciseCreateLiveUpdateIntegrationTest`
 (см.
 `app/src/androidTest/java/com/myworkouts/ExerciseCreateLiveUpdateIntegrationTest.kt`).
-Он воспроизводит проводку продакшена: `MainActivity` поднимает DI
-с собственным `WorkoutDatabase.create(context, ...)`, подменить
-на in-memory нельзя без переписывания DI (production-БД также
-у `EntryListLiveUpdateIntegrationTest` и `RootScreenTest`;
-`MainScreenDetailCardRecreateTest` собственного `databaseBuilder`
-не создаёт — пишет в ту же production-БД через продакшен-репозиторий
-процесса `app.repository`; `ExercisesCategoriesTabRecreateTest` сам БД
-не пишет, но VM его экрана читает production-БД приложения при старте).
+Сив — только через process-singleton репозитория процесса
+`(context.applicationContext as MyWorkoutsApplication).repository`;
+вторые файловые инстансы БД (`Room.databaseBuilder` с именем БД
+приложения) в full-stack тестах запрещены — с in-memory БД приложения
+второй файловый инстанс невидим, вставки молча теряются.
 
 Большинство остальных интеграционных сценариев (навигация, секции,
 поиск,
@@ -34,9 +40,9 @@ long-press → меню, диалоги, формы) покрываются **к
 
 Когда воспроизводится продакшен-DI целиком — например,
 проверка, что `WhileSubscribed(5000)` в `stateIn` не теряет
-invalidation при паузе > таймаута. Без реального DI
-(`MainActivity → manual DI → WorkoutDatabase.create(...)`) подменять
-БД на in-memory невозможно.
+invalidation при паузе > таймаута. Реактивность обеспечивается одним
+`InvalidationTracker` общего in-memory инстанса: вставки через
+`app.repository` видны спискам без перезапуска Activity.
 
 ## Скелет (канонический пример — ExerciseCreateLiveUpdateIntegrationTest)
 
@@ -102,22 +108,10 @@ class ExerciseCreateLiveUpdateIntegrationTest {
         composeTestRule.onNodeWithText(exerciseName).assertIsDisplayed()
     }
 
-    /** Вставка в файловую БД приложения (не in-memory). */
+    /** Вставка в in-memory БД приложения через process-singleton. */
     private fun insertExerciseIntoAppDatabase() {
-        val database =
-            Room
-                .databaseBuilder(
-                    context,
-                    WorkoutDatabase::class.java,
-                    WorkoutDatabase.DATABASE_NAME
-                ).build()
         val repository =
-            RoomWorkoutDataRepository(
-                database = database,
-                standardExercises = listOf(
-                    StandardExercise(name = "Отжимания", category = ExerciseCategory.PUSH)
-                )
-            )
+            (context.applicationContext as MyWorkoutsApplication).repository
         runBlocking {
             repository.addExercise(
                 Exercise(
@@ -131,19 +125,19 @@ class ExerciseCreateLiveUpdateIntegrationTest {
                 )
             )
         }
-        database.close()
     }
 }
 ```
 
 Ключевое:
 - `createAndroidComposeRule<MainActivity>()` — реальная Activity
-- БД — production (`Room.databaseBuilder(context, ..., DATABASE_NAME)`),
-  не in-memory. Это исключение из общего правила — только ради
-  воспроизведения продакшен-DI
-- Вставка идёт **напрямую в БД приложения** (тест живёт в том же
-  процессе), форма не заполняется — проверяется изолированно
-  живое обновление списка
+- БД приложения в прогоне — in-memory (`MyWorkoutsTestRunner` ставит
+  флаг до `Application.onCreate`)
+- Вставка идёт через process-singleton `app.repository` — тот же
+  инстанс, что читает UI: один `InvalidationTracker` доставляет
+  обновление списка без перезапуска Activity; вторые файловые
+  инстансы (`Room.databaseBuilder` с именем БД приложения)
+  запрещены — с in-memory БД они невидимы, вставки теряются
 - Имя упражнения уникально на прогон (метка времени) — вставки
   предыдущих прогонов не маскируют замороженный список
 - Пауза `delay(300L)` — часть сценария, не ожидание UI: rule

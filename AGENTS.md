@@ -208,6 +208,12 @@ Offline-only); `ui/theme/Type.kt` — не `Typography`; строковые ря
 VM собираются в `RootScreen`.
 
 Тесты зеркалят source в `app/src/test/` и `app/src/androidTest/`.
+Full-stack UI-тесты (`createAndroidComposeRule<MainActivity>`)
+исполняются на in-memory БД приложения: `MyWorkoutsTestRunner`
+переключает `database` до `Application.onCreate`, сид — только через
+process-singleton `app.repository`; файловые data-layer фикстуры
+(`WorkoutDatabaseTest`, `MigrationTest`) — исключение, проверяют
+файловый путь и миграции (навык `kotlin-ui-testing`).
 
 ---
 

@@ -35,12 +35,23 @@ description: >
   `references/component-testing.md` → «Тест с фейковым репозиторием
   на MutableStateFlow»).
 - **Интеграционные тесты** — `createAndroidComposeRule<MainActivity>()`
-  (полный стек с реальной `MainActivity` и production-DI), либо
-  Room DAO/репозиторий без Compose-правила (см.
-  `references/activity-integration.md`, `references/room-repository.md`).
-  С реальной `MainActivity` — `EntryListLiveUpdateIntegrationTest`,
-  `ExerciseCreateLiveUpdateIntegrationTest`, `RootScreenTest`,
-  `MainScreenDetailCardRecreateTest`, `ExercisesCategoriesTabRecreateTest`;
+  (полный стек с реальной `MainActivity`): приложение в прогоне живёт
+  на in-memory БД — `MyWorkoutsTestRunner` до `Application.onCreate`
+  ставит `useInMemoryDatabase`, lazy `database` ветвится на
+  `createInMemory`; гвард переключения — `InMemoryDatabaseSmokeTest`.
+  Сид — только через process-singleton `app.repository`; вторые
+  файловые инстансы БД (`Room.databaseBuilder` с именем БД приложения)
+  в full-stack тестах запрещены. Room DAO/репозиторий без
+  Compose-правила — `references/room-repository.md`; файловые
+  data-layer фикстуры (`WorkoutDatabaseTest`, `MigrationTest`)
+  намеренно проверяют файловый путь. Полный стек —
+  `EntryListLiveUpdateIntegrationTest`,
+  `ExerciseCreateLiveUpdateIntegrationTest`, `LauncherShortcutTest`,
+  `EntryDetailScreenTest`, `ExerciseDetailScreenTest`,
+  `ExerciseDetailTapNavigationTest`, `ExercisePickerScreenTest`,
+  `ExercisesCategoriesTabRecreateTest`, `ExercisesCategoriesTabTest`,
+  `MainScreenDetailCardRecreateTest`, `MainScreenSectionsTest`,
+  `MemoryLeakRegressionTest`, `RootScreenTest`;
   кроме них, два компонентных
   теста живут на `ComponentActivity` (см. правило 2).
 

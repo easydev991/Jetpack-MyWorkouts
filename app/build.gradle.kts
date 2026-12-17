@@ -38,7 +38,9 @@ android {
         versionCode = project.findProperty("VERSION_CODE")?.toString()?.toInt() ?: 1
         versionName = project.findProperty("VERSION_NAME")?.toString() ?: "1.0.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Кастомный раннер full-stack UI-тестов: ставит флаг in-memory БД
+        // до создания приложения (change in-memory-ui-tests, design D2).
+        testInstrumentationRunner = "com.myworkouts.MyWorkoutsTestRunner"
     }
 
     // Флейворы дистрибуции: без суффиксов applicationId/versionName — один
