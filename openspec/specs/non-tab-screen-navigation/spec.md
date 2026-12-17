@@ -24,7 +24,8 @@ single source of truth for navigation route strings.
   `Screen.ArchivedExercises.route`, `Screen.EntrySettings.route`,
   `Screen.CategoryCreate.route`, `Screen.Overview.route`,
   `Screen.OverviewSettings.route`, `Screen.EntryDetail.route`,
-  `Screen.ExerciseDetail.route` as the registered destinations
+  `Screen.ExerciseDetail.route`, `Screen.ExercisePicker.route` as the
+  registered destinations
 
 #### Scenario: Screen has only route parameter
 
@@ -423,4 +424,48 @@ create-режима). Объект SHALL содержать `ARG_EXERCISE_ID` и
   `exercise-detail-screen`)
 - **AND** контракт — `shouldShowBottomBar = currentRoute in tabs.map {
   it.route }`: `exercise_detail` не входит в список, правок
+  `RootScreen` для скрытия бара не требуется
+
+### Requirement: ExercisePicker object added to sealed Screen
+
+`Screen.ExercisePicker` SHALL быть `object ExercisePicker :
+Screen(route = "exercise_picker")` — без аргументов, паттерн
+`Screen.ArchivedExercises`. Экран открывается с экрана записи (поле
+«Упражнение», capability `exercise-picker-screen`); `routeToScreen`
+отображает маршрут на новый элемент `AppScreen.ExercisePickerScreen`;
+нижняя навигация скрыта контрактом `shouldShowBottomBar`. `Screen`
+остаётся единственным источником истины маршрутов.
+
+#### Scenario: ExercisePicker object added to sealed Screen
+
+- **WHEN** `Screen.ExercisePicker` is referenced
+- **THEN** `Screen.ExercisePicker.route == "exercise_picker"`
+- **AND** `Screen.ExercisePicker` declared as `object` inside sealed
+  `Screen`, без аргументов и UI-метаданных — паттерн
+  `Screen.ArchivedExercises`
+
+#### Scenario: NavHost registers ExercisePicker destination
+
+- **WHEN** `RootScreen` is composed
+- **THEN** `NavHost` has a
+  `composable(Screen.ExercisePicker.route) { ... }` destination рядом
+  с `EntryCreate`
+- **AND** экран открывается переходом с экрана записи (тап по полю
+  «Упражнение»), системный Back возвращает на предыдущий экран стека
+
+#### Scenario: Аналитика маршрута ExercisePicker
+
+- **WHEN** `screenForRoute` вычисляется для `exercise_picker`
+- **THEN** маршрут отображается на значение
+  `AppScreen.ExercisePickerScreen` для аналитики просмотра экранов
+- **AND** wire-значение нового элемента `AppScreen` стабильно
+
+#### Scenario: Bottom navigation скрыта на ExercisePicker
+
+- **WHEN** активный route is `Screen.ExercisePicker.route`
+- **THEN** нижний бар навигации скрыт
+- **AND** активный экран — экран выбора упражнения (см. capability
+  `exercise-picker-screen`)
+- **AND** контракт — `shouldShowBottomBar = currentRoute in tabs.map {
+  it.route }`: `exercise_picker` не входит в список, правок
   `RootScreen` для скрытия бара не требуется

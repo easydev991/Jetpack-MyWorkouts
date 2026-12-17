@@ -476,18 +476,20 @@ Modifier.fillMaxWidth())` — единственной кнопкой в `bottom
 
 ### Requirement: Сохранение — create/addExercise и edit/updateExercise с popBackStack
 
-`ExerciseCreateViewModel.save(onSaved: () -> Unit)` SHALL начинаться с
-`val state = uiState.value` и guard `if (!state.canSave) return`.
-Сборка `Exercise` SHALL идти через единый хелпер-сборщик черновика
+`ExerciseCreateViewModel.save(onSaved: (Long) -> Unit)` SHALL начинаться
+с guard `if (!state.canSave) return`, сборка `Exercise` —
 `draftOf(state, original)`. При `Result.success` SHALL вызываться
-`onSaved()` (`popBackStack()` в обоих режимах); при `Result.failure` —
-`UiState.isSaveError = true`, экран НЕ закрывается.
+`onSaved(id)` с id сохранённого упражнения (create — id вставки,
+edit — id оригинала); при запуске с экрана выбора — возврат сразу на
+экран записи, иначе `popBackStack()`. При `Result.failure` —
+`isSaveError = true`, экран НЕ закрывается.
 
 #### Scenario: Успешное сохранение — экран закрывается
 
 - **WHEN** пользователь нажимает «Сохранить» с заполненной формой в
   create-режиме AND `repository.addExercise` возвращает `Result.success`
-- **THEN** `onSaved()` вызывается ровно один раз
+- **THEN** `onSaved(...)` вызывается ровно один раз с id вставленного
+  упражнения
 - **AND** в репозиторий передан `Exercise` с `isCustom = true`,
   `createdAt ≈ System.currentTimeMillis()` (в пределах теста ±5s),
   `name = name.trim()`, `category`, `measuredBy`, `comment`, `iconNumber`
@@ -498,24 +500,34 @@ Modifier.fillMaxWidth())` — единственной кнопкой в `bottom
 - **WHEN** пользователь нажимает «Сохранить» в edit-режиме AND
   `repository.updateExercise` возвращает `Result.success`
 - **THEN** `repository.addExercise` НЕ вызывается
-- **AND** `onSaved()` вызывается ровно один раз (экран закрывается)
+- **AND** `onSaved(...)` вызывается ровно один раз с id оригинала
+  (экран закрывается)
 - **AND** переданный `Exercise` сохраняет `id` и `createdAt` оригинала,
   а `name`/`category`/`measuredBy`/`comment`/`iconNumber` взяты из формы
   (с trim для текстовых)
+
+#### Scenario: Сохранение с экрана выбора — возврат на форму записи
+
+- **WHEN** экран создания упражнения открыт с экрана выбора
+  (create-режим) AND сохранение успешно
+- **THEN** пользователь возвращается сразу на экран записи с выбранным
+  новым упражнением — экран создания и экран выбора убираются из стека
+- **AND** edit-режим с экрана выбора не запускается — для него действует
+  обычный возврат
 
 #### Scenario: Неуспешное сохранение — флаг ошибки
 
 - **WHEN** пользователь нажимает «Сохранить» AND репозиторий возвращает
   `Result.failure`
 - **THEN** `UiState.isSaveError == true`
-- **AND** `onSaved()` НЕ вызывается
+- **AND** `onSaved(...)` НЕ вызывается
 
 #### Scenario: Тап при canSave = false — no-op
 
 - **WHEN** пользователь нажимает «Сохранить» при `canSave == false`
   (невалидная форма или edit без изменений)
 - **THEN** репозиторий НЕ вызывается
-- **AND** `onSaved()` НЕ вызывается
+- **AND** `onSaved(...)` НЕ вызывается
 
 #### Scenario: Иконка сохраняется при создании
 
@@ -550,11 +562,12 @@ Modifier.fillMaxWidth())` — единственной кнопкой в `bottom
 - **WHEN** `isEditMode == false` (create)
 - **THEN** `Exercise` собирается с `id = 0L`, `isCustom = true`,
   `createdAt = System.currentTimeMillis()`, остальные поля из формы →
-  `repository.addExercise(exercise)`
+  `repository.addExercise(exercise)`; id вставки попадает в `onSaved(id)`
 - **WHEN** `isEditMode == true` (edit)
 - **THEN** `id`/`createdAt`/`isCustom` берутся из загруженного
   оригинала, остальные поля из формы →
-  `repository.updateExercise(exercise)`
+  `repository.updateExercise(exercise)`; в `onSaved(id)` уходит
+  id оригинала
 
 ### Requirement: BackHandler + hasUnsavedChanges — подтверждение закрытия
 
