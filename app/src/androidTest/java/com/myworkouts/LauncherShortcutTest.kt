@@ -6,10 +6,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.test.core.app.ApplicationProvider
@@ -129,6 +133,56 @@ class LauncherShortcutTest {
             .assertCountEquals(0)
         composeTestRule
             .onNodeWithContentDescription(context.getString(R.string.add_workout))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun redelivery_whenFormDeepInStack_thenNoDuplicateForm() {
+        // Given — стек: форма (по шорткату) → пикер упражнения → создание
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(R.string.entry_field_exercise), substring = true)
+            .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 10_000) {
+            composeTestRule
+                .onAllNodesWithText(context.getString(R.string.entry_create_title))
+                .fetchSemanticsNodes()
+                .isEmpty()
+        }
+        // Список пикера скомпозирован — первая эмиссия Room дошла
+        composeTestRule.waitUntil(timeoutMillis = 10_000) {
+            composeTestRule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule
+            .onNode(hasScrollAction())
+            .performScrollToNode(hasText(context.getString(R.string.create_exercise)))
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.create_exercise))
+            .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 10_000) {
+            composeTestRule
+                .onAllNodesWithText(context.getString(R.string.exercise_create_title))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+
+        // When — повторная доставка intent шортката при форме глубоко
+        // в стеке (проверка «верх + предыдущий entry», которую меняет
+        // exercise-picker-screen 3.5, пикер и создание под формой не
+        // видела и открывала дубликат формы)
+        composeTestRule.activityRule.scenario.onActivity { activity ->
+            activity.startActivity(shortcutIntent())
+        }
+        composeTestRule.waitForIdle()
+
+        // Then — форма не открылась повторно (guard смотрит весь стек):
+        // «Новой записи» в дереве нет (композируется только текущий
+        // destination), создание упражнения осталось наверху
+        composeTestRule
+            .onAllNodesWithText(context.getString(R.string.entry_create_title))
+            .assertCountEquals(0)
+        composeTestRule
+            .onNodeWithText(context.getString(R.string.exercise_create_title))
             .assertIsDisplayed()
     }
 

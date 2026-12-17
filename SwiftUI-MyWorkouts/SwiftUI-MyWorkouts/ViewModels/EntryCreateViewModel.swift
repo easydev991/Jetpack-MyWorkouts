@@ -9,7 +9,6 @@ import SharedKit
 /// hasUnsavedChanges). `date`/`openMomentMillis` без дефолтов — задаёт
 /// `EntryCreateViewModel.initialState` моментом открытия экрана.
 struct EntryCreateUiState {
-    var exercises: [Exercise] = []
     var selectedExercise: Exercise?
     /// Текст поля «Подходы» (только цифры, префилл «1»).
     var setsText = "1"
@@ -91,13 +90,13 @@ struct EntryCreateUiState {
 /// composition root'а, чтобы unit-тесты не трогали процессовые хранилища
 /// счётчиков и VM не зависела от глобальных ссылок.
 ///
-/// Edit-режим (entry-edit-mode, паритет Android-VM): оригинал и его
-/// упражнение приходят реактивно — `observeEntry` (полная запись:
-/// `createdAt`/`exerciseId` для updateEntry и diff-а `hasChanges`) и
-/// `entryById` (предзаполнение полей формы первой эмиссией, паттерн
-/// EntryDetailViewModel); suspend `getEntry`/`getExercise` из Swift
-/// недоступны — бокс `kotlin.Result` в ObjC-мосте opaque (описание
-/// «Success(...)/Failure(...)», значение нераспаковываемо). `hasChanges`
+/// Edit-режим (entry-edit-mode, паритет Android-VM): оригинал приходит
+/// реактивно — `observeEntry` (полная запись: `createdAt`/`exerciseId`
+/// для updateEntry и diff-а `hasChanges`), `entryById` предзаполняет
+/// поля формы первой эмиссией (паттерн EntryDetailViewModel); исходное
+/// упражнение и выбор пикера резолвятся по id одним снимком каталога/
+/// архива (suspend `getExercise` из Swift недоступен — бокс
+/// `kotlin.Result` opaque, см. [resolveExerciseById]). `hasChanges`
 /// считается diff-ом черновика с оригиналом, сохранение —
 /// `repository.updateEntry` с `id`/`createdAt` оригинала (`modifiedAt`
 /// ставит репозиторий), review-планирование не вызывается.
@@ -126,6 +125,10 @@ final class EntryCreateViewModel {
     /// Момент открытия экрана — фиксируется один раз (паритет openMomentMillis).
     private let openMomentMillis: Int64
 
+    /// Исходное упражнение edit-режима уже резолвится (однократно) —
+    /// повторные эмиссии выбор не перетирают (exercises-archive §8.5).
+    private var hasResolvedOriginalExercise = false
+
     /// Id маршрута: [noEntryId] — создание, иначе — редактирование.
     private let entryId: Int64
 
@@ -137,36 +140,17 @@ final class EntryCreateViewModel {
     /// `createdAt`/`exerciseId` оригинала; в create-режиме не подписывается.
     private let originalEntryCollector = ReactiveFlowCollector()
 
-    /// Коллектор архива упражнений — резерв для архивного исходного
-    /// упражнения записи edit-режима; в create-режиме не подписывается.
-    private let archivedExercisesCollector = ReactiveFlowCollector()
-
     /// Снимок записи edit-режима (из реактивного `observeEntry`): `id`/
     /// `createdAt`/`exerciseId` — для updateEntry и diff-а `hasChanges`.
     /// `nil` — режим создания или запись не найдена (паритет originalEntry
     /// Android-VM).
     private var originalEntry: ExerciseEntry?
 
-    /// Снимок упражнения записи edit-режима (exercises-archive §8.9):
-    /// резолвится по `originalEntry.exerciseId` без фильтра архива —
-    /// архивное исходное остаётся в опциях списка до сохранения.
-    private var originalExercise: Exercise?
-
-    /// Архивные упражнения (реактивный список): поиск архивного исходного
-    /// упражнения записи edit-режима по `exerciseId`.
-    private var archivedExercises: [Exercise] = []
-
-    /// Имя упражнения записи edit-режима (из эмиссии `entryById`):
-    /// fallback-резолв выбранного упражнения по каталогу, пока снимок
-    /// `observeEntry` не пришёл.
-    private var resolvedExerciseName: String?
-
     /// Поля формы уже предзаполнены первой эмиссией `entryById` —
     /// повторные эмиссии предзаполнение не трогают.
     private var hasPrefilledFields = false
 
-    /// Реактивные входы (паритет combine): каталог и видимость полей.
-    private var catalog: [Exercise] = []
+    /// Реактивный вход видимости полей DataStore (паритет combine).
     private var visibility: [EntryField: Bool] = [:]
     private let reactiveCollectors: [ReactiveFlowCollector]
 
@@ -188,8 +172,7 @@ final class EntryCreateViewModel {
             isEditMode: entryId != Self.noEntryId
         )
 
-        let catalogCollector = ReactiveFlowCollector()
-        var collectors = [catalogCollector]
+        var collectors = [ReactiveFlowCollector]()
         var visibilityCollector: ReactiveFlowCollector?
         if let dataStore {
             let collector = ReactiveFlowCollector()
@@ -197,22 +180,16 @@ final class EntryCreateViewModel {
             collectors.append(collector)
         }
         if entryId != Self.noEntryId {
-            collectors.append(contentsOf: [entryCollector, originalEntryCollector, archivedExercisesCollector])
+            collectors.append(contentsOf: [entryCollector, originalEntryCollector])
         }
         self.reactiveCollectors = collectors
 
         // Все свойства инициализированы — можно замыкать self.
-        catalogCollector.onValue = { [weak self] value in
-            guard let self else { return }
-            self.catalog = (value as? NSArray) as? [Exercise] ?? []
-            rederive()
-        }
-        repository.exercises(query: "").collect(collector: catalogCollector) { _ in }
         if let dataStore, let visibilityCollector {
             visibilityCollector.onValue = { [weak self] value in
                 guard let self else { return }
                 self.visibility = Self.visibilityMap(value)
-                rederive()
+                applyVisibility()
             }
             dataStore.entryFieldVisibility.collect(collector: visibilityCollector) { _ in }
         }
@@ -227,12 +204,6 @@ final class EntryCreateViewModel {
                 consumeOriginalEntry(value as? ExerciseEntry)
             }
             repository.observeEntry(id: entryId).collect(collector: originalEntryCollector) { _ in }
-            archivedExercisesCollector.onValue = { [weak self] value in
-                guard let self else { return }
-                self.archivedExercises = (value as? NSArray) as? [Exercise] ?? []
-                rederive()
-            }
-            repository.archivedExercises().collect(collector: archivedExercisesCollector) { _ in }
         }
     }
 
@@ -322,6 +293,47 @@ final class EntryCreateViewModel {
         refreshHasChanges()
     }
 
+    // MARK: - Выбор упражнения из пикера (exercise-picker-screen)
+
+    /// Упражнение выбрано на экране пикера (design D4): резолв по id —
+    /// одним снимком каталога/архива. Успех с ненулевым упражнением —
+    /// [onExerciseChange] (сброс типозависимого поля на смене типа);
+    /// null/failure — поле не меняется (паритет getExercise → null/failure
+    /// Android-VM). Координатор доставляет только id (D4).
+    func onExercisePicked(id: Int64) {
+        Task { @MainActor [weak self] in
+            guard let self, let exercise = await resolveExerciseById(id: id) else { return }
+            onExerciseChange(exercise: exercise)
+        }
+    }
+
+    /// Резолв упражнения по id одним снимком реактивных списков — активный
+    /// каталог, затем архив (exercises-archive §8.5); `nil` — id нет ни там,
+    /// ни там. Suspend `getExercise` из Swift недоступен: бокс
+    /// `kotlin.Result` в ObjC-мосте opaque — completion отдаёт
+    /// «Success(...)/Failure(...)» (класс `SharedKit_kobjcc5`), значение
+    /// нераспаковываемо (паттерн `firstEntries()` и
+    /// `ExerciseDetailViewModel`: снимок каталога с фильтром по id).
+    private func resolveExerciseById(id: Int64) async -> Exercise? {
+        if let active = await firstCatalog(), let match = active.first(where: { $0.id == id }) {
+            return match
+        }
+        let archived = await firstArchived()
+        return archived?.first(where: { $0.id == id })
+    }
+
+    /// Свежий снимок активного каталога (первая эмиссия нового collect).
+    private func firstCatalog() async -> [Exercise]? {
+        let value = await FlowCollectors.firstFlowValue(of: repository.exercises(query: ""))
+        return (value as? NSArray) as? [Exercise]
+    }
+
+    /// Свежий снимок архива упражнений (первая эмиссия нового collect).
+    private func firstArchived() async -> [Exercise]? {
+        let value = await FlowCollectors.firstFlowValue(of: repository.archivedExercises())
+        return (value as? NSArray) as? [Exercise]
+    }
+
     // MARK: - Сохранение
 
     /// Сохраняет запись: валидная форма → `ExerciseEntry` → ядро.
@@ -379,49 +391,14 @@ final class EntryCreateViewModel {
 
     // MARK: - Приватно
 
-    /// Производный оверлей (паритет derivedState): опции выпадающего списка
-    /// (активный каталог плюс архивное исходное упражнение edit-режима),
-    /// подстановка выбранного упражнения оригинала и видимость опциональных
-    /// полей из DataStore. Поля ввода не трогаются.
-    private func rederive() {
-        var options = catalog
-        if let original = originalExercise,
-           !catalog.contains(where: { $0.id == original.id }) {
-            options.append(original)
-        }
-        uiState.exercises = options
-        tryResolveSelectedExercise()
+    /// Производный оверлей: видимость опциональных полей из DataStore
+    /// (паритет derivedState). Поля ввода не трогаются.
+    private func applyVisibility() {
         uiState.isSetsFieldVisible = visibility[EntryField.sets] ?? true
         uiState.isWeightFieldVisible = visibility[EntryField.weight] ?? true
         uiState.isDateFieldVisible = visibility[EntryField.date] ?? true
         uiState.isTimeFieldVisible = visibility[EntryField.time] ?? true
         uiState.isCommentFieldVisible = visibility[EntryField.comment] ?? true
-    }
-
-    /// Подставляет выбранное упражнение edit-режима, пока выбор не сделан
-    /// вручную (паритет derivedState Android-VM, оба порядка эмита снимка
-    /// и каталога): по `exerciseId` из снимка `observeEntry` — без фильтра
-    /// архива (exercises-archive §8.5: активный каталог, затем архив);
-    /// пока снимок не пришёл — fallback по имени из эмиссии `entryById`.
-    /// Архивный исходный запоминается в [originalExercise] и тут же
-    /// добирается в опции списка через [rederive] (§8.9).
-    private func tryResolveSelectedExercise() {
-        guard uiState.selectedExercise == nil else { return }
-        let match: Exercise? = if let originalEntry {
-            catalog.first(where: { $0.id == originalEntry.exerciseId })
-                ?? archivedExercises.first(where: { $0.id == originalEntry.exerciseId })
-        } else if let name = resolvedExerciseName {
-            catalog.first(where: { $0.name == name })
-                ?? archivedExercises.first(where: { $0.name == name })
-        } else {
-            nil
-        }
-        guard let match else { return }
-        uiState.selectedExercise = match
-        if !catalog.contains(where: { $0.id == match.id }) {
-            originalExercise = match
-            rederive()
-        }
     }
 
     /// Свежий снимок реактивного списка записей (первая эмиссия нового collect).
@@ -476,8 +453,26 @@ final class EntryCreateViewModel {
             return
         }
         originalEntry = entry
-        rederive()
+        resolveOriginalExercise(exerciseId: entry.exerciseId)
         refreshHasChanges()
+    }
+
+    /// Однократный резолв исходного упражнения edit-режима по `exerciseId`
+    /// (снимок каталога/архива через [resolveExerciseById], без фильтра
+    /// архива — exercises-archive §8.5): успех с ненулевым упражнением
+    /// подставляется, пока пользователь ещё не сделал выбор вручную
+    /// (пикер); null/failure — поле остаётся пустым (паритет getExercise →
+    /// null/failure Android-VM).
+    private func resolveOriginalExercise(exerciseId: Int64) {
+        guard !hasResolvedOriginalExercise else { return }
+        hasResolvedOriginalExercise = true
+        Task { @MainActor [weak self] in
+            guard let self, let exercise = await resolveExerciseById(id: exerciseId) else { return }
+            if uiState.selectedExercise == nil {
+                uiState.selectedExercise = exercise
+                refreshHasChanges()
+            }
+        }
     }
 
     /// Предзаполнение полей формы первой эмиссией `entryById` (паттерн
@@ -491,7 +486,6 @@ final class EntryCreateViewModel {
             return
         }
         hasPrefilledFields = true
-        resolvedExerciseName = item.exerciseName
         let components = Calendar.current.dateComponents(
             [.year, .month, .day, .hour, .minute],
             from: Date(timeIntervalSince1970: Double(item.date) / 1000)
@@ -508,7 +502,6 @@ final class EntryCreateViewModel {
         uiState.hour = Int32(components.hour ?? 0)
         uiState.minute = Int32(components.minute ?? 0)
         uiState.comment = item.comment ?? ""
-        tryResolveSelectedExercise()
         refreshHasChanges()
     }
 

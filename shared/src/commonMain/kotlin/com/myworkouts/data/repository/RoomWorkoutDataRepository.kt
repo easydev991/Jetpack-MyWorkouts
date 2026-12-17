@@ -66,14 +66,21 @@ class RoomWorkoutDataRepository(
 
     /**
      * Возвращает реактивный список упражнений каталога, отфильтрованный
-     * по подстроке названия (без учёта регистра) и отсортированный
-     * по убыванию кастомности, затем по убыванию `createdAt`, затем
-     * по `name` без учёта регистра. Пустая подстрока возвращает весь каталог.
+     * по подстроке названия без учёта регистра (сопоставление — Kotlin
+     * `contains`: SQL `LIKE … COLLATE NOCASE` сворачивает регистр
+     * не-ASCII только на SQLite 3.44+, см. KDoc [ExerciseDao]) и
+     * отсортированный по убыванию кастомности, затем по убыванию
+     * `createdAt`, затем по `name` без учёта регистра. Пустая подстрока
+     * возвращает весь каталог.
      */
     override fun exercises(query: String): Flow<List<Exercise>> =
         exerciseDao
-            .observeExercises(query)
-            .map { entities -> entities.map { it.toDomain() } }
+            .observeExercises()
+            .map { entities ->
+                entities
+                    .map { it.toDomain() }
+                    .filter { it.name.contains(query, ignoreCase = true) }
+            }
 
     /**
      * Архивация/восстановление упражнения (exercises-archive, design

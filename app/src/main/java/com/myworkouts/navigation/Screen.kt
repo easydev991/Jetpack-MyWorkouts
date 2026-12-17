@@ -70,6 +70,27 @@ sealed class Screen(
     object ArchivedExercises : Screen(route = "archived_exercises")
 
     /**
+     * Экран выбора упражнения для формы записи (exercise-picker-screen, не
+     * в нижней навигации). Единственная точка входа — поле упражнения на
+     * [EntryCreate]; маршрут регистрируется в `entryDestinations`, нижний
+     * бар скрыт контрактом `currentRoute in tabs.map { it.route }`.
+     * Аргументов у маршрута нет (паттерн [ArchivedExercises]) — результат
+     * выбора и текущая галочка передаются через `savedStateHandle`
+     * предыдущего/своего entry стека (design D3), ключи — [KEY_PICKED_EXERCISE_ID]
+     * и [KEY_SELECTED_EXERCISE_ID], sentinel «ничего» — [NO_EXERCISE_ID].
+     */
+    object ExercisePicker : Screen(route = "exercise_picker") {
+        /** Ключ savedStateHandle: id упражнения, выбранный в пикере (пикер → форма). */
+        const val KEY_PICKED_EXERCISE_ID: String = "picked_exercise_id"
+
+        /** Ключ savedStateHandle: id текущего выбора формы (форма → пикер, галочка). */
+        const val KEY_SELECTED_EXERCISE_ID: String = "selected_exercise_id"
+
+        /** Id «упражнение не выбрано» — sentinel чтения результата пикера. */
+        const val NO_EXERCISE_ID: Long = -1L
+    }
+
+    /**
      * Экран записи о выполнении (не в нижней навигации): создание и
      * редактирование на одном composable. Опциональный query-аргумент
      * `entryId` выбирает режим: отсутствует/[NO_ENTRY_ID] — создание (FAB),

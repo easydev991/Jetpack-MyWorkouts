@@ -72,7 +72,7 @@ class WorkoutDatabaseTest {
     fun createDatabase_thenCatalogHasExactlyThirteenStandardExercises() =
         runBlocking {
             // When
-            val exercises = database.exerciseDao().observeExercises("").first()
+            val exercises = database.exerciseDao().observeExercises().first()
 
             // Then
             assertEquals(13, exercises.size)
@@ -105,7 +105,7 @@ class WorkoutDatabaseTest {
                 )
 
             // When
-            val exercises = database.exerciseDao().observeExercises("").first()
+            val exercises = database.exerciseDao().observeExercises().first()
 
             // Then — все 13 стандартных имеют ненулевой iconNumber
             // согласно фиксированному соответствию
@@ -144,7 +144,7 @@ class WorkoutDatabaseTest {
             val names =
                 database
                     .exerciseDao()
-                    .observeExercises("")
+                    .observeExercises()
                     .first()
                     .map { it.name }
                     .toSet()
@@ -169,7 +169,7 @@ class WorkoutDatabaseTest {
                 )
 
             // When
-            val all = database.exerciseDao().observeExercises("").first()
+            val all = database.exerciseDao().observeExercises().first()
 
             // Then
             expectedByCategory.forEach { (category, names) ->
@@ -189,7 +189,7 @@ class WorkoutDatabaseTest {
             val timeNames = setOf("Бег", "Планка", "Скакалка")
 
             // When
-            val all = database.exerciseDao().observeExercises("").first()
+            val all = database.exerciseDao().observeExercises().first()
 
             // Then
             val timeExercises =
@@ -263,7 +263,7 @@ class WorkoutDatabaseTest {
             val firstCount =
                 database
                     .exerciseDao()
-                    .observeExercises("")
+                    .observeExercises()
                     .first()
                     .size
             assertEquals(13, firstCount)
@@ -280,7 +280,7 @@ class WorkoutDatabaseTest {
                 )
 
             // Then — тот же контракт: ровно 13 стандартных, ни одного пользовательского
-            val second = database.exerciseDao().observeExercises("").first()
+            val second = database.exerciseDao().observeExercises().first()
             assertEquals(13, second.size)
             assertFalse(second.any { it.isCustom })
         }

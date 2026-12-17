@@ -2,17 +2,23 @@ package com.myworkouts.ui.screens.entry
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
@@ -29,8 +35,10 @@ import com.myworkouts.domain.model.ExerciseEntry
 import com.myworkouts.domain.model.ExerciseMeasuredBy
 import com.myworkouts.domain.usecase.ReviewMilestoneDecider
 import com.myworkouts.ui.review.ReviewSessionHolder
+import com.myworkouts.ui.screens.exercisepicker.ExercisePickerScreen
 import com.myworkouts.ui.theme.JetpackMyWorkoutsTheme
 import com.myworkouts.ui.viewmodel.EntryCreateViewModel
+import com.myworkouts.ui.viewmodel.ExercisePickerViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,8 +57,8 @@ import java.time.ZoneId
  * показывает X, сохранение заблокировано без изменений (инвариант
  * edit-режима), после изменения подходов запись сохраняется с тем же
  * `exerciseId = X.id` (spec «Редактирование записи, упражнение которой
- * в архиве»). Исключение X из выпадающего списка покрыто
- * `EntryCreateScreenTest` §8.2 и JVM-тестами `EntryCreateViewModelTest`.
+ * в архиве»). Недоступность X в списке экрана выбора — проход 2
+ * (дельта workout-entry-screen «исходное не возвращается через список»).
  */
 @RunWith(AndroidJUnit4::class)
 class EntryEditArchivedExerciseTest {
@@ -63,6 +71,7 @@ class EntryEditArchivedExerciseTest {
     private lateinit var repository: RoomWorkoutDataRepository
 
     private var exerciseId = 0L
+    private var activeExerciseId = 0L
     private var entryId = 0L
 
     @Before
@@ -138,29 +147,41 @@ class EntryEditArchivedExerciseTest {
     }
 
     /**
-     * Открывает дропдаун с пунктом [fieldTextRes] и выбирает [optionText].
-     *
-     * Клик по полю повторяется, пока пункт не появится: попап композируется
-     * кадром позже клика, а сдвиг окна IME-анимацией (ввод текста в форму)
-     * уносит координаты поля — часть инъекций промахивается, и дропдаун не
-     * открывается вовсе. Повторный клик безопасен: если попап открыт, пункт
-     * уже виден и клик не выполняется.
+     * Харнесс с пикером: форма на VM из [viewModelProvider] (перечитывается
+     * на рекомпозиции — проход 2 подменяет VM) + экран выбора оверлеем
+     * (exercise-picker-screen 3.6) с тем же путём результата
+     * `onExerciseClick` → `onExercisePicked` активной VM — destination-wiring
+     * savedStateHandle покрыт `ExercisePickerScreenTest`.
      */
-    private fun selectDropdownOption(
-        fieldTextRes: Int,
-        optionText: String
+    private fun setEditContentWithPicker(
+        viewModelProvider: () -> EntryCreateViewModel,
+        onBackClick: () -> Unit
     ) {
-        composeTestRule.waitUntil(timeoutMillis = 10_000) {
-            val optionExists =
-                composeTestRule.onAllNodesWithText(optionText).fetchSemanticsNodes().isNotEmpty()
-            if (!optionExists) {
-                composeTestRule
-                    .onNodeWithText(context.getString(fieldTextRes))
-                    .performClick()
+        composeTestRule.setContent {
+            JetpackMyWorkoutsTheme {
+                var pickerOpen by remember { mutableStateOf(false) }
+                val pickerViewModel: ExercisePickerViewModel =
+                    viewModel(factory = ExercisePickerViewModel.factory(repository))
+                val currentViewModel = viewModelProvider()
+                EntryCreateScreen(
+                    viewModel = currentViewModel,
+                    onBackClick = onBackClick,
+                    onOpenSettings = {},
+                    onOpenPicker = { pickerOpen = true }
+                )
+                if (pickerOpen) {
+                    ExercisePickerScreen(
+                        viewModel = pickerViewModel,
+                        onExerciseClick = { pickedExerciseId ->
+                            currentViewModel.onExercisePicked(pickedExerciseId)
+                            pickerOpen = false
+                        },
+                        onCreateExerciseClick = {},
+                        onBackClick = { pickerOpen = false }
+                    )
+                }
             }
-            optionExists
         }
-        composeTestRule.onNodeWithText(optionText).performClick()
     }
 
     /** Запись с REPS-упражнением X; X заархивирован до открытия экрана. */
@@ -190,19 +211,20 @@ class EntryEditArchivedExerciseTest {
                             measuredBy = ExerciseMeasuredBy.REPS
                         )
                     ).getOrThrow()
-            // Активное Y того же типа измерения — для проверки возврата к X
-            repository
-                .addExercise(
-                    Exercise(
-                        id = 0L,
-                        name = "Отжимания",
-                        category = "PUSH",
-                        isCustom = true,
-                        comment = null,
-                        createdAt = 2L,
-                        measuredBy = ExerciseMeasuredBy.REPS
-                    )
-                ).getOrThrow()
+            // Активное Y того же типа измерения — цель смены через пикер
+            activeExerciseId =
+                repository
+                    .addExercise(
+                        Exercise(
+                            id = 0L,
+                            name = "Отжимания",
+                            category = "PUSH",
+                            isCustom = true,
+                            comment = null,
+                            createdAt = 2L,
+                            measuredBy = ExerciseMeasuredBy.REPS
+                        )
+                    ).getOrThrow()
             entryId =
                 repository
                     .addEntry(
@@ -238,12 +260,13 @@ class EntryEditArchivedExerciseTest {
      * упражнение X. Поле показывает X, сохранение заблокировано без
      * изменений (инвариант edit-режима), после изменения подходов запись
      * сохраняется с тем же `exerciseId = X.id`.
-     * Проход 2 (§8.10): смена архивного X на активное Y и возврат —
-     * X остаётся опцией дропдауна до сохранения, запись сохраняется
-     * с `exerciseId = X.id` (spec «Смена архивного упражнения — исходное
-     * остаётся в списке до сохранения»). Исключение X из выпадающего
-     * списка для новых записей покрыто `EntryCreateScreenTest` §8.2
-     * и JVM-тестами `EntryCreateViewModelTest`.
+     * Проход 2 (дельта workout-entry-screen «Смена архивного упражнения —
+     * исходное не возвращается через список»): смена архивного X на
+     * активное Y через экран выбора; X в списке пикера отсутствует —
+     * вернуть исходное через список нельзя, сохранённая запись ссылается
+     * на Y. Выбор идёт через пикер — харнесс в [setEditContentWithPicker].
+     * Каталог ушел на экран-пикер (exercise-picker-screen 1.5), красный
+     * до реворка — задача 3.6.
      */
     @Test
     fun entryEditScreen_when_exercise_archived_then_field_shows_it_and_save_after_change() {
@@ -251,15 +274,7 @@ class EntryEditArchivedExerciseTest {
         seedArchivedEntry()
         var backClicked by mutableStateOf(false)
         var currentViewModel by mutableStateOf(editViewModel())
-        composeTestRule.setContent {
-            JetpackMyWorkoutsTheme {
-                EntryCreateScreen(
-                    viewModel = currentViewModel,
-                    onBackClick = { backClicked = true },
-                    onOpenSettings = {}
-                )
-            }
-        }
+        setEditContentWithPicker(viewModelProvider = { currentViewModel }) { backClicked = true }
 
         // Then — поле «Упражнение» показывает X (загружен без фильтра архива)
         awaitExerciseFieldVisible("Жим лёжа")
@@ -294,8 +309,8 @@ class EntryEditArchivedExerciseTest {
         assertEquals("Изменение подходов сохранено", 4, saved.sets)
         assertTrue("После сохранения экран закрывается", backClicked)
 
-        // Проход 2 — смена архивного X на активное Y и возврат к X:
-        // экран открывается заново с новой VM на ту же запись
+        // Проход 2 — смена архивного X на активное Y: экран открывается
+        // заново с новой VM на ту же запись
         val viewModel2 = editViewModel()
         composeTestRule.runOnIdle {
             backClicked = false
@@ -303,19 +318,15 @@ class EntryEditArchivedExerciseTest {
         }
         awaitExerciseFieldVisible("Жим лёжа")
 
-        // When — смена на активное Y через дропдаун
-        selectDropdownOption(R.string.entry_field_exercise, "Отжимания")
-        composeTestRule.waitForIdle()
+        // When — смена архивного X на активное Y через экран выбора,
+        // возврат стрелкой «назад» без изменения выбора
+        changeArchivedToActiveViaPicker()
 
-        // Then — поле показывает Y
-        composeTestRule.onNodeWithText("Отжимания").assertIsDisplayed()
-
-        // When — повторное открытие списка: исходное X доступно
-        selectDropdownOption(R.string.entry_field_exercise, "Жим лёжа")
-        composeTestRule.waitForIdle()
-
-        // Then — поле снова показывает X
-        composeTestRule.onNodeWithText("Жим лёжа").assertIsDisplayed()
+        // Then — поле показывает Y (по contentDescription оверлея:
+        // семантика readOnly-поля поглощена, design D10)
+        composeTestRule
+            .onNodeWithContentDescription("Отжимания, ${context.getString(R.string.entry_field_exercise)}")
+            .assertIsDisplayed()
 
         // When — изменены подходы, сохранение (4 → 5: правка относительно
         // сохранённого в проходе 1 значения)
@@ -326,9 +337,11 @@ class EntryEditArchivedExerciseTest {
         composeTestRule.waitForIdle()
         awaitSaved(viewModel2, entryId = entryId, expectedSets = 5) { backClicked }
 
-        // Then — запись обновлена с exerciseId = X.id
+        // Then — запись обновлена с exerciseId = Y.id: смена на активное
+        // Y сохранена, запись больше не ссылается на архивное X (дельта
+        // workout-entry-screen «исходное не возвращается через список»)
         val saved2 = savedEntryFromDb()
-        assertEquals("Возвращено исходное упражнение X", exerciseId, saved2.exerciseId)
+        assertEquals("Смена упражнения на Y сохранена", activeExerciseId, saved2.exerciseId)
         assertEquals("Изменение подходов сохранено", 5, saved2.sets)
         assertTrue("После сохранения экран закрывается", backClicked)
     }
@@ -348,12 +361,63 @@ class EntryEditArchivedExerciseTest {
             crashReporter = NoopCrashReporter()
         )
 
-    /** Поле упражнения показывает [name]: загрузка без фильтра архива + видимость. */
+    /** Поле упражнения показывает [name]: загрузка без фильтра архива +
+     * видимость. Поиск по contentDescription оверлея — семантика
+     * readOnly-поля поглощена (design D10). */
     private fun awaitExerciseFieldVisible(name: String) {
         composeTestRule.waitUntil(timeoutMillis = 5_000) {
-            composeTestRule.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule
+                .onAllNodesWithContentDescription("$name, ${context.getString(R.string.entry_field_exercise)}")
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
-        composeTestRule.onNodeWithText(name).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription("$name, ${context.getString(R.string.entry_field_exercise)}")
+            .assertIsDisplayed()
+    }
+
+    /**
+     * Проход 2, взаимодействие с пикером: открытие с поля (архивное X в
+     * списке отсутствует — «Жим лёжа» только в поле формы за оверлеем),
+     * смена на активное Y, повторное открытие (вернуть X через список
+     * нельзя — «Жим лёжа» нет нигде) и закрытие стрелкой «назад». Стрелку
+     * жмём явным кликом (последний узел «Назад» в дереве — TopAppBar
+     * пикера поверх формы): системный back в оверлей-харнессе перехватил
+     * бы подтверждение закрытия самой формы — после смены на Y у неё
+     * несохранённые изменения.
+     */
+    private fun changeArchivedToActiveViaPicker() {
+        // Клик по contentDescription оверлея поля (substring: поле с выбором —
+        // «значение, лейбл»; design D10)
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(R.string.entry_field_exercise), substring = true)
+            .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 10_000) {
+            composeTestRule.onAllNodesWithText("Отжимания").fetchSemanticsNodes().isNotEmpty()
+        }
+        // Архивное X не в списке пикера — только в поле формы за оверлеем
+        composeTestRule
+            .onAllNodesWithContentDescription("Жим лёжа, ${context.getString(R.string.entry_field_exercise)}")
+            .assertCountEquals(1)
+        composeTestRule.onNodeWithText("Отжимания").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(R.string.entry_field_exercise), substring = true)
+            .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 10_000) {
+            composeTestRule
+                .onAllNodesWithText(context.getString(R.string.create_exercise))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        composeTestRule
+            .onAllNodesWithContentDescription("Жим лёжа, ${context.getString(R.string.entry_field_exercise)}")
+            .assertCountEquals(0)
+        composeTestRule
+            .onAllNodesWithContentDescription(context.getString(R.string.back))
+            .onLast()
+            .performClick()
+        composeTestRule.waitForIdle()
     }
 
     /** Отредактированная запись [entryId] из БД или падение теста. */

@@ -62,7 +62,7 @@ final class ScreenshotsTests: XCTestCase {
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
         let pushups = app.buttons[loc("Отжимания", "Push-ups")].firstMatch
-        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение не найдено в меню")
+        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение не найдено в списке экрана выбора")
         pushups.tap()
 
         // Повторы 12, вес 5, комментарий (Подходы/дата — дефолты, паритет)

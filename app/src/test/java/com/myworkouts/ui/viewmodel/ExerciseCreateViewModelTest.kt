@@ -714,6 +714,64 @@ class ExerciseCreateViewModelTest {
             assertNotNull(repository.addedExercises.single(), "addExercise вызван")
         }
 
+    /**
+     * Успешный create-save вызывает колбэк с id вставки из `addExercise`
+     * (exercise-picker-screen 1.3): пикер создания возвращает пользователя
+     * на форму записи с только что созданным упражнением.
+     */
+    @Test
+    fun save_in_create_mode_then_calls_on_saved_with_inserted_id() =
+        runTest(testDispatcher) {
+            // Given — fake addExercise вернёт id вставки 77
+            repository.addExerciseResult = Result.success(77L)
+            val viewModel = createViewModel()
+            backgroundScope.launch { viewModel.uiState.collect { } }
+            viewModel.onNameChange("Жим")
+            viewModel.onCategoryChange("PUSH")
+            advanceUntilIdle()
+            var savedId: Long? = null
+
+            // When
+            viewModel.save { id -> savedId = id }
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                77L,
+                savedId,
+                "create-save вызывает onSaved с id вставки из addExercise"
+            )
+        }
+
+    /**
+     * Успешный edit-save вызывает колбэк с id оригинала (exercise-picker-screen
+     * 1.3): `updateExercise` возвращает `Result<Unit>`, id берётся из
+     * загруженного упражнения, а не из черновика формы (у того id = 0).
+     */
+    @Test
+    fun save_in_edit_mode_then_calls_on_saved_with_original_id() =
+        runTest(testDispatcher) {
+            // Given — edit-режим, изменено имя
+            repository.exerciseById = editExercise
+            val viewModel = createViewModel(exerciseId = editExercise.id)
+            backgroundScope.launch { viewModel.uiState.collect { } }
+            advanceUntilIdle()
+            viewModel.onNameChange("Тяга")
+            advanceUntilIdle()
+            var savedId: Long? = null
+
+            // When
+            viewModel.save { id -> savedId = id }
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                editExercise.id,
+                savedId,
+                "edit-save вызывает onSaved с id оригинала"
+            )
+        }
+
     /* ===== edit-режим (edit-delete-exercise, раздел 7): загрузка,
      * hasChanges, save через updateExercise, отсутствующее упражнение. ===== */
 

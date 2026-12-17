@@ -228,8 +228,10 @@ final class ExerciseCreateViewModel {
     /// addExercise как пользовательское (`isCustom = true`, `createdAt` —
     /// момент сохранения; исход проверяется реактивно — в каталоге
     /// появилось упражнение с id больше максимума до записи).
-    /// Успех → onSaved (навигация назад), провал → isSaveError, экран открыт.
-    func save(onSaved: @escaping () -> Void) {
+    /// Успех → onSaved с id (навигация назад; create — id вставки из диффа
+    /// каталога, edit — id оригинала, design D5), провал → isSaveError,
+    /// экран открыт.
+    func save(onSaved: @escaping (Int64) -> Void) {
         guard uiState.canSave, let draft = draftOf(uiState, originalExercise: originalExercise) else { return }
         // CREATE/EDIT — по наличию оригинала; на вызове операции (design D10)
         let action = originalExercise != nil ? UserActionType.EDIT : UserActionType.CREATE
@@ -239,7 +241,7 @@ final class ExerciseCreateViewModel {
                 Task { @MainActor in
                     guard let self else { return }
                     if !CoreOutcome(error: error, outcome: value).isFailure {
-                        onSaved()
+                        onSaved(draft.id)
                     } else {
                         self.uiState.isSaveError = true
                     }
@@ -265,8 +267,8 @@ final class ExerciseCreateViewModel {
                         return
                     }
                     let after = await self.firstCatalog()
-                    if let after, after.contains(where: { $0.id > maxId }) {
-                        onSaved()
+                    if let after, let inserted = after.first(where: { $0.id > maxId }) {
+                        onSaved(inserted.id)
                     } else {
                         self.uiState.isSaveError = true
                     }

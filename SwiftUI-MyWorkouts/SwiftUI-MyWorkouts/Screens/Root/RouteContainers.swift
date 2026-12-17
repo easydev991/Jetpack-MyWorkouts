@@ -174,9 +174,18 @@ struct ArchivedExercisesRouteView: View {
 /// Создание/редактирование записи (`entryId` — режим).
 struct EntryCreateRouteView: View {
     @State private var viewModel: LazyRouteVM<EntryCreateViewModel>
+    /// Координатор выбора упражнения (design D4): в `body` контейнер
+    /// связывает `onPick` (выбор пикера/создания → VM) и поддерживает
+    /// `selectedId` по текущему выбору формы — галочка пикера.
+    private let coordinator: ExercisePickCoordinator
     private let path: Binding<[Route]>
 
-    init(entryId: Int64, dependencies: AppDependencies, path: Binding<[Route]>) {
+    init(
+        entryId: Int64,
+        dependencies: AppDependencies,
+        coordinator: ExercisePickCoordinator,
+        path: Binding<[Route]>
+    ) {
         _viewModel = State(initialValue: LazyRouteVM {
             EntryCreateViewModel(
                 repository: dependencies.repository,
@@ -187,6 +196,7 @@ struct EntryCreateRouteView: View {
                 }
             )
         })
+        self.coordinator = coordinator
         self.path = path
     }
 
@@ -194,8 +204,30 @@ struct EntryCreateRouteView: View {
         EntryCreateScreen(
             viewModel: viewModel.value,
             onBackClick: { path.wrappedValue.removeLast() },
-            onOpenSettings: { path.wrappedValue.append(.entrySettings) }
+            onOpenSettings: { path.wrappedValue.append(.entrySettings) },
+            onOpenExercisePicker: { path.wrappedValue.append(.exercisePicker) }
         )
+        .onAppear {
+            // Назначение идемпотентно при ре-рендерах; при двух формах в
+            // стеке onPick перезаписывается верхней (пикер открывается
+            // только с верхней формы — design D4). VM — weak: координатор
+            // переживает форму, сильный захват держал бы снятую со стека
+            // форму с её потоками DataStore/Room до следующего открытия.
+            let vm = viewModel.value
+            coordinator.onPick = { [weak vm] id in
+                vm?.onExercisePicked(id: id)
+            }
+            // Координатор живёт всё приложение: без синхронизации с выбором
+            // формы выбор прошлой сессии протаскивался в пикер новой —
+            // галочка на упражнении, которого в форме нет.
+            coordinator.selectedId = viewModel.value.uiState.selectedExercise?.id
+        }
+        .onChange(of: viewModel.value.uiState.selectedExercise?.id) { _, selectedId in
+            // Форма — источник текущего выбора для галочки пикера; резолв
+            // исходного упражнения edit-режима прилетает после пуша —
+            // изменение подхватится здесь.
+            coordinator.selectedId = selectedId
+        }
     }
 }
 
@@ -227,12 +259,68 @@ struct EntryDetailRouteView: View {
     }
 }
 
+/// Экран выбора упражнения (exercise-picker-screen, design D4/D6):
+/// строка → onPick + возврат на форму, кнопка создания → пуш экрана
+/// создания. Запрос пикера сохраняется при возврате — VM живёт в
+/// `@State` контейнера, пока запись в стеке (design D1).
+struct ExercisePickerRouteView: View {
+    @State private var viewModel: LazyRouteVM<ExercisePickerViewModel>
+    private let coordinator: ExercisePickCoordinator
+    private let path: Binding<[Route]>
+    /// Лог просмотра экрана и кнопки создания (design D9, паритет
+    /// RootScreen.kt routeToScreen / NavDestinationsEntry.kt).
+    private let analyticsProvider: AnalyticsProvider
+
+    init(
+        dependencies: AppDependencies,
+        coordinator: ExercisePickCoordinator,
+        path: Binding<[Route]>
+    ) {
+        _viewModel = State(initialValue: LazyRouteVM {
+            ExercisePickerViewModel(
+                repository: dependencies.repository,
+                initialSelectedId: coordinator.selectedId
+            )
+        })
+        self.coordinator = coordinator
+        self.path = path
+        self.analyticsProvider = dependencies.analyticsProvider
+    }
+
+    var body: some View {
+        ExercisePickerScreen(
+            viewModel: viewModel.value,
+            onPick: { id in
+                coordinator.pick(id: id)
+                path.wrappedValue.removeLast()
+            },
+            onCreateClick: {
+                analyticsProvider.log(event: .UserAction(action: .OPEN_EXERCISE_CREATE, value: nil))
+                path.wrappedValue.append(Route.exerciseCreateRoute())
+            }
+        )
+        .onAppear {
+            // Просмотр экрана — breadcrumbs навигации (design D9, паритет
+            // Android ScreenView по routeToScreen).
+            analyticsProvider.log(event: .ScreenView(screen: .ExercisePickerScreen))
+        }
+    }
+}
+
 /// Создание/редактирование упражнения.
 struct ExerciseCreateRouteView: View {
     @State private var viewModel: LazyRouteVM<ExerciseCreateViewModel>
+    /// Координатор выбора упражнения (design D4): создание, открытое с
+    /// пикера, после сохранения возвращает выбор сразу на форму записи.
+    private let coordinator: ExercisePickCoordinator
     private let path: Binding<[Route]>
 
-    init(exerciseId: Int64, dependencies: AppDependencies, path: Binding<[Route]>) {
+    init(
+        exerciseId: Int64,
+        dependencies: AppDependencies,
+        coordinator: ExercisePickCoordinator,
+        path: Binding<[Route]>
+    ) {
         _viewModel = State(initialValue: LazyRouteVM {
             ExerciseCreateViewModel(
                 repository: dependencies.repository,
@@ -240,14 +328,33 @@ struct ExerciseCreateRouteView: View {
                 analyticsProvider: dependencies.analyticsProvider
             )
         })
+        self.coordinator = coordinator
         self.path = path
     }
 
     var body: some View {
         ExerciseCreateScreen(
             viewModel: viewModel.value,
-            onBackClick: { path.wrappedValue.removeLast() }
+            onBackClick: { path.wrappedValue.removeLast() },
+            onSaved: { id in
+                if isFromPicker {
+                    coordinator.pick(id: id)
+                    // Снимает и создание, и пикер — сразу форма записи
+                    // (design D4, спека «Сохранение возвращает на форму
+                    // записи с выбранным»).
+                    path.wrappedValue.removeLast(2)
+                } else {
+                    path.wrappedValue.removeLast()
+                }
+            }
         )
+    }
+
+    /// Создание открыто с пикера: под верхним элементом пути — пикер
+    /// (design D4); форма записи достижима в стеке только через пикер,
+    /// иначе создание пушат каталог/детали упражнения.
+    private var isFromPicker: Bool {
+        path.wrappedValue.dropLast().last == .exercisePicker
     }
 }
 

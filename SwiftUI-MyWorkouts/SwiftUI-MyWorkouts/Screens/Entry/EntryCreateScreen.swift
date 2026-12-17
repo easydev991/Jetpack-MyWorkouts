@@ -9,15 +9,20 @@ struct EntryCreateScreen: View {
     @State private var viewModel: EntryCreateViewModel
     let onBackClick: () -> Void
     let onOpenSettings: () -> Void
+    /// Открытие экрана выбора упражнения (exercise-picker-screen); в
+    /// роут-контейнерах подключается координатором (design D4).
+    let onOpenExercisePicker: () -> Void
 
     init(
         viewModel: EntryCreateViewModel,
         onBackClick: @escaping () -> Void,
-        onOpenSettings: @escaping () -> Void
+        onOpenSettings: @escaping () -> Void,
+        onOpenExercisePicker: @escaping () -> Void
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onBackClick = onBackClick
         self.onOpenSettings = onOpenSettings
+        self.onOpenExercisePicker = onOpenExercisePicker
     }
 
     var body: some View {
@@ -33,7 +38,8 @@ struct EntryCreateScreen: View {
             onCommentChange: { viewModel.onCommentChange(text: $0) },
             onSaveClick: { viewModel.save(onSaved: onBackClick) },
             onOpenSettings: onOpenSettings,
-            onBackClick: onBackClick
+            onBackClick: onBackClick,
+            onOpenExercisePicker: onOpenExercisePicker
         )
     }
 }
@@ -56,10 +62,8 @@ struct EntryCreateScreenContent: View {
     var onSaveClick: () -> Void = {}
     var onOpenSettings: () -> Void = {}
     var onBackClick: () -> Void = {}
-
-    /// Тема экрана — вариант растеризации иконок пунктов меню
-    /// (`ExerciseMenuIcons.image(for:isDark:)`).
-    @Environment(\.colorScheme) private var colorScheme
+    /// Открытие экрана выбора упражнения (exercise-picker-screen).
+    let onOpenExercisePicker: () -> Void
 
     private var calendar: Calendar {
         .current
@@ -192,31 +196,34 @@ struct EntryCreateScreenContent: View {
         }
     }
 
-    /// Выбор упражнения (паритет `ExerciseDropdownField`): пикер с пушем
-    /// системного экрана (`NavigationFieldPicker`, 13.1) в рамке поля;
-    /// опция с известным номером иконки — иконка перед названием (паритет
-    /// leadingIcon DropdownMenuItem), `nil`/неизвестный — только текст.
+    /// Поле «Упражнение» (паритет `ExerciseDropdownField`): клик-кнопка,
+    /// пушащая экран выбора упражнения (exercise-picker-screen, design D7 —
+    /// выпадающий список `NavigationFieldPicker` на этой форме заменён
+    /// навигацией); в рамке поля — имя выбранного упражнения или подпись.
     private var exerciseField: some View {
-        NavigationFieldPicker(
-            title: String(localized: .entryFieldExercise),
-            selection: Binding(
-                get: { uiState.selectedExercise },
-                set: {
-                    if let exercise = $0 {
-                        onExerciseChange(exercise)
-                    }
-                }
-            ),
-            options: uiState.exercises.map { exercise in
-                FieldPickerOption(
-                    value: exercise,
-                    label: exercise.name,
-                    icon: ExerciseMenuIcons.image(
-                        for: exercise.iconNumber.map { Int($0.intValue) },
-                        isDark: colorScheme == .dark
-                    )
+        Button {
+            onOpenExercisePicker()
+        } label: {
+            HStack {
+                Text(
+                    uiState.selectedExercise?.name
+                        ?? String(localized: .entryFieldExercise)
                 )
+                .foregroundStyle(uiState.selectedExercise == nil ? .secondary : .primary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
             }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // Полный лейбл для VoiceOver (design D10): без него озвучивается
+        // только значение («Отжимания») без контекста поля (паритет
+        // contentDescription ExercisePickerField.kt).
+        .accessibilityLabel(
+            uiState.selectedExercise.map { "\($0.name), \(String(localized: .entryFieldExercise))" }
+                ?? String(localized: .entryFieldExercise)
         )
         .accessibilityIdentifier("entry_exercise_picker")
     }
@@ -365,7 +372,6 @@ private extension EntryCreateScreenContent {
     /// локальную дату и момент открытия (интероп-мост Foundation Date →
     /// Kotlin LocalDate в системной зоне, паритет onDateChange VM).
     static func previewFormState(
-        exercises: [Exercise] = [],
         selectedExercise: Exercise? = nil,
         setsText: String = "1",
         repsText: String = "",
@@ -373,7 +379,6 @@ private extension EntryCreateScreenContent {
     ) -> EntryCreateUiState {
         let components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
         return EntryCreateUiState(
-            exercises: exercises,
             selectedExercise: selectedExercise,
             setsText: setsText,
             repsText: repsText,
@@ -420,7 +425,10 @@ private extension EntryCreateScreenContent {
 
 #Preview("Новая запись — пустая форма") {
     NavigationStack {
-        EntryCreateScreenContent(uiState: EntryCreateScreenContent.previewFormState())
+        EntryCreateScreenContent(
+            uiState: EntryCreateScreenContent.previewFormState(),
+            onOpenExercisePicker: {}
+        )
     }
     .environment(\.locale, Locale(identifier: "ru"))
 }
@@ -429,12 +437,12 @@ private extension EntryCreateScreenContent {
     NavigationStack {
         EntryCreateScreenContent(
             uiState: EntryCreateScreenContent.previewFormState(
-                exercises: [EntryCreateScreenContent.previewRepsExercise()],
                 selectedExercise: EntryCreateScreenContent.previewRepsExercise(),
                 setsText: "4",
                 repsText: "12",
                 weightText: "5"
-            )
+            ),
+            onOpenExercisePicker: {}
         )
     }
     .environment(\.locale, Locale(identifier: "ru"))
@@ -444,9 +452,9 @@ private extension EntryCreateScreenContent {
     NavigationStack {
         EntryCreateScreenContent(
             uiState: EntryCreateScreenContent.previewFormState(
-                exercises: [EntryCreateScreenContent.previewTimeExercise()],
                 selectedExercise: EntryCreateScreenContent.previewTimeExercise()
-            )
+            ),
+            onOpenExercisePicker: {}
         )
     }
     .environment(\.locale, Locale(identifier: "ru"))

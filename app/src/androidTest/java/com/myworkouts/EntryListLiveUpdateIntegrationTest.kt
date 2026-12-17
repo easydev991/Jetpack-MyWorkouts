@@ -75,6 +75,8 @@ class EntryListLiveUpdateIntegrationTest {
     private val editedNewName = "Редакт-новое-$uniqueSuffix"
     private val createdName = "Создание-$uniqueSuffix"
 
+    /** Каталог ушел на экран-пикер (exercise-picker-screen 1.5), красный
+     * до реворка — задача 3.6. */
     @Test
     fun app_whenEditedAfterRecreate_thenListShowsUpdatedEntry() {
         // Given — запись со «старым» упражнением видна в списке
@@ -95,6 +97,8 @@ class EntryListLiveUpdateIntegrationTest {
         assertRowShows(editedNewName)
     }
 
+    /** Каталог ушел на экран-пикер (exercise-picker-screen 1.5), красный
+     * до реворка — задача 3.6. */
     @Test
     fun app_whenEditedAndReturnedQuickly_thenListShowsUpdatedEntry() {
         // Given — запись со «старым» упражнением видна в списке
@@ -109,6 +113,8 @@ class EntryListLiveUpdateIntegrationTest {
         assertRowShows(editedNewName)
     }
 
+    /** Каталог ушел на экран-пикер (exercise-picker-screen 1.5), красный
+     * до реворка — задача 3.6. */
     @Test
     fun app_whenCreatedAndReturnedQuickly_thenListShowsNewEntry() {
         // Given — упражнение для новой записи вставлено напрямую в БД
@@ -124,12 +130,7 @@ class EntryListLiveUpdateIntegrationTest {
             .onNodeWithContentDescription(context.getString(R.string.add_workout))
             .performClick()
         composeTestRule.waitForIdle()
-        composeTestRule
-            .onNode(hasText(context.getString(R.string.entry_field_exercise)))
-            .performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(createdName).performClick()
-        composeTestRule.waitForIdle()
+        selectExerciseInPicker(createdName)
         composeTestRule
             .onNode(hasText(context.getString(R.string.entry_field_sets)))
             .performTextReplacement("3")
@@ -230,10 +231,32 @@ class EntryListLiveUpdateIntegrationTest {
     }
 
     /**
+     * Открывает экран выбора упражнения кликом по полю и выбирает строку
+     * [optionText] (exercise-picker-screen 3.6): список каталожных строк —
+     * в пикере, дропдауна на форме больше нет. Строку доскролливаем в
+     * списке пикера (стандартный каталог может не влезать на экран).
+     */
+    private fun selectExerciseInPicker(optionText: String) {
+        // Клик по contentDescription оверлея поля (семантика readOnly-поля
+        // поглощена, design D10)
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(R.string.entry_field_exercise), substring = true)
+            .performClick()
+        composeTestRule.waitUntil(timeoutMillis = 10_000) {
+            composeTestRule.onAllNodesWithText(optionText).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule
+            .onNode(hasScrollAction())
+            .performScrollToNode(hasText(optionText))
+        composeTestRule.onNodeWithText(optionText).performClick()
+        composeTestRule.waitForIdle()
+    }
+
+    /**
      * Long-press по строке [from] → «Изменить» → смена упражнения на [to]
-     * в дропдауне → «Сохранить» (возврат на главный экран автоматический).
-     * Все шаги быстрые, `waitForIdle` между ними (design.md Risk: окно
-     * < таймаута подписки).
+     * через экран выбора → «Сохранить» (возврат на главный экран
+     * автоматический). Все шаги быстрые, `waitForIdle` между ними
+     * (design.md Risk: окно < таймаута подписки).
      */
     private fun editEntryChangingExercise(
         from: String,
@@ -243,10 +266,8 @@ class EntryListLiveUpdateIntegrationTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(context.getString(R.string.entry_list_menu_edit)).performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(from).performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(to).performClick()
-        composeTestRule.waitForIdle()
+        // Клик по полю (показывает [from]) открывает пикер, там выбирается [to]
+        selectExerciseInPicker(to)
         composeTestRule.onNodeWithText(context.getString(R.string.entry_save)).performClick()
         composeTestRule.waitForIdle()
     }

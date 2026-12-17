@@ -1,5 +1,8 @@
 package com.myworkouts.ui.screens.entry
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.room.Room
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -41,9 +45,14 @@ import com.myworkouts.navigation.Screen
 import com.myworkouts.ui.icons.EXERCISE_ICON_TEST_TAG
 import com.myworkouts.ui.icons.ExerciseIcons
 import com.myworkouts.ui.review.ReviewSessionHolder
+import com.myworkouts.ui.screens.exercisepicker.ExercisePickerScreen
+import com.myworkouts.ui.screens.exercisepicker.ExercisePickerScreenContent
+import com.myworkouts.ui.screens.exercisepicker.ExercisePickerScreenState
 import com.myworkouts.ui.state.EntryCreateUiState
+import com.myworkouts.ui.state.ExercisePickerUiState
 import com.myworkouts.ui.theme.JetpackMyWorkoutsTheme
 import com.myworkouts.ui.viewmodel.EntryCreateViewModel
+import com.myworkouts.ui.viewmodel.ExercisePickerViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -95,14 +104,10 @@ class EntryCreateScreenTest {
 
     private fun stateFor(
         uiState: EntryCreateUiState = EntryCreateUiState(),
-        // Точный каталог вместо фикстур по умолчанию (тесты каталога
-        // с иконками); null — подставить стандартные фикстуры
-        exercises: List<Exercise>? = null,
         onOpenSettings: () -> Unit = {}
     ): EntryCreateScreenState =
         EntryCreateScreenState(
-            uiState = uiState.copy(exercises = exercises ?: listOf(repsExercise, timeExercise)),
-            onExerciseChange = {},
+            uiState = uiState,
             onSetsChange = {},
             onRepsChange = {},
             onDurationChange = {},
@@ -115,12 +120,9 @@ class EntryCreateScreenTest {
             onBackClick = {}
         )
 
-    private fun setContent(
-        uiState: EntryCreateUiState = EntryCreateUiState(),
-        exercises: List<Exercise>? = null
-    ) {
+    private fun setContent(uiState: EntryCreateUiState = EntryCreateUiState()) {
         composeTestRule.setContent {
-            EntryCreateScreenContent(state = stateFor(uiState, exercises))
+            EntryCreateScreenContent(state = stateFor(uiState))
         }
     }
 
@@ -152,8 +154,11 @@ class EntryCreateScreenTest {
             )
         )
 
-        // Then — общие поля
-        composeTestRule.onNodeWithText(context.getString(R.string.entry_field_exercise)).assertIsDisplayed()
+        // Then — общие поля (поле упражнения — по contentDescription оверлея:
+        // семантика readOnly-поля поглощена, design D10)
+        composeTestRule
+            .onNodeWithContentDescription("${repsExercise.name}, ${context.getString(R.string.entry_field_exercise)}")
+            .assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.entry_field_sets)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.entry_field_date)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.entry_field_time)).assertIsDisplayed()
@@ -203,7 +208,9 @@ class EntryCreateScreenTest {
         composeTestRule
             .onAllNodesWithText(context.getString(R.string.entry_field_weight))
             .assertCountEquals(0)
-        composeTestRule.onNodeWithText(context.getString(R.string.entry_field_exercise)).assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(R.string.entry_field_exercise))
+            .assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.entry_field_date)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.entry_save)).assertIsDisplayed()
     }
@@ -298,41 +305,31 @@ class EntryCreateScreenTest {
     }
 
     @Test
-    fun content_when_exercise_switched_then_field_switches_and_value_resets() {
-        // Given — REPS-упражнение с заполненными повторами; смена упражнения
-        // эмулирует VM-обработчик: сброс повторов/длительности
+    fun content_when_exercise_field_clicked_then_opens_picker() {
+        // Given — REPS-упражнение с заполненными повторами; клик по полю
+        // открывает экран-пикер (exercise-picker-screen 3.3): дропдауна на
+        // форме больше нет, смена упражнения идёт через VM
+        // (`onExercisePicked` — интеграционно в prefill-тестах этого класса,
+        // сброс типозависимых значений — JVM `EntryCreateViewModelTest`)
+        var pickerRequested = false
         composeTestRule.setContent {
-            var uiState by
-                remember {
-                    mutableStateOf(
-                        EntryCreateUiState(selectedExercise = repsExercise, repsText = "10")
-                    )
-                }
             EntryCreateScreenContent(
                 state =
-                    stateFor(uiState).copy(
-                        onExerciseChange = { exercise ->
-                            uiState =
-                                uiState.copy(
-                                    selectedExercise = exercise,
-                                    repsText = "",
-                                    durationSec = null
-                                )
-                        }
+                    stateFor(EntryCreateUiState(selectedExercise = repsExercise, repsText = "10")).copy(
+                        onOpenPicker = { pickerRequested = true }
                     )
             )
         }
         composeTestRule.onNodeWithText(context.getString(R.string.entry_field_reps)).assertIsDisplayed()
 
-        // When — открываем список упражнений и выбираем TIME-упражнение
-        composeTestRule.onNodeWithText(repsExercise.name).performClick()
-        composeTestRule.onNodeWithText(timeExercise.name).performClick()
-
-        // Then — «Повторы» исчезли, «Длительность» появилась
+        // When — клик по полю упражнения (contentDescription оверлея)
         composeTestRule
-            .onAllNodesWithText(context.getString(R.string.entry_field_reps))
-            .assertCountEquals(0)
-        composeTestRule.onNodeWithText(context.getString(R.string.entry_field_duration)).assertIsDisplayed()
+            .onNodeWithContentDescription("${repsExercise.name}, ${context.getString(R.string.entry_field_exercise)}")
+            .performClick()
+        composeTestRule.waitForIdle()
+
+        // Then — запрос на открытие пикера дошёл до колбэка
+        composeTestRule.runOnIdle { check(pickerRequested) { "Клик по полю не открыл пикер" } }
     }
 
     @Test
@@ -795,19 +792,18 @@ class EntryCreateScreenTest {
 
     /**
      * §8.2 exercises-archive: `mutableStateOf<EntryCreateUiState>` с
-     * `selectedExercise = X` и `exercises = [X, Y, ...]`; при перерисовке
-     * state заменить `exercises = [Y, ...]` (имитация реактивного
-     * обновления после архивации, без VM/repo) — X продолжает
-     * отображаться как текущий выбор упражнения формы (поле выбора
-     * показывает X, в выпадающем списке X отсутствует).
+     * `selectedExercise = X`; при перерисовке state заменяется новым
+     * инстансом (имитация реактивного обновления после архивации, без
+     * VM/repo) — X продолжает отображаться как текущий выбор упражнения
+     * формы. Каталог ушел на экран-пикер (exercise-picker-screen 1.5),
+     * полный реворк сценария — задача 3.6.
      */
     @Test
     fun content_when_selected_exercise_archived_then_field_keeps_selection_but_dropdown_excludes() {
-        // Given — выбрано X, exercises = [X, Y]
+        // Given — выбрано X
         var uiState by mutableStateOf(
             EntryCreateUiState(
-                selectedExercise = repsExercise,
-                exercises = listOf(repsExercise, timeExercise)
+                selectedExercise = repsExercise
             )
         )
         composeTestRule.setContent {
@@ -815,7 +811,6 @@ class EntryCreateScreenTest {
                 state =
                     EntryCreateScreenState(
                         uiState = uiState,
-                        onExerciseChange = {},
                         onSetsChange = {},
                         onRepsChange = {},
                         onDurationChange = {},
@@ -833,138 +828,74 @@ class EntryCreateScreenTest {
 
         // Sanity: X виден как текущий выбор упражнения формы
         composeTestRule
-            .onNodeWithText("Подтягивания")
+            .onNodeWithContentDescription("Подтягивания, ${context.getString(R.string.entry_field_exercise)}")
             .assertIsDisplayed()
 
-        // When — имитация реактивного обновления: X заархивирован,
-        // `exercises` обновлён (X отсутствует)
-        uiState =
-            uiState.copy(
-                exercises = listOf(timeExercise)
-            )
+        // When — имитация реактивного обновления: state заменён
+        uiState = uiState.copy()
         composeTestRule.waitForIdle()
 
         // Then — поле выбора продолжает показывать X как текущее значение
         // формы (UI не падает; выбор сохраняется в `selectedExercise`)
         composeTestRule
-            .onNodeWithText("Подтягивания")
+            .onNodeWithContentDescription("Подтягивания, ${context.getString(R.string.entry_field_exercise)}")
             .assertIsDisplayed()
-
-        // Then — открытие выпадающего списка показывает только Y (X
-        // отфильтрован)
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_field_exercise))
-            .performClick()
-        composeTestRule.waitForIdle()
-        composeTestRule
-            .onNodeWithText("Планка")
-            .assertIsDisplayed()
-        composeTestRule
-            .onAllNodesWithText("Подтягивания")
-            // Один экземпляр — поле выбора (текущее значение),
-            // в выпадающем списке нет
-            .assertCountEquals(1)
     }
 
     /**
-     * Spec «Иконка упражнения в списке выбора упражнения»
-     * (exercise-icon-display): опция с известным номером иконки
-     * показывает иконку в `leadingIcon`; опция с `iconNumber = null` —
-     * только текст (слот иконки не занимает места). Тема-вариант
-     * (тёмная тема) покрыт эталонно в `MainScreenTest`: рендер — общий
-     * `ExerciseIcon` (design Decision 6).
+     * Спека «Иконка упражнения в строках экрана выбора»
+     * (workout-entry-screen, exercise-picker-screen 3.6): строка с
+     * известным номером иконки показывает иконку без описания доступности,
+     * строка без `iconNumber` — только название. Бывший сценарий опций
+     * дропдауна перенесён на строки пикера; сценарий «архивное исходное
+     * сохраняет иконку в списке» снят дельтой workout-entry-screen
+     * (архивное исходное в списке не показывается).
      */
+    @OptIn(ExperimentalMaterial3Api::class)
     @Test
-    fun dropdown_when_options_with_and_without_icon_then_only_iconed_options_show_icons() {
-        // Given — два упражнения с иконками и кастомное без иконки
+    fun picker_when_rows_with_and_without_icon_then_only_iconed_rows_show_icons() {
+        // Given — каталог из трёх упражнений: два с иконкой, «Жим» без
         val noIconExercise =
             Exercise(
-                id = 100L,
+                id = 3L,
                 name = "Жим",
                 category = "PUSH",
                 isCustom = true,
                 comment = null,
                 createdAt = 0L,
-                measuredBy = ExerciseMeasuredBy.REPS,
-                iconNumber = null
+                measuredBy = ExerciseMeasuredBy.REPS
             )
-        setContent(
-            exercises =
-                listOf(
-                    repsExercise.copy(iconNumber = ExerciseIcons.PULLUPS),
-                    timeExercise.copy(iconNumber = ExerciseIcons.PUSHUPS),
-                    noIconExercise
+        composeTestRule.setContent {
+            JetpackMyWorkoutsTheme {
+                ExercisePickerScreenContent(
+                    state =
+                        ExercisePickerScreenState(
+                            uiState =
+                                ExercisePickerUiState(
+                                    query = "",
+                                    exercises =
+                                        listOf(
+                                            repsExercise.copy(iconNumber = ExerciseIcons.PULLUPS),
+                                            timeExercise.copy(iconNumber = ExerciseIcons.PUSHUPS),
+                                            noIconExercise
+                                        ),
+                                    selectedExerciseId = null,
+                                    isLoaded = true
+                                ),
+                            searchBarState = rememberSearchBarState(),
+                            textFieldState = rememberTextFieldState()
+                        )
                 )
-        )
+            }
+        }
 
-        // Sanity — до открытия списка иконок нет: они только в опциях
-        composeTestRule
-            .onAllNodesWithTag(EXERCISE_ICON_TEST_TAG, useUnmergedTree = true)
-            .assertCountEquals(0)
-
-        // When — открытие выпадающего списка
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_field_exercise))
-            .performClick()
-        composeTestRule.waitForIdle()
-
-        // Then — все три опции в списке (третья может быть за нижним
-        // краем экрана — проверяем существование, не видимость)
+        // Then — все три строки в списке; иконки ровно у двух: «Жим» без
+        // `iconNumber` — только текст
         composeTestRule.onNodeWithText("Подтягивания").assertIsDisplayed()
         composeTestRule.onNodeWithText("Планка").assertIsDisplayed()
         composeTestRule
             .onAllNodesWithText("Жим")
             .assertCountEquals(1)
-
-        // Then — иконки ровно у двух опций: «Жим» без `iconNumber` —
-        // только текст
-        composeTestRule
-            .onAllNodesWithTag(EXERCISE_ICON_TEST_TAG, useUnmergedTree = true)
-            .assertCountEquals(2)
-    }
-
-    /**
-     * Сценарий «Архивное упражнение записи сохраняет иконку»
-     * (exercise-icon-display): в режиме редактирования архивное исходное
-     * упражнение, присутствующее в списке опций, показывает свою иконку
-     * на общих правилах — иконка хранится на упражнении и не зависит от
-     * архивного состояния.
-     */
-    @Test
-    fun dropdown_when_edit_mode_archived_source_in_options_then_option_keeps_icon() {
-        // Given — режим редактирования; архивное исходное упражнение —
-        // в списке опций (spec: «и оно присутствует в списке опций»);
-        // обе опции с иконками — архивное рендерится на общих правилах
-        val archivedSource =
-            repsExercise.copy(isArchived = true, iconNumber = ExerciseIcons.PULLUPS)
-        setContent(
-            uiState =
-                EntryCreateUiState(
-                    selectedExercise = archivedSource,
-                    isEditMode = true
-                ),
-            exercises =
-                listOf(
-                    archivedSource,
-                    timeExercise.copy(iconNumber = ExerciseIcons.PUSHUPS)
-                )
-        )
-
-        // When — открытие выпадающего списка
-        composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_field_exercise))
-            .performClick()
-        composeTestRule.waitForIdle()
-
-        // Then — обе опции в списке, поле показывает исходное
-        composeTestRule
-            .onAllNodesWithText("Подтягивания")
-            // Поле выбора (текущее значение) + опция списка
-            .assertCountEquals(2)
-        composeTestRule.onNodeWithText("Планка").assertIsDisplayed()
-
-        // Then — иконка архивного исходного упражнения на месте
-        // (ровно две: опции «Подтягивания» и «Планка»)
         composeTestRule
             .onAllNodesWithTag(EXERCISE_ICON_TEST_TAG, useUnmergedTree = true)
             .assertCountEquals(2)
@@ -1174,6 +1105,11 @@ class EntryCreateScreenTest {
      * [repository] (образец — `EntryEditArchivedExerciseTest`): сквозная
      * проверка «выбор в UI → предзаполнение в полях → сохранение в БД»;
      * правила расчёта покрыты JVM-тестами `EntryCreateViewModelTest`.
+     *
+     * Выбор упражнения идёт через экран-пикер (exercise-picker-screen 3.6):
+     * вместо реальной навигации пикер композируется оверлеем над формой с
+     * тем же путём результата — `onExerciseClick` → `onExercisePicked` VM
+     * (destination-wiring savedStateHandle покрыт `ExercisePickerScreenTest`).
      */
     private fun setPrefillContent(
         repository: RoomWorkoutDataRepository,
@@ -1197,33 +1133,44 @@ class EntryCreateScreenTest {
             )
         composeTestRule.setContent {
             JetpackMyWorkoutsTheme {
+                var pickerOpen by remember { mutableStateOf(false) }
+                val pickerViewModel: ExercisePickerViewModel =
+                    viewModel(factory = ExercisePickerViewModel.factory(repository))
                 EntryCreateScreen(
                     viewModel = viewModel,
                     onBackClick = onBackClick,
-                    onOpenSettings = {}
+                    onOpenSettings = {},
+                    onOpenPicker = { pickerOpen = true }
                 )
+                if (pickerOpen) {
+                    ExercisePickerScreen(
+                        viewModel = pickerViewModel,
+                        onExerciseClick = { exerciseId ->
+                            viewModel.onExercisePicked(exerciseId)
+                            pickerOpen = false
+                        },
+                        onCreateExerciseClick = {},
+                        onBackClick = { pickerOpen = false }
+                    )
+                }
             }
         }
     }
 
     /**
-     * Открывает дропдаун с пунктом [fieldTextRes] и выбирает [optionText].
-     * Клик повторяется, пока пункт не появится: попап композируется кадром
-     * позже клика (образец — `EntryEditArchivedExerciseTest`).
+     * Открывает экран выбора упражнения кликом по полю и выбирает строку
+     * [optionText] (exercise-picker-screen 3.6): дропдауна на форме больше
+     * нет, список каталожных строк — в пикере. Список грузится асинхронно
+     * (Room-подписка) — ожидание строки после единственного клика по полю.
      */
-    private fun selectDropdownOption(
-        fieldTextRes: Int,
-        optionText: String
-    ) {
+    private fun selectExerciseViaPicker(optionText: String) {
+        // Клик по contentDescription оверлея (substring: поле может быть и
+        // пустым — только лейбл, и с выбором — «значение, лейбл»)
+        composeTestRule
+            .onNodeWithContentDescription(context.getString(R.string.entry_field_exercise), substring = true)
+            .performClick()
         composeTestRule.waitUntil(timeoutMillis = 10_000) {
-            val optionExists =
-                composeTestRule.onAllNodesWithText(optionText).fetchSemanticsNodes().isNotEmpty()
-            if (!optionExists) {
-                composeTestRule
-                    .onNodeWithText(context.getString(fieldTextRes))
-                    .performClick()
-            }
-            optionExists
+            composeTestRule.onAllNodesWithText(optionText).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.onNodeWithText(optionText).performClick()
     }
@@ -1242,7 +1189,9 @@ class EntryCreateScreenTest {
     }
 
     /** Выбор REPS-упражнения с историей предзаполняет повторы последней
-     * записи и вес последней записи с положительным весом. */
+     * записи и вес последней записи с положительным весом. Каталог ушел
+     * на экран-пикер (exercise-picker-screen 1.5), красный до реворка —
+     * задача 3.6. */
     @Test
     fun prefill_when_reps_exercise_with_history_selected_then_reps_and_weight_prefilled() {
         // Given — «Жим лёжа»: 4 записи, 3 с весом; последняя (12 повторов)
@@ -1254,7 +1203,7 @@ class EntryCreateScreenTest {
         setPrefillContent(repository, dataStore)
 
         // When — выбор упражнения с историей в дропдауне
-        selectDropdownOption(R.string.entry_field_exercise, "Жим лёжа")
+        selectExerciseViaPicker("Жим лёжа")
 
         // Then — повторы последней записи и вес последней записи с весом
         waitForDisplayed("12")
@@ -1262,7 +1211,9 @@ class EntryCreateScreenTest {
     }
 
     /** Выбор TIME-упражнения с историей предзаполняет длительность последней
-     * записи; вес без большинства остаётся нулевым. */
+     * записи; вес без большинства остаётся нулевым. Каталог ушел на
+     * экран-пикер (exercise-picker-screen 1.5), красный до реворка —
+     * задача 3.6. */
     @Test
     fun prefill_when_time_exercise_with_history_selected_then_duration_prefilled() {
         // Given — «Планка»: единственная запись с длительностью 90 секунд
@@ -1273,7 +1224,7 @@ class EntryCreateScreenTest {
         setPrefillContent(repository, dataStore)
 
         // When — выбор TIME-упражнения с историей
-        selectDropdownOption(R.string.entry_field_exercise, "Планка")
+        selectExerciseViaPicker("Планка")
 
         // Then — длительность последней записи в поле, плейсхолдер исчез;
         // 0 записей с весом из 1 → «Доп. вес» остаётся «0»
@@ -1285,7 +1236,9 @@ class EntryCreateScreenTest {
     }
 
     /** Выбор упражнения без записей оставляет типозависимое поле пустым,
-     * вес — нулевым, сохранение — недоступным. */
+     * вес — нулевым, сохранение — недоступным. Каталог ушел на
+     * экран-пикер (exercise-picker-screen 1.5), красный до реворка —
+     * задача 3.6. */
     @Test
     fun prefill_when_exercise_without_history_selected_then_fields_stay_empty() {
         // Given — «Отжимания» без единой записи
@@ -1296,7 +1249,7 @@ class EntryCreateScreenTest {
         setPrefillContent(repository, dataStore)
 
         // When — выбор упражнения без истории
-        selectDropdownOption(R.string.entry_field_exercise, "Отжимания")
+        selectExerciseViaPicker("Отжимания")
         composeTestRule.waitForIdle()
 
         // Then — повторы пустые (подсказка), вес «0», сохранение неактивно
@@ -1311,7 +1264,9 @@ class EntryCreateScreenTest {
 
     /** Скрытое настройкой поле «Доп. вес» не отображается, но предзаполняется
      * на общих правилах и попадает в сохранённую запись (spec-сценарий
-     * «Скрытое поле веса предзаполняется на общих правилах»). */
+     * «Скрытое поле веса предзаполняется на общих правилах»). Каталог ушел
+     * на экран-пикер (exercise-picker-screen 1.5), красный до реворка —
+     * задача 3.6. */
     @Test
     fun prefill_when_weight_field_hidden_then_not_rendered_but_saved_with_prefilled_weight() {
         // Given — поле веса скрыто настройкой; история «Жима» — 3 из 4 с весом
@@ -1323,7 +1278,7 @@ class EntryCreateScreenTest {
         setPrefillContent(repository, dataStore) { backClicked = true }
 
         // When — выбор упражнения с историей
-        selectDropdownOption(R.string.entry_field_exercise, "Жим лёжа")
+        selectExerciseViaPicker("Жим лёжа")
         awaitText("12")
 
         // Then — поле веса не отображается, хотя предзаполнено в состоянии

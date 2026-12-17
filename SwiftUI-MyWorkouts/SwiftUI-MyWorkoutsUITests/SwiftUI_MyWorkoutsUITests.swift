@@ -121,7 +121,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
         let pushups = app.buttons["Отжимания"]
-        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в меню")
+        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в списке экрана выбора")
         pushups.tap()
 
         let repsField = app.textFields["Повторы (обязательно)"]
@@ -173,7 +173,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         exerciseMenu.tap()
 
         let pushups = app.buttons["Отжимания"]
-        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в меню")
+        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в списке экрана выбора")
         pushups.tap()
 
         let setsField = app.textFields["Подходы"]
@@ -218,6 +218,84 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         )
     }
 
+    /// Спека «Сохранение с экрана выбора возвращает на форму записи с
+    /// выбранным» (exercise-picker-screen, design D4): форма → пикер →
+    /// «Создать упражнение» → сохранение — снимаются и создание, и пикер
+    /// (removeLast(2)), возврат на форму записи, созданное упражнение
+    /// выбрано в поле. Регрессия removeLast(1) оставляет тест на пикере,
+    /// регрессия доставки координатора — с пустым полем упражнения.
+    /// Заполнение формы упражнения — паттерн createCustomExercise.
+    @MainActor
+    func testEntryCreateFromPickerCreateReturnsToFormWithSelection() {
+        let app = launchTestApp()
+
+        let fab = app.buttons["Добавить тренировку"]
+        XCTAssertTrue(fab.waitForExistence(timeout: 10), "Главный экран не открылся: FAB не найден")
+        fab.tap()
+        XCTAssertTrue(
+            app.navigationBars["Новая запись"].waitForExistence(timeout: 5),
+            "Экран создания записи не открылся"
+        )
+
+        // Форма → пикер
+        let exerciseMenu = app.buttons["entry_exercise_picker"]
+        XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
+        exerciseMenu.tap()
+        XCTAssertTrue(
+            app.navigationBars["Упражнение"].waitForExistence(timeout: 5),
+            "Экран выбора упражнения не открылся"
+        )
+
+        // Пикер → создание: секция кнопки — после списка каталога,
+        // прокрутка доводит её и в дерево a11y (List виртуализует строки),
+        // и в область видимости
+        let createButton = app.buttons["Создать упражнение"]
+        for _ in 0 ..< 4 where !createButton.exists || !createButton.isHittable {
+            app.swipeUp()
+        }
+        XCTAssertTrue(
+            createButton.waitForExistence(timeout: 2),
+            "Кнопка «Создать упражнение» не найдена на экране выбора"
+        )
+        createButton.tap()
+        XCTAssertTrue(
+            app.navigationBars["Новое упражнение"].waitForExistence(timeout: 5),
+            "Экран создания упражнения не открылся"
+        )
+
+        // Имя + обязательная категория (canSave, паритет createCustomExercise)
+        let nameField = app.textFields["Название"]
+        XCTAssertTrue(nameField.waitForExistence(timeout: 5), "Поле «Название» не найдено")
+        let name = "uitest-ex-\(Int(Date().timeIntervalSince1970))"
+        tapAndType(nameField, text: name, in: app)
+        let categoryMenu = app.buttons["exercise_category_picker"]
+        XCTAssertTrue(categoryMenu.waitForExistence(timeout: 5), "Поле выбора категории не найдено")
+        categoryMenu.tap()
+        let categoryItem = app.buttons["Толкающие"]
+        XCTAssertTrue(categoryItem.waitForExistence(timeout: 5), "Категория «Толкающие» не найдена в меню")
+        categoryItem.tap()
+
+        let save = app.buttons["Сохранить"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Кнопка сохранения не найдена")
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: save)
+        waitForExpectations(timeout: 5, handler: nil)
+        tapSave(save, in: app)
+
+        // Возврат на форму записи (пикер снят со стека)
+        XCTAssertTrue(
+            app.navigationBars["Новая запись"].waitForExistence(timeout: 10),
+            "Возврат на форму записи после сохранения с пикера не произошёл"
+        )
+        // Созданное упражнение доставлено координатором и выбрано в поле
+        let pickerButton = app.buttons["entry_exercise_picker"]
+        XCTAssertTrue(pickerButton.waitForExistence(timeout: 5), "Поле упражнения не найдено на форме записи")
+        expectation(
+            for: NSPredicate(format: "label == %@", "\(name), Упражнение"),
+            evaluatedWith: pickerButton
+        )
+        waitForExpectations(timeout: 5, handler: nil)
+    }
+
     /// Изоляция ввода полей формы записи (регрессия Form-реворка
     /// EntryCreateScreen): ввод в «Подходы» не должен попадать в
     /// «Повторы» и «Комментарий» — при баге все TextField формы были
@@ -238,7 +316,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
         let pushups = app.buttons["Отжимания"]
-        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в меню")
+        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение «Отжимания» не найдено в списке экрана выбора")
         pushups.tap()
 
         let setsField = app.textFields["Подходы"]
@@ -1243,7 +1321,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
 
     /// Создание записи с указанным упражнением (паттерн
     /// testEntryCreateSmoke): вкладка «Тренировки» → FAB → выбор
-    /// упражнения в меню → подходы/повторы → «Сохранить».
+    /// упражнения на экране выбора → подходы/повторы → «Сохранить».
     @MainActor
     private func createEntry(withExercise exerciseName: String, in app: XCUIApplication) throws {
         tapTab("Тренировки", in: app)
@@ -1261,7 +1339,7 @@ final class SwiftUI_MyWorkoutsUITests: XCTestCase {
         exerciseMenu.tap()
 
         let exerciseItem = app.buttons[exerciseName]
-        XCTAssertTrue(exerciseItem.waitForExistence(timeout: 5), "Упражнение \(exerciseName) не найдено в меню")
+        XCTAssertTrue(exerciseItem.waitForExistence(timeout: 5), "Упражнение \(exerciseName) не найдено в списке экрана выбора")
         exerciseItem.tap()
 
         let setsField = app.textFields["Подходы"]

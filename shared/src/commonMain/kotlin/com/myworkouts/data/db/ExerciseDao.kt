@@ -10,31 +10,32 @@ import kotlinx.coroutines.flow.Flow
 /**
  * DAO каталога упражнений.
  *
- * Поиск и сортировка — в SQL (`ORDER BY is_custom DESC, created_at DESC,
- * name COLLATE NOCASE`, `LIKE '%' || :query || '%' COLLATE NOCASE`), см.
- * design.md Decision 5: фильтрация в Kotlin отклонена как лишняя работа
- * на UI-потоке.
- * Спецсимволы LIKE (`%`, `_`) в пользовательском вводе не экранируются —
- * YAGNI для каталога из 13 названий; экранирование добавится миграцией
- * при росте каталога.
+ * Сортировка и флаг архива — в SQL (`ORDER BY is_custom DESC,
+ * created_at DESC, name COLLATE NOCASE`, `is_archived = 0`);
+ * сопоставление подстроки поиска — Kotlin-фильтр в
+ * [com.myworkouts.data.repository.RoomWorkoutDataRepository.exercises]
+ * (`contains(ignoreCase = true)`, exercise-picker-screen design D2):
+ * SQL `LIKE … COLLATE NOCASE` зависит от версии SQLite на устройстве —
+ * только SQLite 3.44+ сворачивает регистр кириллицы, на старых версиях
+ * матчатся лишь ASCII-названия. Решение 2026-09-02-workout-data-layer
+ * «фильтрация в Kotlin отклонена» отменяется для подстроки; сортировка
+ * и флаг архива остаются в SQL.
  */
 @Dao
 interface ExerciseDao {
     /**
-     * Возвращает активный каталог (только `is_archived = 0`), отфильтрованный
-     * по подстроке названия (без учёта регистра) и отсортированный по
-     * убыванию кастомности, затем по убыванию `createdAt`, затем по `name`
-     * без учёта регистра. Пустая подстрока возвращает весь активный каталог.
-     * Архивные упражнения — только через [observeArchivedExercises]
-     * (exercises-archive).
+     * Возвращает весь активный каталог (только `is_archived = 0`),
+     * отсортированный по убыванию кастомности, затем по убыванию
+     * `createdAt`, затем по `name` без учёта регистра. Поиск по подстроке
+     * — на уровне репозитория (см. KDoc класса). Архивные упражнения —
+     * только через [observeArchivedExercises] (exercises-archive).
      */
     @Query(
         "SELECT * FROM exercises " +
             "WHERE is_archived = 0 " +
-            "AND name LIKE '%' || :query || '%' COLLATE NOCASE " +
             "ORDER BY is_custom DESC, created_at DESC, name COLLATE NOCASE"
     )
-    fun observeExercises(query: String): Flow<List<ExerciseEntity>>
+    fun observeExercises(): Flow<List<ExerciseEntity>>
 
     /**
      * Реактивный список архивных упражнений (`is_archived = 1`),

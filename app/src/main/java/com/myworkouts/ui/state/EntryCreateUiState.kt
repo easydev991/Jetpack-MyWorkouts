@@ -7,7 +7,6 @@ import java.time.LocalDate
 /**
  * UI State экрана создания записи о выполнении.
  *
- * @property exercises Каталог упражнений для выпадающего списка
  * @property selectedExercise Выбранное упражнение (`null` — не выбрано)
  * @property setsText Текст поля «Подходы» (только цифры, префилл «1»)
  * @property repsText Текст поля «Повторы» (только для REPS-упражнений)
@@ -42,7 +41,6 @@ import java.time.LocalDate
  * @property isCommentFieldVisible Видимость опционального поля комментария
  */
 data class EntryCreateUiState(
-    val exercises: List<Exercise> = emptyList(),
     val selectedExercise: Exercise? = null,
     val setsText: String = "1",
     val repsText: String = "",

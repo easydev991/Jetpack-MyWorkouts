@@ -538,7 +538,10 @@ class ExerciseCreateScreenTest {
                         viewModel(
                             factory = ExerciseCreateViewModel.factory(repository, exerciseId, NoopAnalyticsProvider())
                         ),
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    // Как в проде (ExerciseCreateNavDestination, ветка без
+                    // пикера): навигацию после сохранения делает колбэк onSaved
+                    onSaved = { navController.popBackStack() }
                 )
             }
         }

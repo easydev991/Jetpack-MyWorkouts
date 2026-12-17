@@ -17,6 +17,7 @@ enum class AppScreen {
     EntryCreateScreen,
     EntryDetailScreen,
     EntrySettingsScreen,
+    ExercisePickerScreen,
     ExerciseCreateScreen,
     ExerciseDetailScreen,
     CategoryCreateScreen,

@@ -190,12 +190,17 @@ struct ExerciseCreateViewModelTests {
 
         viewModel.onNameChange(text: "Отжимания на брусьях с весом")
         var onSavedCalled = false
-        viewModel.save { onSavedCalled = true }
+        var savedId: Int64?
+        viewModel.save { id in
+            onSavedCalled = true
+            savedId = id
+        }
 
         try await waitUntil(
             { onSavedCalled },
             "Успешное сохранение вызывает onSaved (навигация назад)"
         )
+        #expect(savedId == created.id, "Edit-save возвращает id оригинала (design D5)")
         let catalogAfter = await firstCatalog(of: repository)
         #expect(catalogAfter.count == catalogBefore.count, "updateExercise не создаёт дубль в каталоге")
         let updated = try #require(
@@ -297,7 +302,11 @@ struct ExerciseCreateViewModelTests {
         #expect(viewModel.uiState.canSave, "Форма валидна")
 
         var onSavedCalled = false
-        viewModel.save { onSavedCalled = true }
+        var savedId: Int64?
+        viewModel.save { id in
+            onSavedCalled = true
+            savedId = id
+        }
 
         try await waitUntil(
             { onSavedCalled },
@@ -308,6 +317,7 @@ struct ExerciseCreateViewModelTests {
             catalog.first { $0.name == "Иконочное упражнение" },
             "Упражнение появилось в реактивном каталоге"
         )
+        #expect(savedId == saved.id, "Create-save возвращает id вставки (design D5)")
         #expect(saved.isCustom, "Созданное упражнение — пользовательское")
         let iconNumber = try #require(saved.iconNumber, "Иконка-номер должна быть сохранена")
         #expect(iconNumber.intValue == 7, "Иконка-номер сохранена")
@@ -329,7 +339,7 @@ struct ExerciseCreateViewModelTests {
         #expect(!viewModel.uiState.canSave, "Категория не выбрана — canSave false")
 
         var onSavedCalled = false
-        viewModel.save { onSavedCalled = true }
+        viewModel.save { _ in onSavedCalled = true }
 
         // Реактивного исхода нет — даём очереди MainActor отработать.
         try await Task.sleep(nanoseconds: 200_000_000)
@@ -358,7 +368,11 @@ struct ExerciseCreateViewModelTests {
         viewModel.onCommentChange(text: "   ")
 
         var onSavedCalled = false
-        viewModel.save { onSavedCalled = true }
+        var savedId: Int64?
+        viewModel.save { id in
+            onSavedCalled = true
+            savedId = id
+        }
 
         try await waitUntil(
             { onSavedCalled },
@@ -369,6 +383,7 @@ struct ExerciseCreateViewModelTests {
             catalog.first { $0.name == "Жим сидя" },
             "Название сохранено без внешних пробелов"
         )
+        #expect(savedId == saved.id, "Create-save возвращает id вставки (design D5)")
         #expect(saved.comment == nil, "Blank-комментарий не сохраняется (паритет draftOf)")
     }
 }

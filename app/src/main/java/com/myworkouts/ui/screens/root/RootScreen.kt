@@ -273,6 +273,9 @@ private fun NavGraphBuilder.entryDestinations(deps: NavHostDeps) {
             deps.navController
         )
     }
+    composable(Screen.ExercisePicker.route) {
+        ExercisePickerNavDestination(deps.repository, deps.analyticsProvider, deps.navController)
+    }
     composable(Screen.EntryDetail.route, arguments = Screen.EntryDetail.arguments) { backStackEntry ->
         EntryDetailNavDestination(
             backStackEntry,
@@ -334,6 +337,7 @@ private val routeToScreen =
         Screen.EntryCreate.route to AppScreen.EntryCreateScreen,
         Screen.EntryDetail.route to AppScreen.EntryDetailScreen,
         Screen.EntrySettings.route to AppScreen.EntrySettingsScreen,
+        Screen.ExercisePicker.route to AppScreen.ExercisePickerScreen,
         Screen.ExerciseCreate.route to AppScreen.ExerciseCreateScreen,
         Screen.ExerciseDetail.route to AppScreen.ExerciseDetailScreen,
         Screen.CategoryCreate.route to AppScreen.CategoryCreateScreen,

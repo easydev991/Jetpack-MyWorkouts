@@ -213,11 +213,7 @@ struct EntryCreateEditModeViewModelTests {
                 viewModel.uiState.durationSec == 600
                     && viewModel.uiState.selectedExercise?.id == timeExercise.id
             },
-            "Архивное исходное упражнение выбрано, поля предзаполнены"
-        )
-        try await waitUntil(
-            { viewModel.uiState.exercises.contains { $0.id == timeExercise.id } },
-            "Архивное исходное присутствует в опциях списка"
+            "Архивное исходное упражнение резолвится по снимку каталога/архива (resolveExerciseById) и остаётся выбранным (списка опций больше нет — exercise-picker design D7)"
         )
     }
 

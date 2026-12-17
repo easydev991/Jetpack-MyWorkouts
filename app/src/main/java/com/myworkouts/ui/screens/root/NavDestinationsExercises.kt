@@ -91,6 +91,12 @@ internal fun ArchivedExercisesNavDestination(
  * `composable(Screen.ExerciseCreate.route) { ... }`. Query-аргумент
  * exerciseId выбирает режим create/edit (edit-delete-exercise,
  * design Decision 1), FAB «Упражнений» ведёт на createRoute().
+ *
+ * Запуск с экрана выбора упражнения (exercise-picker-screen, design D3):
+ * `fromPicker` вычисляется по предыдущему entry стека; тогда `onSaved`
+ * после сохранения возвращает id новой записи на форму записи (через
+ * `savedStateHandle` entry формы) и снимает из стека и создание, и пикер
+ * (`popBackStack` до `exercise_picker` включительно).
  */
 @Composable
 internal fun ExerciseCreateNavDestination(
@@ -105,6 +111,8 @@ internal fun ExerciseCreateNavDestination(
             Screen.ExerciseCreate.NO_EXERCISE_ID
         )
             ?: Screen.ExerciseCreate.NO_EXERCISE_ID
+    val fromPicker =
+        navController.previousBackStackEntry?.destination?.route == Screen.ExercisePicker.route
     ExerciseCreateScreen(
         viewModel =
             viewModel(
@@ -115,7 +123,18 @@ internal fun ExerciseCreateNavDestination(
                         analyticsProvider
                     )
             ),
-        onBackClick = { navController.popBackStack() }
+        onBackClick = { navController.popBackStack() },
+        onSaved = { savedExerciseId ->
+            if (fromPicker) {
+                navController
+                    .getBackStackEntry(Screen.EntryCreate.route)
+                    .savedStateHandle[Screen.ExercisePicker.KEY_PICKED_EXERCISE_ID] =
+                    savedExerciseId
+                navController.popBackStack(Screen.ExercisePicker.route, inclusive = true)
+            } else {
+                navController.popBackStack()
+            }
+        }
     )
 }
 

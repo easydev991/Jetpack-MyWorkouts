@@ -9,8 +9,8 @@ private let quickActionLog = Logger(
 
 // MARK: - Маршруты (паритет Screen.kt)
 
-/// Маршруты экранов приложения — enum-паритет всех 13 кейсов `Screen.kt`
-/// (design D4): таб-маршруты + пуш-маршруты с path/query-аргументами.
+/// Маршруты экранов приложения — enum-паритет всех 15 кейсов `Screen.kt`
+/// (design D1): таб-маршруты + пуш-маршруты с path/query-аргументами.
 /// Имена кейсов зеркалят имена Kotlin-object'ов; маршруты exercises-флоу —
 /// реальные экраны секции 5, маршруты секции 6 (`overview`, `appearance`
 /// и др.) объявлены сразу, контент — заглушки до своей секции (порядок
@@ -25,6 +25,10 @@ enum Route: Hashable {
     case appData
     case entrySettings
     case archivedExercises
+    /// Экран выбора упражнения для формы записи (exercise-picker-screen,
+    /// design D1 — без аргументов, паритет `Screen.ExercisePicker`):
+    /// результат выбора передаётся через `ExercisePickCoordinator` (D4).
+    case exercisePicker
     /// `entry_create?entryId={entryId}`: `noEntryId` — создание, иначе
     /// редактирование записи (паритет Screen.EntryCreate).
     case entryCreate(entryId: Int64)
@@ -207,6 +211,12 @@ struct RootView: View {
     @State private var exercisesPath: [Route] = []
     @State private var morePath: [Route] = []
 
+    /// Координатор выбора упражнения (exercise-picker-screen, design D4):
+    /// один инстанс на приложение, передаётся в контейнеры через
+    /// `destination(for:)` — форма связывает `onPick` и поддерживает
+    /// `selectedId`, пикер/создание доставляют выбор.
+    @State private var exercisePickCoordinator = ExercisePickCoordinator()
+
     /// VM главного экрана — создается один раз на жизнь корня (State
     /// удерживает @Observable-инстанс).
     @State private var mainViewModel: MainViewModel
@@ -344,7 +354,9 @@ struct RootView: View {
                     onOpenEntryClick: { mainPath.append(.entryDetail(entryId: $0)) }
                 )
                 .toolbar(mainPath.isEmpty ? .automatic : .hidden, for: .tabBar)
-                .navigationDestination(for: Route.self) { destination(for: $0, path: $mainPath) }
+                .navigationDestination(for: Route.self) {
+                    destination(for: $0, path: $mainPath, exercisePickCoordinator: exercisePickCoordinator)
+                }
             }
         case .exercises:
             NavigationStack(path: $exercisesPath) {
@@ -358,7 +370,9 @@ struct RootView: View {
                     onOpenExercise: { exercisesPath.append(.exerciseDetail(exerciseId: $0)) }
                 )
                 .toolbar(exercisesPath.isEmpty ? .automatic : .hidden, for: .tabBar)
-                .navigationDestination(for: Route.self) { destination(for: $0, path: $exercisesPath) }
+                .navigationDestination(for: Route.self) {
+                    destination(for: $0, path: $exercisesPath, exercisePickCoordinator: exercisePickCoordinator)
+                }
             }
         case .more:
             NavigationStack(path: $morePath) {
@@ -373,7 +387,9 @@ struct RootView: View {
                     onNavigateAppData: { morePath.append(.appData) }
                 )
                 .toolbar(morePath.isEmpty ? .automatic : .hidden, for: .tabBar)
-                .navigationDestination(for: Route.self) { destination(for: $0, path: $morePath) }
+                .navigationDestination(for: Route.self) {
+                    destination(for: $0, path: $morePath, exercisePickCoordinator: exercisePickCoordinator)
+                }
             }
         }
     }
@@ -384,7 +400,11 @@ struct RootView: View {
     /// вызывается в `body` корня — сборка VM здесь пересоздавала бы их и
     /// дублировала Room-подписки на каждый ре-рендер.
     @ViewBuilder
-    private func destination(for route: Route, path: Binding<[Route]>) -> some View {
+    private func destination(
+        for route: Route,
+        path: Binding<[Route]>,
+        exercisePickCoordinator: ExercisePickCoordinator
+    ) -> some View {
         switch route {
         case .main, .exercises, .more:
             // Таб-маршруты — корни стеков вкладок и в path не пушатся:
@@ -401,12 +421,28 @@ struct RootView: View {
             AppDataRouteView(dependencies: deps)
         case .archivedExercises:
             ArchivedExercisesRouteView(dependencies: deps)
+        case .exercisePicker:
+            ExercisePickerRouteView(
+                dependencies: deps,
+                coordinator: exercisePickCoordinator,
+                path: path
+            )
         case let .entryCreate(entryId):
-            EntryCreateRouteView(entryId: entryId, dependencies: deps, path: path)
+            EntryCreateRouteView(
+                entryId: entryId,
+                dependencies: deps,
+                coordinator: exercisePickCoordinator,
+                path: path
+            )
         case let .entryDetail(entryId):
             EntryDetailRouteView(entryId: entryId, dependencies: deps, path: path)
         case let .exerciseCreate(exerciseId):
-            ExerciseCreateRouteView(exerciseId: exerciseId, dependencies: deps, path: path)
+            ExerciseCreateRouteView(
+                exerciseId: exerciseId,
+                dependencies: deps,
+                coordinator: exercisePickCoordinator,
+                path: path
+            )
         case let .exerciseDetail(exerciseId):
             ExerciseDetailRouteView(exerciseId: exerciseId, dependencies: deps, path: path)
         case let .categoryCreate(categoryId):

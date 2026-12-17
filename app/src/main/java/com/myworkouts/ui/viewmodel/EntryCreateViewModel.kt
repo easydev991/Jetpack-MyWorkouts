@@ -91,15 +91,6 @@ class EntryCreateViewModel(
     private var originalEntry: ExerciseEntry? = null
 
     /**
-     * Снимок упражнения записи (edit-режим, exercises-archive §8.9):
-     * если оно в архиве, добавляется в опции выпадающего списка, чтобы
-     * оставаться доступным после смены упражнения на другое. Архивация/
-     * возврат недоступны, пока открыт экран записи, — снимок актуален
-     * всю сессию правки.
-     */
-    private var originalExercise: Exercise? = null
-
-    /**
      * Момент открытия экрана (epoch millis): фиксируется один раз и далее
      * не пересчитывается (spec-сценарий «Момент открытия не пересчитывается»).
      * Граница для ограничения даты/времени записи.
@@ -122,13 +113,11 @@ class EntryCreateViewModel(
                             // Decision 8: записи нет — пустая форма + подсказка
                             mutableUiState.update { it.copy(isEntryMissing = true) }
                         } else {
-                            // exercises-archive §8.5: упражнение записи
-                            // резолвится по id без фильтра архива (spec
+                            // Упражнение записи резолвится по id без фильтра
+                            // архива (exercises-archive §8.5, spec
                             // «Редактирование записи, упражнение которой
-                            // в архиве»); выбор живёт в форме, поэтому
-                            // переживает реактивную фильтрацию каталога.
+                            // в архиве»); выбор живёт в форме.
                             val selected = repository.getExercise(entry.exerciseId).getOrNull()
-                            originalExercise = selected
                             mutableUiState.update { state ->
                                 val prefilled = prefillState(state, entry)
                                 if (selected == null) prefilled else prefilled.copy(selectedExercise = selected)
@@ -143,20 +132,19 @@ class EntryCreateViewModel(
     }
 
     /**
-     * UI State экрана: реактивный каталог из репозитория, объединённый
-     * с изменяемым состоянием ввода и настройками видимости опциональных
-     * полей (entry-settings-screen, design D3). Производные поля
-     * (подстановка упражнения по `originalEntry.exerciseId`, `hasChanges`)
-     * считает [derivedState]; [save] читает [uiState] — экран и сохранение
-     * видят одно состояние.
+     * UI State экрана: изменяемое состояние ввода, объединённое с
+     * настройками видимости опциональных полей (entry-settings-screen,
+     * design D3). Производное поле `hasChanges` считает [derivedState];
+     * [save] читает [uiState] — экран и сохранение видят одно состояние.
+     * Каталога в состоянии нет (exercise-picker-screen 1.5): выбор
+     * упражнения уходит на отдельный экран-пикер.
      */
     val uiState: StateFlow<EntryCreateUiState> =
         combine(
-            repository.exercises(query = ""),
             dataStore.entryFieldVisibility,
             mutableUiState
-        ) { exercises, visibility, state ->
-            derivedState(state, exercises, visibility)
+        ) { visibility, state ->
+            derivedState(state, visibility)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(defaultSubscriptionTimeoutMs()),
@@ -190,6 +178,23 @@ class EntryCreateViewModel(
             mutableUiState.update { state ->
                 applyHistoryPreFill(state, requestedId, history)
             }
+        }
+    }
+
+    /**
+     * Выбирает упражнение, возвращённое экраном-пикером, по id
+     * (exercise-picker-screen): резолв через [WorkoutDataRepository.getExercise] —
+     * паттерн edit-init. Успех с упражнением → [onExerciseChange]
+     * (в create-режиме предзаполнение из истории работает как обычно);
+     * `success(null)`/failure — поле упражнения не меняется.
+     */
+    fun onExercisePicked(exerciseId: Long) {
+        viewModelScope.launch {
+            repository
+                .getExercise(exerciseId)
+                .onSuccess { exercise ->
+                    if (exercise != null) onExerciseChange(exercise)
+                }
         }
     }
 
@@ -301,42 +306,25 @@ class EntryCreateViewModel(
     }
 
     /**
-     * Производные поля состояния (design Decision 3/4): подстановка
-     * упражнения из каталога по `originalEntry.exerciseId` — пока не
-     * выбрано вручную и есть оригинал (покрывает оба порядка эмита
-     * каталога и `getEntry`); опции списка — активный каталог плюс
-     * архивное исходное упражнение записи (edit-режим, exercises-archive
-     * spec «Смена архивного упражнения — исходное остаётся в списке
-     * до сохранения»); `hasChanges` — черновик != оригинал.
+     * Производные поля состояния (design Decision 4): флаги видимости
+     * опциональных полей из DataStore (entry-settings-screen) и
+     * `hasChanges` — черновик != оригинал.
      */
     private fun derivedState(
         state: EntryCreateUiState,
-        exercises: List<Exercise>,
         visibility: Map<EntryField, Boolean>
     ): EntryCreateUiState {
         val original = originalEntry
-        val selected =
-            state.selectedExercise
-                ?: original?.let { orig -> exercises.firstOrNull { it.id == orig.exerciseId } }
-        // Исходное добавляется, только если его нет в активном каталоге
-        // (архивное); активное уже приходит из каталога — дубля нет.
-        val options =
-            exercises +
-                listOfNotNull(
-                    originalExercise?.takeIf { orig -> exercises.none { it.id == orig.id } }
-                )
-        val withSelected =
+        val withVisibility =
             state.copy(
-                exercises = options,
-                selectedExercise = selected,
                 isSetsFieldVisible = visibility[EntryField.SETS] ?: true,
                 isWeightFieldVisible = visibility[EntryField.WEIGHT] ?: true,
                 isDateFieldVisible = visibility[EntryField.DATE] ?: true,
                 isTimeFieldVisible = visibility[EntryField.TIME] ?: true,
                 isCommentFieldVisible = visibility[EntryField.COMMENT] ?: true
             )
-        val draft = draftOf(withSelected, original)
-        return withSelected.copy(
+        val draft = draftOf(withVisibility, original)
+        return withVisibility.copy(
             hasChanges = original != null && draft != null && draft != original
         )
     }

@@ -16,10 +16,19 @@ private typealias Category = SharedKit.Category
 struct ExerciseCreateScreen: View {
     @State private var viewModel: ExerciseCreateViewModel
     let onBackClick: () -> Void
+    /// Успешное сохранение — id упражнения (create — id вставки, edit —
+    /// id оригинала; design D5): навигация после создания из пикера
+    /// возвращает выбор сразу на форму записи (design D4).
+    let onSaved: (Int64) -> Void
 
-    init(viewModel: ExerciseCreateViewModel, onBackClick: @escaping () -> Void) {
+    init(
+        viewModel: ExerciseCreateViewModel,
+        onBackClick: @escaping () -> Void,
+        onSaved: @escaping (Int64) -> Void
+    ) {
         _viewModel = State(initialValue: viewModel)
         self.onBackClick = onBackClick
+        self.onSaved = onSaved
     }
 
     var body: some View {
@@ -30,7 +39,7 @@ struct ExerciseCreateScreen: View {
             onMeasuredByChange: { viewModel.onMeasuredByChange(measuredBy: $0) },
             onCommentChange: { viewModel.onCommentChange(text: $0) },
             onIconNumberChange: { viewModel.onIconNumberChange(iconNumber: $0) },
-            onSaveClick: { viewModel.save(onSaved: onBackClick) },
+            onSaveClick: { viewModel.save(onSaved: onSaved) },
             onBackClick: onBackClick
         )
     }

@@ -812,7 +812,7 @@ class RoomWorkoutDataRepositoryTest {
             val standardBefore =
                 database
                     .exerciseDao()
-                    .observeExercises("")
+                    .observeExercises()
                     .first()
                     .single { it.name == "Подтягивания" }
 
@@ -849,7 +849,7 @@ class RoomWorkoutDataRepositoryTest {
             val pullupsId =
                 database
                     .exerciseDao()
-                    .observeExercises("")
+                    .observeExercises()
                     .first()
                     .single { it.name == "Подтягивания" }
                     .id
@@ -957,7 +957,7 @@ class RoomWorkoutDataRepositoryTest {
             val standardId =
                 database
                     .exerciseDao()
-                    .observeExercises("")
+                    .observeExercises()
                     .first()
                     .single { it.name == "Подтягивания" }
                     .id
@@ -1625,6 +1625,42 @@ class RoomWorkoutDataRepositoryTest {
                 bySubstring.firstOrNull { it.id == archivedId }
             )
             assertNotNull(bySubstring.firstOrNull { it.name == "Подтягивания" })
+        }
+
+    /**
+     * Поиск по подстроке находит кириллицу в любом регистре: «под» →
+     * «Подтягивания», «ОТЖ» → «Отжимания» (exercise-picker-screen, design
+     * D2: SQL `LIKE … COLLATE NOCASE` сворачивает регистр только для
+     * ASCII, сопоставление подстроки — Kotlin-фильтр [RoomWorkoutDataRepository.exercises]).
+     */
+    @Test
+    fun exercises_substringSearch_matchesCyrillicInAnyCase() =
+        runBlocking {
+            // Given — «Подтягивания» из setUp; добавим «Отжимания»
+            repository
+                .addExercise(
+                    Exercise(
+                        id = 0L,
+                        name = "Отжимания",
+                        category = "PUSH",
+                        isCustom = true,
+                        comment = null,
+                        createdAt = 1L
+                    )
+                ).getOrThrow()
+
+            // When / Then — нижний регистр матчит название с заглавной буквой
+            assertEquals(
+                listOf("Подтягивания"),
+                repository.exercises("под").first().map { it.name }
+            )
+            // верхний регистр матчит название в нижнем регистре
+            assertEquals(
+                listOf("Отжимания"),
+                repository.exercises("ОТЖ").first().map { it.name }
+            )
+            // несуществующая подстрока — пустой результат
+            assertTrue(repository.exercises("зимбабве").first().isEmpty())
         }
 
     // Guard «последний активный» (prevent-from-archiving-all, tasks §2):

@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.myworkouts.R
-import com.myworkouts.domain.model.Exercise
 import com.myworkouts.domain.model.ExerciseMeasuredBy
 import com.myworkouts.ui.state.EntryCreateUiState
 import com.myworkouts.ui.viewmodel.EntryCreateViewModel
@@ -48,12 +47,16 @@ import java.time.LocalDate
  *
  * @param viewModel ViewModel экрана
  * @param onBackClick Навигация назад (закрытие экрана)
+ * @param onOpenPicker Открытие экрана выбора упражнения
+ *   (exercise-picker-screen); destination подключает пикер отдельным
+ *   пакетом — обязательная лямбда ловит пропущенный вызов компиляцией
  */
 @Composable
 fun EntryCreateScreen(
     viewModel: EntryCreateViewModel,
     onBackClick: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenPicker: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -61,7 +64,6 @@ fun EntryCreateScreen(
         state =
             EntryCreateScreenState(
                 uiState = uiState,
-                onExerciseChange = viewModel::onExerciseChange,
                 onSetsChange = viewModel::onSetsChange,
                 onRepsChange = viewModel::onRepsChange,
                 onDurationChange = viewModel::onDurationChange,
@@ -71,7 +73,8 @@ fun EntryCreateScreen(
                 onCommentChange = viewModel::onCommentChange,
                 onSaveClick = { viewModel.save(onSaved = onBackClick) },
                 onOpenSettings = onOpenSettings,
-                onBackClick = onBackClick
+                onBackClick = onBackClick,
+                onOpenPicker = onOpenPicker
             )
     )
 }
@@ -82,7 +85,6 @@ fun EntryCreateScreen(
  */
 internal data class EntryCreateScreenState(
     val uiState: EntryCreateUiState,
-    val onExerciseChange: (Exercise) -> Unit,
     val onSetsChange: (String) -> Unit,
     val onRepsChange: (String) -> Unit,
     val onDurationChange: (Int?) -> Unit,
@@ -92,7 +94,9 @@ internal data class EntryCreateScreenState(
     val onCommentChange: (String) -> Unit,
     val onSaveClick: () -> Unit,
     val onOpenSettings: () -> Unit,
-    val onBackClick: () -> Unit
+    val onBackClick: () -> Unit,
+    /** Открытие экрана выбора упражнения (exercise-picker-screen, 3.3). */
+    val onOpenPicker: () -> Unit = {}
 )
 
 /**
@@ -226,10 +230,11 @@ private fun EntryCreateForm(
                 .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        ExerciseDropdownField(
-            exercises = uiState.exercises,
+        // Выбор упражнения — на отдельном экране-пикере (exercise-picker-
+        // screen 3.3): поле показывает значение и открывает пикер
+        ExercisePickerField(
             selectedExercise = uiState.selectedExercise,
-            onExerciseChange = state.onExerciseChange
+            onOpenPicker = state.onOpenPicker
         )
 
         // Поля выполнения — только после выбора упражнения (design

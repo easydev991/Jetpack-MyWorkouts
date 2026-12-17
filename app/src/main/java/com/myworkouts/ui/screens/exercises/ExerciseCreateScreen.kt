@@ -73,13 +73,18 @@ import com.myworkouts.ui.viewmodel.ExerciseCreateViewModel
  *
  * @param viewModel ViewModel экрана
  * @param onBackClick Навигация назад (закрытие экрана)
+ * @param onSaved Сохранение прошло — id сохранённого упражнения
+ *   (exercise-picker-screen, design D5/D3: destination при запуске с
+ *   экрана выбора возвращает id форме записи); обязательная лямбда —
+ *   пропущенный вызов молча не закрыл бы экран после сохранения
  * @param modifier внешний модификатор
  */
 @Composable
 fun ExerciseCreateScreen(
     viewModel: ExerciseCreateViewModel,
     onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSaved: (Long) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -92,7 +97,7 @@ fun ExerciseCreateScreen(
                 onMeasuredByChange = viewModel::onMeasuredByChange,
                 onCommentChange = viewModel::onCommentChange,
                 onIconNumberChange = viewModel::onIconNumberChange,
-                onSaveClick = { viewModel.save(onSaved = onBackClick) },
+                onSaveClick = { viewModel.save(onSaved) },
                 onBackClick = onBackClick
             ),
         modifier = modifier

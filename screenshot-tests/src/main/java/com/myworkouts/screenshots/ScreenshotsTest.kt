@@ -300,19 +300,21 @@ class ScreenshotsTest {
     }
 
     /**
-     * Выбирает упражнение [optionText] в дропдауме и ждёт появления поля
-     * повторов (признак применившегося выбора). Опций в меню 13,
-     * «Отжимания» ниже первого экрана: клик по невидимому пункту
-     * применился через раз (ru — да, en — нет), поэтому пункт
-     * доскролливается в открытом меню (последний scrollable на экране —
-     * попап) и кликается видимым.
+     * Выбирает упражнение [optionText] на экране выбора упражнения
+     * (exercise-picker-screen 3.6) и ждёт появления поля повторов (признак
+     * применившегося выбора). Строк в списке 13, «Отжимания» ниже первого
+     * экрана: клик по невидимой строке не сработал бы, поэтому строка
+     * доскролливается в списке пикера (последний scrollable на экране —
+     * `LazyColumn` пикера) и кликается видимой.
      */
     private fun selectRepsExercise(optionText: String) {
+        // Клик по contentDescription оверлея поля (семантика readOnly-поля
+        // поглощена, design D10); substring — поле пустое, только лейбл
         composeTestRule
-            .onNodeWithText(context.getString(R.string.entry_field_exercise))
+            .onNodeWithContentDescription(context.getString(R.string.entry_field_exercise), substring = true)
             .performClick()
-        // Меню открыто: в дереве видны его пункты («Выпады» — среди
-        // первых, виден без скролла)
+        // Экран выбора открыт: в дереве видны его строки («Выпады» — среди
+        // первых, видна без скролла)
         waitFor(hasText(context.getString(R.string.exercise_lunges)))
         composeTestRule
             .onAllNodes(hasScrollAction())

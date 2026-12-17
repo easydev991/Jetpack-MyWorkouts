@@ -14,6 +14,7 @@ enum AppScreen: String {
     case EntryCreateScreen
     case EntryDetailScreen
     case EntrySettingsScreen
+    case ExercisePickerScreen
     case ExerciseCreateScreen
     case ExerciseDetailScreen
     case CategoryCreateScreen

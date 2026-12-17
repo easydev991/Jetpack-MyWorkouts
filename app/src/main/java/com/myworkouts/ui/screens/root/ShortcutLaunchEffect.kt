@@ -15,16 +15,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * MainActivity выполняется после построения графа — форма кладётся
  * поверх текущего стека (обычно main → entry_create, при старте с
  * другой вкладки — например main → exercises → entry_create). Guard
- * резолвера смотрит верх стека и предыдущий entry (`currentBackStackEntry`
- * + `previousBackStackEntry` — публичный API): форма не открывается
- * повторно, когда она наверху или когда над ней открыт экран настроек
- * записи (entry_settings). Публичный API не даёт обхода стека глубже
- * одного шага (чтение `currentBackStack` — RestrictedApi, Android Lint):
- * проверка более глубоких стеков (entry_create под третьим экраном)
- * утрачена — осознанное сужение. Эффект стартует после первой композиции, когда
- * NavHost уже выставил граф и стартовый destination. Флаг сбрасывается
- * сразу (re-arm на следующий шорткат), решение резолвера логируется
- * в аналитику тем же событием, что и FAB.
+ * резолвера смотрит ВЕСЬ стек через публичный
+ * `getBackStackEntry(Screen.EntryCreate.route)` (exercise-picker-screen,
+ * 3.5: прежняя проверка верха и предыдущего entry не видела форму под
+ * более глубокими экранами — например, под пикером упражнения; API
+ * бросает `IllegalArgumentException`, когда destination с таким route
+ * в стеке нет, поэтому проверка «формы в стеке» — try/catch). Эффект
+ * стартует после первой композиции, когда NavHost уже выставил граф и
+ * стартовый destination. Флаг сбрасывается сразу (re-arm на следующий
+ * шорткат), решение резолвера логируется в аналитику тем же событием,
+ * что и FAB.
  */
 @Composable
 internal fun ShortcutLaunchEffect(
@@ -37,8 +37,12 @@ internal fun ShortcutLaunchEffect(
             if (!requested) return@collect
             pendingAddWorkout.value = false
             val entryCreateOnStack =
-                navController.currentBackStackEntry?.destination?.route == Screen.EntryCreate.route ||
-                    navController.previousBackStackEntry?.destination?.route == Screen.EntryCreate.route
+                try {
+                    navController.getBackStackEntry(Screen.EntryCreate.route)
+                    true
+                } catch (_: IllegalArgumentException) {
+                    false
+                }
             val decision = resolve(entryCreateOnStack) ?: return@collect
             analyticsProvider.log(AnalyticsEvent.UserAction(decision))
             navController.navigate(Screen.EntryCreate.createRoute())

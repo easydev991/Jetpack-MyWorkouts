@@ -723,6 +723,23 @@
         }
       }
     },
+    "create_exercise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create exercise"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Создать упражнение"
+          }
+        }
+      }
+    },
     "dark" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2268,6 +2285,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось сохранить упражнение"
+          }
+        }
+      }
+    },
+    "exercise_selected" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрано"
           }
         }
       }

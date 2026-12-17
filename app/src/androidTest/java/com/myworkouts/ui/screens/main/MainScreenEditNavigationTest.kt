@@ -236,7 +236,8 @@ class MainScreenEditNavigationTest {
                                 )
                         ),
                     onBackClick = {},
-                    onOpenSettings = {}
+                    onOpenSettings = {},
+                    onOpenPicker = {}
                 )
             }
         }

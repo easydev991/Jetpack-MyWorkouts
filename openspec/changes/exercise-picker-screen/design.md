@@ -146,7 +146,10 @@ Android: `Scaffold` с `TopAppBar`
 стрелка «Назад», action-«лупа»), `LazyColumn` с `key = { it.id }`:
 строки `ExerciseIcon` (24dp, без tint, `contentDescription = null`) +
 название + галочка текущего выбора, последним элементом — контурная
-`OutlinedButton` «Создать упражнение» (иконка «+») на всю ширину.
+`OutlinedButton` «Создать упражнение» (иконка «+») на всю ширину с
+`navigationBarsPadding` (экран не-таб — NavigationBar снизу скрыт, без
+отступа кнопка прижимается к нижней грани; паттерн «Сохранить» форм —
+`SaveBottomBar`; общий для результатов поиска).
 Поиск: `rememberSearchBarState` + `ExpandedFullScreenSearchBar` (M3
 1.5.0) — поле с «назад»/очисткой, при непустом результате после
 результатов — та же контурная кнопка «Создать упражнение»

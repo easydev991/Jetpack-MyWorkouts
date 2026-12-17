@@ -48,12 +48,9 @@ private val previewTimeExercise =
         iconNumber = ExerciseIcons.PUSHUPS
     )
 
-private val previewCatalog = listOf(previewRepsExercise, previewTimeExercise)
-
 private fun previewScreenState(uiState: EntryCreateUiState): EntryCreateScreenState =
     EntryCreateScreenState(
         uiState = uiState,
-        onExerciseChange = {},
         onSetsChange = {},
         onRepsChange = {},
         onDurationChange = {},
@@ -63,7 +60,8 @@ private fun previewScreenState(uiState: EntryCreateUiState): EntryCreateScreenSt
         onCommentChange = {},
         onSaveClick = {},
         onOpenSettings = {},
-        onBackClick = {}
+        onBackClick = {},
+        onOpenPicker = {}
     )
 
 @Preview(showBackground = true, locale = "ru")
@@ -76,7 +74,7 @@ internal fun EntryCreateScreenContentPreview() {
                 // Упражнение не выбрано — поля выполнения скрыты
                 state =
                     previewScreenState(
-                        EntryCreateUiState(exercises = previewCatalog)
+                        EntryCreateUiState()
                     )
             )
             EntryCreateScreenContent(
@@ -84,7 +82,6 @@ internal fun EntryCreateScreenContentPreview() {
                 state =
                     previewScreenState(
                         EntryCreateUiState(
-                            exercises = previewCatalog,
                             selectedExercise = previewRepsExercise
                         )
                     )
@@ -94,7 +91,6 @@ internal fun EntryCreateScreenContentPreview() {
                 state =
                     previewScreenState(
                         EntryCreateUiState(
-                            exercises = previewCatalog,
                             selectedExercise = previewRepsExercise,
                             repsText = "10",
                             setsText = "3",
@@ -107,7 +103,6 @@ internal fun EntryCreateScreenContentPreview() {
                 state =
                     previewScreenState(
                         EntryCreateUiState(
-                            exercises = previewCatalog,
                             selectedExercise = previewTimeExercise,
                             durationSec = 60,
                             weightText = "7.5"
@@ -120,7 +115,6 @@ internal fun EntryCreateScreenContentPreview() {
                 state =
                     previewScreenState(
                         EntryCreateUiState(
-                            exercises = previewCatalog,
                             selectedExercise = previewRepsExercise,
                             setsText = "3",
                             repsText = "10",
@@ -146,7 +140,6 @@ internal fun EntryCreateScreenLongFormPreview() {
             state =
                 previewScreenState(
                     EntryCreateUiState(
-                        exercises = previewCatalog,
                         selectedExercise = previewRepsExercise,
                         setsText = "3",
                         repsText = "10",
@@ -167,20 +160,18 @@ internal fun EntryCreateScreenLongFormPreview() {
 @Preview(showBackground = true, locale = "ru")
 @Preview(uiMode = Configuration.UI_MODE_NIGHT_YES, showBackground = true, locale = "ru")
 @Composable
-internal fun ExerciseDropdownFieldPreview() {
+internal fun ExercisePickerFieldPreview() {
     JetpackMyWorkoutsTheme {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Не выбрано — плейсхолдер
-            ExerciseDropdownField(
-                exercises = previewCatalog,
+            // Не выбрано — плейсхолдер, поле-кнопка открывает пикер
+            ExercisePickerField(
                 selectedExercise = null,
-                onExerciseChange = {}
+                onOpenPicker = {}
             )
             // Выбрано REPS-упражнение
-            ExerciseDropdownField(
-                exercises = previewCatalog,
+            ExercisePickerField(
                 selectedExercise = previewRepsExercise,
-                onExerciseChange = {}
+                onOpenPicker = {}
             )
         }
     }
@@ -262,25 +253,22 @@ internal fun SaveBottomBarPreview() {
             // Всё заполнено — кнопка активна, подсказок нет
             PreviewSaveBottomBar(
                 EntryCreateUiState(
-                    exercises = previewCatalog,
                     selectedExercise = previewRepsExercise,
                     setsText = "3",
                     repsText = "10"
                 )
             )
             // Упражнение не выбрано — кнопка неактивна, подсказка выбрать
-            PreviewSaveBottomBar(EntryCreateUiState(exercises = previewCatalog))
+            PreviewSaveBottomBar(EntryCreateUiState())
             // REPS без повторов — подсказка заполнить
             PreviewSaveBottomBar(
                 EntryCreateUiState(
-                    exercises = previewCatalog,
                     selectedExercise = previewRepsExercise
                 )
             )
             // Подходы очищены — подсказка заполнить подходы
             PreviewSaveBottomBar(
                 EntryCreateUiState(
-                    exercises = previewCatalog,
                     selectedExercise = previewRepsExercise,
                     repsText = "10",
                     setsText = ""
@@ -292,7 +280,6 @@ internal fun SaveBottomBarPreview() {
             // Ошибка сохранения — сообщение под кнопкой
             PreviewSaveBottomBar(
                 EntryCreateUiState(
-                    exercises = previewCatalog,
                     selectedExercise = previewRepsExercise,
                     setsText = "3",
                     repsText = "10",

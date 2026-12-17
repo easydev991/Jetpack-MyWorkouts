@@ -126,10 +126,13 @@ class ExerciseCreateViewModel(
      * [WorkoutDataRepository.updateExercise] с `id`/`createdAt`/`isCustom`
      * оригинала, в режиме создания — [WorkoutDataRepository.addExercise]
      * как пользовательское (`isCustom = true`, `createdAt` — момент
-     * сохранения, design Decision 7). Успех → [onSaved] (навигация назад),
-     * провал → [ExerciseCreateUiState.isSaveError], экран открыт.
+     * сохранения, design Decision 7). Успех → [onSaved] с id упражнения:
+     * создание — id вставки из репозитория, редактирование — id оригинала
+     * (exercise-picker-screen: возврат на форму записи с сохранённым
+     * упражнением); провал → [ExerciseCreateUiState.isSaveError], экран
+     * открыт.
      */
-    fun save(onSaved: () -> Unit) {
+    fun save(onSaved: (Long) -> Unit) {
         val state = uiState.value
         if (!state.canSave) return
         val original = originalExercise
@@ -140,10 +143,14 @@ class ExerciseCreateViewModel(
         val action = if (original != null) UserActionType.EDIT else UserActionType.CREATE
         analyticsProvider.log(AnalyticsEvent.UserAction(action))
         viewModelScope.launch {
-            val result =
-                if (original != null) repository.updateExercise(exercise) else repository.addExercise(exercise)
-            result
-                .onSuccess { onSaved() }
+            val savedId: Result<Long> =
+                if (original != null) {
+                    repository.updateExercise(exercise).map { original.id }
+                } else {
+                    repository.addExercise(exercise)
+                }
+            savedId
+                .onSuccess { onSaved(it) }
                 .onFailure { mutableUiState.update { it.copy(isSaveError = true) } }
         }
     }

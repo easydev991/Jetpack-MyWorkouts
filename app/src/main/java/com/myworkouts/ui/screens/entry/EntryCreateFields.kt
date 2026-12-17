@@ -1,5 +1,7 @@
 package com.myworkouts.ui.screens.entry
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -31,10 +33,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import com.myworkouts.R
 import com.myworkouts.domain.model.Exercise
-import com.myworkouts.ui.icons.ExerciseIcon
 import com.myworkouts.ui.util.formatDurationResource
 import java.time.Instant
 import java.time.LocalDate
@@ -52,61 +57,43 @@ private const val DURATION_MAX_SEC: Int = 3600
 private const val DURATION_STEP_SEC: Int = 5
 
 /**
- * Выпадающий список упражнений каталога (`ExposedDropdownMenuBox`).
- * Каждая опция показывает иконку упражнения в `leadingIcon` по общим
- * правилам [ExerciseIcon] (exercise-icon-display); опция упражнения
- * без известного номера — только текст.
+ * Поле «Упражнение» — readOnly-поле-кнопка (exercise-picker-screen 3.3):
+ * каталог уехал на экран-пикер, поле показывает значение и открывает
+ * его. Паттерн [DateField] изнутри наружу: внутренний `BasicTextField`
+ * readOnly-поля поглощает тапы, поэтому кликабельная цель ложится
+ * поверх всего поля.
+ *
+ * A11y (design D10): единственный узел для TalkBack — кликабельный
+ * оверлей (Role.Button в [clickable]) с полным лейблом «значение +
+ * „Упражнение“»; внутреннее поле глотает свою семантику
+ * (`clearAndSetSemantics`), иначе readOnly-текст и лейбл дают лишние
+ * неактивируемые стопы с тем же текстом.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ExerciseDropdownField(
-    exercises: List<Exercise>,
+internal fun ExercisePickerField(
     selectedExercise: Exercise?,
-    onExerciseChange: (Exercise) -> Unit
+    onOpenPicker: () -> Unit
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = it }
-    ) {
+    val label = stringResource(R.string.entry_field_exercise)
+    Box(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
-            value = selectedExercise?.name ?: "",
+            value = selectedExercise?.name.orEmpty(),
             onValueChange = {},
             readOnly = true,
-            label = { Text(stringResource(R.string.entry_field_exercise)) },
+            label = { Text(label) },
             placeholder = { Text(stringResource(R.string.entry_hint_select_exercise)) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
+        )
+        Box(
             modifier =
                 Modifier
-                    .fillMaxWidth()
-                    .menuAnchor(
-                        type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
-                        enabled = true
-                    )
-        )
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            exercises.forEach { exercise ->
-                DropdownMenuItem(
-                    text = { Text(exercise.name) },
-                    // Иконка опции по общим правилам ExerciseIcon
-                    // (exercise-icon-display): известный номер — иконка
-                    // 24dp в leadingIcon, `null`/неизвестный — только
-                    // текст (слот не занимает места).
-                    leadingIcon =
-                        exercise.iconNumber?.let { iconNumber ->
-                            { ExerciseIcon(iconNumber = iconNumber) }
-                        },
-                    onClick = {
-                        onExerciseChange(exercise)
-                        expanded = false
+                    .matchParentSize()
+                    .clickable(onClick = onOpenPicker, role = Role.Button)
+                    .semantics {
+                        contentDescription =
+                            selectedExercise?.let { "${it.name}, $label" } ?: label
                     }
-                )
-            }
-        }
+        )
     }
 }
 

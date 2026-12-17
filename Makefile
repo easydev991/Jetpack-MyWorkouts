@@ -229,17 +229,26 @@ screenshots-en: ; $(MAKE) screenshots LOCALES=en-US
 # в SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/ ДО первого запуска: без него
 # приложение падает на старте (сборка при этом проходит).
 # Канонические симуляторы (design D7): ищутся по имени; если на машине
-# нет — создаются с тем же именем по актуальным devicetypes/runtime
+# нет — создаются с тем же именем по актуальным devicetypes/runtime.
+# Канонический runtime — iOS 27.0: на машине бывает несколько симов
+# с одним именем и разными рантаймами, «первый по имени» может оказаться
+# 17.5, где часть UI-тестов нестабильна
+IOS_SIM_OS := 27.0
 IOS_SIM_IPHONE_NAME := iPhone 11
 IOS_SIM_IPAD_NAME := iPad Pro 11-inch (M5)
 
-# Печатает UDID симулятора с именем $(1); при отсутствии создаёт его
-# (devicetype по имени, последний iOS-runtime)
+# Печатает UDID симулятора с именем $(1) на каноническом runtime
+# $(IOS_SIM_OS) (блок «-- iOS 27.0 --» группированного списка); при
+# отсутствии создаёт его (devicetype по имени, канонический runtime,
+# при его отсутствии — последний iOS-runtime)
 define resolve_sim_udid
-udid=$$(xcrun simctl list devices available | grep -F "$(1) (" | sed -E 's/.*\(([A-F0-9-]{36})\).*/\1/' | head -n1); \
+udid=$$(xcrun simctl list devices available | awk '/^-- iOS $(IOS_SIM_OS) --/{f=1;next} /^-- /{f=0} f' | grep -F "$(1) (" | sed -E 's/.*\(([A-F0-9-]{36})\).*/\1/' | head -n1); \
 if [ -z "$$udid" ]; then \
 	devtype=$$(xcrun simctl list devicetypes | grep -F "$(1) (" | awk '{print $$NF}' | head -n1); \
-	runtime=$$(xcrun simctl list runtimes | grep '^iOS' | tail -n1 | awk '{print $$NF}'); \
+	runtime=$$(xcrun simctl list runtimes | grep '^iOS' | grep -F "$(IOS_SIM_OS)" | tail -n1 | awk '{print $$NF}'); \
+	if [ -z "$$runtime" ]; then \
+		runtime=$$(xcrun simctl list runtimes | grep '^iOS' | tail -n1 | awk '{print $$NF}'); \
+	fi; \
 	udid=$$(xcrun simctl create "$(1)" "$$devtype" "$$runtime"); \
 fi; \
 printf '%s\n' "$$udid"
@@ -264,7 +273,9 @@ ios-build:
 
 ## ios-test: Тесты iOS: unit (Swift Testing) + UI (XCUITest) на канонических симуляторах iPhone 11 и iPad Pro 11-inch (M5) из design D7
 ios-test: ios-build
-	@for udid in $$(`$(IOS_SIM_IPHONE_UDID)`) $$(`$(IOS_SIM_IPAD_UDID)`); do \
+	@iphone_udid=`$(IOS_SIM_IPHONE_UDID)`; \
+	ipad_udid=`$(IOS_SIM_IPAD_UDID)`; \
+	for udid in $$iphone_udid $$ipad_udid; do \
 		printf "$(YELLOW)iOS-тесты на симуляторе $$udid...$(RESET)\n"; \
 		xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -sdk iphonesimulator -destination "platform=iOS Simulator,id=$$udid" test || exit 1; \
 	done; \

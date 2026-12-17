@@ -66,8 +66,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * пересчитывает каталог через реактивный `Flow`: упражнения с
  * `isArchived = true` отфильтровываются из `exercises()` (паттерн
  * `WHERE is_archived = 0` в реальном Room-SQL — exercises-archive §2.4).
- * Это позволяет тесту §8.1 имитировать сценарий «выбранное X
- * заархивировали во время открытия экрана».
  */
 private class FakeWorkoutDataRepository(
     exercises: List<Exercise>
@@ -127,7 +125,11 @@ private class FakeWorkoutDataRepository(
 
     override suspend fun deleteExercise(id: Long): Result<Unit> = Result.success(Unit)
 
+    /** Настраиваемый провал `getExercise` (`null` — успех с упражнением из каталога). */
+    var getExerciseError: Throwable? = null
+
     override suspend fun getExercise(id: Long): Result<Exercise?> {
+        getExerciseError?.let { return Result.failure(it) }
         val match = allExercises.value.firstOrNull { it.id == id }
         return Result.success(match)
     }
@@ -488,25 +490,20 @@ class EntryCreateViewModelTest {
         }
 
     @Test
-    fun initial_state_should_load_catalog_prefill_sets_and_disable_save() =
+    fun initial_state_should_prefill_sets_and_disable_save() =
         runTest(testDispatcher) {
             // Given
             val viewModel = createViewModel()
             val expectedNow =
                 Instant.ofEpochMilli(fixedNowMillis).atZone(ZoneId.systemDefault())
 
-            // When — подписка активирует WhileSubscribed, каталог доезжает
-            // из MutableStateFlow через combine
+            // When — подписка активирует WhileSubscribed, состояние доезжает
+            // через combine
             backgroundScope.launch { viewModel.uiState.collect { } }
             advanceUntilIdle()
 
             // Then
             val state = viewModel.uiState.value
-            assertEquals(
-                listOf(repsExercise, timeExercise, repsExercise2),
-                state.exercises,
-                "Каталог должен быть загружен из репозитория"
-            )
             assertEquals(
                 expectedNow.toLocalDate(),
                 state.date,
@@ -525,6 +522,9 @@ class EntryCreateViewModelTest {
             assertEquals("1", state.setsText, "Поле подходов префиллено единицей")
             assertFalse(state.canSave, "Без выбранного упражнения canSave = false")
             assertNull(state.selectedExercise, "Упражнение изначально не выбрано")
+            // Каталога в состоянии нет (exercise-picker-screen 1.5): выбор
+            // упражнения ушел на отдельный экран-пикер; фильтрация архивных —
+            // контракт репозитория (задача 1.0)
         }
 
     @Test
@@ -926,7 +926,7 @@ class EntryCreateViewModelTest {
 
             // Then — форма предзаполнена, упражнение подставлено из каталога
             val state = viewModel.uiState.value
-            assertEquals(repsExercise, state.selectedExercise, "Упражнение подставлено из каталога по exerciseId")
+            assertEquals(repsExercise, state.selectedExercise, "Упражнение подставлено по exerciseId через getExercise")
             assertEquals("3", state.setsText, "Подходы предзаполнены")
             assertEquals("10", state.repsText, "Повторы предзаполнены")
             assertEquals("12.5", state.weightText, "Доп. вес предзаполнен")
@@ -1289,71 +1289,17 @@ class EntryCreateViewModelTest {
             }
         }
 
-    // ---------- §8.1 exercises-archive: фильтрация архивных упражнений ----------
-
-    /**
-     * `selectedExercise = X` и каталог содержит X; после
-     * `fakeRepository.setArchived(X.id, true)` VM-`uiState.exercises`
-     * реактивно обновляется и НЕ содержит X; `selectedExercise` остаётся
-     * равным X (form-state не пересчитывается из каталога —
-     * exercises-archive spec «Выбранное упражнение оказалось в архиве
-     * между открытием и сохранением»).
-     *
-     * Использует существующий `FakeWorkoutDataRepository` с override
-     * `setArchived` (обновляет `archivedIds` → реактивная фильтрация
-     * `exercises()` через `combine`).
-     */
-    @Test
-    fun selected_exercise_when_archived_in_repository_then_excluded_from_catalog_but_selection_kept() =
-        runTest(testDispatcher) {
-            // Given — выбран X в форме (открытие экрана)
-            val viewModel = createViewModel()
-            backgroundScope.launch { viewModel.uiState.collect { } }
-            advanceUntilIdle()
-            viewModel.onExerciseChange(repsExercise)
-            advanceUntilIdle()
-            assertEquals(
-                repsExercise,
-                viewModel.uiState.value.selectedExercise,
-                "Предусловие: X выбран"
-            )
-            assertTrue(
-                viewModel.uiState.value.exercises
-                    .contains(repsExercise),
-                "Предусловие: X в каталоге"
-            )
-
-            // When — пользователь заархивировал X через long-press на
-            // `ExercisesScreen` (race между открытием и сохранением)
-            repository.setArchived(repsExercise.id, true)
-            advanceUntilIdle()
-
-            // Then — каталог реактивно обновился: X больше нет в списке
-            assertFalse(
-                viewModel.uiState.value.exercises
-                    .contains(repsExercise),
-                "Архивное упражнение X отфильтровано из каталога (WHERE is_archived = 0)"
-            )
-
-            // Then — `selectedExercise` остаётся равным X (form-state не
-            // пересчитывается из каталога; UI не падает, выбор сохраняется)
-            assertEquals(
-                repsExercise,
-                viewModel.uiState.value.selectedExercise,
-                "selectedExercise остаётся X даже после архивации"
-            )
-        }
-
     // ---------- §8.4 exercises-archive (багфикс): редактирование записи,
     // упражнение которой уже в архиве ----------
 
     /**
      * Edit-режим, упражнение записи X заархивировано ДО открытия экрана:
-     * `selectedExercise` резолвится в X (по `exerciseId` без фильтра
-     * архива), X — доступная опция выпадающего списка; сохранение требует
-     * изменений (инвариант edit-режима), после изменения подходов запись
-     * сохраняется с тем же `exerciseId = X.id` (spec «Редактирование
-     * записи, упражнение которой в архиве»).
+     * `selectedExercise` резолвится в X (по `exerciseId` через `getExercise`
+     * без фильтра архива); сохранение требует изменений (инвариант
+     * edit-режима), после изменения подходов запись сохраняется с тем же
+     * `exerciseId = X.id` (spec «Редактирование записи, упражнение которой
+     * в архиве»). Фильтрация архивных из каталога — контракт репозитория
+     * (задача 1.0), покрыта на уровне `RoomWorkoutDataRepository`.
      */
     @Test
     fun edit_mode_when_entry_exercise_archived_before_open_then_field_shows_it_and_save_after_change() =
@@ -1365,25 +1311,15 @@ class EntryCreateViewModelTest {
             backgroundScope.launch { viewModel.uiState.collect { } }
             advanceUntilIdle()
 
-            // Then — упражнение записи отображается в поле и доступно в списке
+            // Then — упражнение записи отображается в поле выбора
             assertEquals(
                 repsExercise,
                 viewModel.uiState.value.selectedExercise,
-                "Упражнение архивной записи X отображается в поле выбора"
-            )
-            assertTrue(
-                viewModel.uiState.value.exercises
-                    .contains(repsExercise),
-                "Архивное X — доступная опция списка в режиме правки записи"
+                "Упражнение архивной записи X резолвится по exerciseId без фильтра архива"
             )
             assertFalse(
                 viewModel.uiState.value.canSave,
                 "Без изменений кнопка сохранения неактивна (инвариант edit-режима)"
-            )
-            assertTrue(
-                viewModel.uiState.value.exercises
-                    .contains(repsExercise),
-                "Архивное X — доступная опция списка в режиме правки записи"
             )
 
             // When — изменены подходы
@@ -1401,60 +1337,6 @@ class EntryCreateViewModelTest {
             val saved = checkNotNull(repository.updatedEntry) { "updateEntry должен быть вызван" }
             assertTrue(savedCalled, "Успешное сохранение вызывает onSaved")
             assertEquals(originalEntry.id, saved.id, "Сохраняется исходная запись")
-            assertEquals(repsExercise.id, saved.exerciseId, "exerciseId остаётся X.id")
-        }
-
-    /**
-     * Edit-режим, X заархивирован: смена упражнения на активное Y
-     * не убирает X из списка опций (исходное упражнение записи доступно
-     * до сохранения); возврат к X возможен, сохранение после изменения
-     * полей пишет запись с `exerciseId = X.id` (spec «Смена архивного
-     * упражнения — исходное остаётся в списке до сохранения»).
-     */
-    @Test
-    fun edit_mode_when_archived_exercise_changed_then_original_stays_in_options() =
-        runTest(testDispatcher) {
-            // Given — X в архиве, запись с X открыта на правку
-            repository.setArchived(repsExercise.id, true)
-            repository.entryById = originalEntry
-            val viewModel = createViewModel(entryId = originalEntry.id)
-            backgroundScope.launch { viewModel.uiState.collect { } }
-            advanceUntilIdle()
-
-            // When — смена на активное Y
-            viewModel.onExerciseChange(timeExercise)
-            advanceUntilIdle()
-
-            // Then — исходное X остаётся опцией списка
-            assertEquals(timeExercise, viewModel.uiState.value.selectedExercise, "Выбран Y")
-            assertTrue(
-                viewModel.uiState.value.exercises
-                    .contains(repsExercise),
-                "Исходное архивное X остаётся в списке опций после смены на Y"
-            )
-
-            // When — возврат к X
-            viewModel.onExerciseChange(repsExercise)
-            advanceUntilIdle()
-
-            // Then — возврат возможен
-            assertEquals(
-                repsExercise,
-                viewModel.uiState.value.selectedExercise,
-                "Исходное X возвращается как выбор формы"
-            )
-
-            // When — восстановлен erased переходом X→Y→X повторы,
-            // изменены подходы, сохранение
-            viewModel.onRepsChange("10")
-            viewModel.onSetsChange("4")
-            advanceUntilIdle()
-            assertTrue(viewModel.uiState.value.canSave, "После изменения canSave = true")
-            viewModel.save { }
-            advanceUntilIdle()
-
-            // Then — запись сохранена с exerciseId = X.id
-            val saved = checkNotNull(repository.updatedEntry) { "updateEntry должен быть вызван" }
             assertEquals(repsExercise.id, saved.exerciseId, "exerciseId остаётся X.id")
         }
 
@@ -1791,6 +1673,91 @@ class EntryCreateViewModelTest {
                 "12.5",
                 viewModel.uiState.value.weightText,
                 "В режиме редактирования вес остаётся из записи, не подменяется историей"
+            )
+        }
+
+    // ---------- exercise-picker-screen: onExercisePicked ----------
+
+    /**
+     * Пикер вернул id: упражнение резолвится через `getExercise` и
+     * передаётся в `onExerciseChange`; в create-режиме предзаполнение
+     * из истории работает как обычно (exercise-picker-screen 1.4).
+     */
+    @Test
+    fun on_exercise_picked_when_exercise_resolved_then_selected_with_history_prefill() =
+        runTest(testDispatcher) {
+            // Given — у «Отжиманий» история с 15 повторами
+            repository.historyByExerciseId =
+                mapOf(
+                    repsExercise2.id to
+                        listOf(historyEntry(exerciseId = repsExercise2.id, reps = 15))
+                )
+            val viewModel = createViewModel()
+            backgroundScope.launch { viewModel.uiState.collect { } }
+            advanceUntilIdle()
+
+            // When — пикер вернул только id, а не объект Exercise
+            viewModel.onExercisePicked(repsExercise2.id)
+            advanceUntilIdle()
+
+            // Then — резолв по id → onExerciseChange → предзаполнение из истории
+            val state = viewModel.uiState.value
+            assertEquals(
+                repsExercise2,
+                state.selectedExercise,
+                "Упражнение резолвится через getExercise по id"
+            )
+            assertEquals(
+                "15",
+                state.repsText,
+                "Предзаполнение из истории работает как при обычном onExerciseChange"
+            )
+        }
+
+    /** `getExercise` → success(null): id нет в каталоге — поле не меняется. */
+    @Test
+    fun on_exercise_picked_when_exercise_missing_then_field_unchanged() =
+        runTest(testDispatcher) {
+            // Given — выбрано repsExercise
+            val viewModel = createViewModel()
+            backgroundScope.launch { viewModel.uiState.collect { } }
+            advanceUntilIdle()
+            viewModel.onExerciseChange(repsExercise)
+            advanceUntilIdle()
+
+            // When — пикер вернул id без упражнения в репозитории
+            viewModel.onExercisePicked(404L)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                repsExercise,
+                viewModel.uiState.value.selectedExercise,
+                "success(null) — поле упражнения не меняется"
+            )
+        }
+
+    /** `getExercise` → failure: поле упражнения не меняется. */
+    @Test
+    fun on_exercise_picked_when_get_exercise_fails_then_field_unchanged() =
+        runTest(testDispatcher) {
+            // Given — выбрано repsExercise, репозиторий падает на чтении
+            repository.getExerciseError = IllegalStateException("БД недоступна")
+            val viewModel = createViewModel()
+            backgroundScope.launch { viewModel.uiState.collect { } }
+            advanceUntilIdle()
+            viewModel.onExerciseChange(repsExercise)
+            advanceUntilIdle()
+
+            // When
+            viewModel.onExercisePicked(repsExercise2.id)
+            advanceUntilIdle()
+
+            // Then
+            assertEquals(
+                repsExercise,
+                viewModel.uiState.value.selectedExercise,
+                "failure getExercise — поле упражнения не меняется"
             )
         }
 

@@ -91,6 +91,12 @@
     <string name="entry_confirm_close_dialog_title">Close?</string>
     <string name="entry_confirm_close_dialog_message">Unsaved changes will be lost</string>
     <string name="entry_confirm_close">Close</string>
+    <!-- Exercise picker screen (exercise picker) -->
+    <string name="create_exercise">Create exercise</string>
+    <string name="search_no_results">Nothing found</string>
+    <string name="search">Search</string>
+    <string name="clear">Clear</string>
+    <string name="exercise_selected">Selected</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="entry_duration_minutes_short">min</string>
