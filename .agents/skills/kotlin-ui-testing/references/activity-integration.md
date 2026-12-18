@@ -5,10 +5,14 @@
 прогоне — **in-memory**: кастомный `MyWorkoutsTestRunner` до
 `Application.onCreate` ставит `useInMemoryDatabase`, lazy `database`
 ветвится на `WorkoutDatabaseFactory.createInMemory` (тот же
-seedCallback со стандартным набором). Тесты не зависят от состояния БД
+seedCallback со стандартным набором). Preferences-DataStore обоих
+сторов (`appearance_prefs`, `review_counters`) в прогоне — тоже
+temp-файлы (`cacheDir/datastore-test-<UUID>/` под property
+`myworkouts.testDatastore`), production-файлы `filesDir/datastore/`
+не создаются. Тесты не зависят от состояния БД
 эмулятора и не оставляют данных в production-БД; гвард переключения —
-`InMemoryDatabaseSmokeTest` (файл БД отсутствует при запущенной
-Activity).
+`InMemoryDatabaseSmokeTest` (файл БД и production-файлы сторов
+отсутствуют при запущенной Activity).
 
 Таких тестов в проекте тринадцать:
 `EntryListLiveUpdateIntegrationTest`, `ExerciseCreateLiveUpdateIntegrationTest`,
@@ -133,6 +137,11 @@ class ExerciseCreateLiveUpdateIntegrationTest {
 - `createAndroidComposeRule<MainActivity>()` — реальная Activity
 - БД приложения в прогоне — in-memory (`MyWorkoutsTestRunner` ставит
   флаг до `Application.onCreate`)
+- DataStore обоих сторов (`appearance_prefs`, `review_counters`) в
+  прогоне — temp-файлы `cacheDir/datastore-test-<UUID>/` под property
+  `myworkouts.testDatastore`; production-файлы `filesDir/datastore/`
+  не создаются (гвард `InMemoryDatabaseSmokeTest` проверяет и их
+  отсутствие)
 - Вставка идёт через process-singleton `app.repository` — тот же
   инстанс, что читает UI: один `InvalidationTracker` доставляет
   обновление списка без перезапуска Activity; вторые файловые

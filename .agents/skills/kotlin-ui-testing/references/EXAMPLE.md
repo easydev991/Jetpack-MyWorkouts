@@ -347,9 +347,10 @@ class RoomWorkoutDataRepositoryTest {
 ## Тест с реальной MainActivity (живое обновление через WhileSubscribed)
 
 `ExerciseCreateLiveUpdateIntegrationTest.kt` — тест
-с реальной `MainActivity` и **production-БД** (не in-memory;
-production-БД также у `EntryListLiveUpdateIntegrationTest` и
-`RootScreenTest`):
+с реальной `MainActivity` и полным стеком приложения; БД приложения
+в прогоне — **in-memory** (кастомный `MyWorkoutsTestRunner` ставит
+`useInMemoryDatabase` до `Application.onCreate`; то же у
+`EntryListLiveUpdateIntegrationTest` и `RootScreenTest`):
 проверяет, что `WhileSubscribed(5000)` корректно доставляет
 invalidation после паузы > 5 с. Сокращённый скелет (тело хелпера
 `insertExerciseIntoAppDatabase()` + проверка включённой вкладки
@@ -414,13 +415,11 @@ class ExerciseCreateLiveUpdateIntegrationTest {
 }
 ```
 
-> Это исключение из правила «in-memory». Реальная БД нужна
-> потому, что `MainActivity` поднимает DI с собственным
-> `WorkoutDatabase.create(context, ...)` — подменить его на
-> in-memory в этом тесте нельзя без переписывания DI (то же
-> относится к `EntryListLiveUpdateIntegrationTest` и
-> `RootScreenTest`). Для DAO/репозиторий-тестов — in-memory
-> обязателен.
+> Подмена DI не нужна: БД приложения в прогоне in-memory
+> (`MyWorkoutsTestRunner` → `useInMemoryDatabase`), тест пишет
+> через общий репозиторий процесса (`app.repository`). До
+> перевода full-stack тестов на in-memory БД эти тесты
+> работали на production-БД приложения.
 >
 > Канонический разбор (полный `insertExerciseIntoAppDatabase()`
 > с `Room.databaseBuilder(... DATABASE_NAME)` и guard

@@ -175,7 +175,8 @@ iosArm64/iosSimulatorArm64). Source sets: commonMain (33 файла
 - `data/preferences/` — `AppSettingsDataStore`/`ReviewCountersDataStore`
   на `PreferenceDataStoreFactory`; expect-путь — `DataStorePath`
   (androidMain — делегат `preferencesDataStoreFile`, иначе настройки
-  пользователей сбросятся; iosMain — NSDocumentDirectory).
+  пользователей сбросятся; в инструментальном прогоне androidTest —
+  temp-каталог `cacheDir`; iosMain — NSDocumentDirectory).
 - `data/repository/` — `RoomWorkoutDataRepository` (порт
   `WorkoutDataRepository`; транзакции/время — общий KMP-API,
   дискриминация SQLite-констрейнтов — expect/actual
@@ -211,7 +212,10 @@ VM собираются в `RootScreen`.
 Full-stack UI-тесты (`createAndroidComposeRule<MainActivity>`)
 исполняются на in-memory БД приложения: `MyWorkoutsTestRunner`
 переключает `database` до `Application.onCreate`, сид — только через
-process-singleton `app.repository`; файловые data-layer фикстуры
+process-singleton `app.repository`; preferences-DataStore обоих
+сторов в прогоне — temp-файлы `cacheDir` под property
+`myworkouts.testDatastore` (production-файлы `filesDir/datastore/`
+не создаются); файловые data-layer фикстуры
 (`WorkoutDatabaseTest`, `MigrationTest`) — исключение, проверяют
 файловый путь и миграции (навык `kotlin-ui-testing`).
 

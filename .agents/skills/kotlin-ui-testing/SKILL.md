@@ -39,6 +39,12 @@ description: >
   на in-memory БД — `MyWorkoutsTestRunner` до `Application.onCreate`
   ставит `useInMemoryDatabase`, lazy `database` ветвится на
   `createInMemory`; гвард переключения — `InMemoryDatabaseSmokeTest`.
+  Preferences-DataStore в прогоне тоже герметичен: оба стора
+  (`appearance_prefs`, `review_counters`) живут на temp-файлах
+  `cacheDir/datastore-test-<UUID>/` под property `myworkouts.testDatastore`,
+  которое ставит тот же `MyWorkoutsTestRunner`; production-файлы
+  `filesDir/datastore/*.preferences_pb` не создаются — тот же гвард
+  проверяет и их отсутствие.
   Сид — только через process-singleton `app.repository`; вторые
   файловые инстансы БД (`Room.databaseBuilder` с именем БД приложения)
   в full-stack тестах запрещены. Room DAO/репозиторий без
