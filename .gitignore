@@ -142,6 +142,9 @@ proguard/
 !fastlane/metadata/android/**/*.png
 !fastlane/screenshots/**/*.png
 
+# PNG-ассеты asset-каталогов iOS (иконка, лого лонч-скрина)
+!SwiftUI-MyWorkouts/**/Assets.xcassets/**/*.png
+
 # Android Studio backup
 *.bak
 
