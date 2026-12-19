@@ -323,6 +323,26 @@ fastlane:
 	@printf "$(YELLOW)Запуск меню команд fastlane...$(RESET)\n"
 	$(BUNDLE_EXEC) fastlane
 
+# bundle outdated выходит с кодом 1 и при наличии обновлений, и при ошибке, а старый
+# bundler пишет текст ошибки в stdout — обновление подтверждает только строка
+# parseable "fastlane (newest ...)". stderr не прячем: там прогресс и текст ошибки.
+## update_fastlane: Обновить только fastlane и его зависимости
+update_fastlane:
+	@printf "$(YELLOW)Проверка обновлений fastlane (bundle outdated, до пары минут)...$(RESET)\n"; \
+	txt="$$( $(BUNDLE_EXEC) bundle outdated fastlane --parseable)"; status=$$?; \
+	txt="$$(printf '%s\n' "$$txt" | grep .)"; \
+	if printf '%s\n' "$$txt" | grep -q '^fastlane (newest '; then \
+		printf "$(YELLOW)Есть обновления: %s$(RESET)\n" "$$txt"; \
+		printf "$(YELLOW)Обновление fastlane (bundle update)...$(RESET)\n"; \
+		$(BUNDLE_EXEC) bundle update fastlane || exit $$?; \
+		printf "$(GREEN)fastlane обновлён до версии %s вместе с зависимостями. Не забудьте закоммитить новый Gemfile.lock!$(RESET)\n" "$$(grep '^ *fastlane (' Gemfile.lock | head -1 | awk -F'[()]' '{print $$2}')"; \
+	elif [ "$$status" -ne 0 ]; then \
+		printf "$(RED)bundle outdated завершился с ошибкой (exit $$status)%s$(RESET)\n" "$${txt:+: $$txt}"; \
+		exit 1; \
+	else \
+		printf "$(GREEN)Обновлений нет, fastlane %s$(RESET)\n" "$$(grep '^ *fastlane (' Gemfile.lock | head -1 | awk -F'[()]' '{print $$2}')"; \
+	fi
+
 ## scripts-test: Запуск unit-тестов Python-скриптов
 scripts-test:
 	python3 -m unittest discover -s scripts -p "*_test.py"
@@ -615,4 +635,4 @@ setup_git_hooks:
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test test-one test-kmp guard guard_domain guard_conventions scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _restore_animations _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab
+.PHONY: help build clean test test-one test-kmp guard guard_domain guard_conventions scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _restore_animations _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab update_fastlane
