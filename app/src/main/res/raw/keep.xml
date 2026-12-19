@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Ресурсы, доступ к которым идёт только динамически через
+  resources.getIdentifier (StandardExercises.android.kt резолвит
+  ключи шаблона упражнений): resource shrinker не видит таких
+  ссылок и вырезает строки в release — getIdentifier возвращает 0,
+  краш при запуске (прецедент build 18). Шаблон держит все ключи
+  exercise_*.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/exercise_*" />
