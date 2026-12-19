@@ -135,6 +135,14 @@ source set по файлу), `make test-kmp` (гейт `:shared`: JVM + iOS со
   `data`/`crash`/`analytics`/`ui`/`navigation`/`di`/`R`/`BuildConfig` —
   ловит guard-тест `DomainPurityTest`; при регрессии падение — карта
   работ.
+- **Динамические ресурсы** — `resources.getIdentifier` невидим resource
+  shrinker'у release-сборки: каждый динамически резолвимый ресурс
+  покрывается `tools:keep` в `app/src/main/res/raw/keep.xml`, иначе
+  release крашится при запуске (прецедент — 1.4.0). Ловит
+  ConventionGuardTest (`dynamic_resources_kept`). Release-сборки
+  автоматически проходят смоук на эмуляторе (`make release-smoke`,
+  врезан в `apk`/`rustore`/`rustore-draft`, `SKIP_SMOKE=1`) —
+  детали в `docs/deployment.md`.
 
 ---
 

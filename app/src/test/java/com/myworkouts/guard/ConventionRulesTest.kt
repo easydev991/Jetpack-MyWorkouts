@@ -443,4 +443,88 @@ class ConventionRulesTest {
         // Then
         assertTrue(violations.isEmpty()) { "Чистая фикстура дала нарушения: $violations" }
     }
+
+    // ---------- dynamic_resources_kept ----------
+
+    @Test
+    fun dynamic_resources_kept_accepts_glob_covered_name_keys() {
+        // Given — getIdentifier в androidMain и nameKey-литералы, покрытые glob-паттерном
+        val files =
+            listOf(
+                SourceFile(
+                    "shared/src/androidMain/java/com/myworkouts/Foo.kt",
+                    "val id = context.resources.getIdentifier(key, \"string\", pkg)\n"
+                ),
+                SourceFile(
+                    "shared/src/commonMain/java/com/myworkouts/Template.kt",
+                    "StandardExerciseTemplate(nameKey = \"exercise_pullups\", iconNumber = 13)\n" +
+                        "StandardExerciseTemplate(nameKey = \"exercise_squats\", iconNumber = 18)\n"
+                )
+            )
+        // When
+        val violations = dynamicResourcesKept(files, listOf("@string/exercise_*"))
+        // Then
+        assertTrue(violations.isEmpty()) { "Чистая фикстура дала нарушения: $violations" }
+    }
+
+    @Test
+    fun dynamic_resources_kept_reports_missing_keep_file() {
+        // Given — getIdentifier используется, keep-паттернов нет (keep.xml отсутствует)
+        val files =
+            listOf(
+                SourceFile(
+                    "shared/src/androidMain/java/com/myworkouts/Foo.kt",
+                    "val id = context.resources.getIdentifier(key, \"string\", pkg)\n"
+                )
+            )
+        // When
+        val violations = dynamicResourcesKept(files, keepPatterns = emptyList())
+        // Then — нарушение в keep.xml с упоминанием resource shrinker
+        assertEquals(1, violations.size) { "$violations" }
+        assertEquals("app/src/main/res/raw/keep.xml", violations[0].file) { "$violations" }
+        assertTrue("shrinker" in violations[0].message) { "$violations" }
+    }
+
+    @Test
+    fun dynamic_resources_kept_reports_uncovered_name_key() {
+        // Given — один ключ покрыт точным паттерном, второй не покрыт ни одним
+        val files =
+            listOf(
+                SourceFile(
+                    "shared/src/androidMain/java/com/myworkouts/Foo.kt",
+                    "val id = context.resources.getIdentifier(key, \"string\", pkg)\n"
+                ),
+                SourceFile(
+                    "shared/src/commonMain/java/com/myworkouts/Template.kt",
+                    "StandardExerciseTemplate(nameKey = \"exercise_pullups\", iconNumber = 13)\n" +
+                        "StandardExerciseTemplate(nameKey = \"exercise_squats\", iconNumber = 18)\n"
+                )
+            )
+        // When
+        val violations =
+            dynamicResourcesKept(files, listOf("@string/exercise_pullups", "@string/icon_*"))
+        // Then — нарушение ровно по непокрытому ключу
+        assertEquals(1, violations.size) { "$violations" }
+        assertTrue("exercise_squats" in violations[0].message) { "$violations" }
+    }
+
+    @Test
+    fun dynamic_resources_kept_ignores_files_without_get_identifier() {
+        // Given — динамического резолва нет; getIdentifier в комментарии замаскирован
+        val files =
+            listOf(
+                SourceFile(
+                    "shared/src/androidMain/java/com/myworkouts/Foo.kt",
+                    "// getIdentifier(key, \"string\", pkg)\nval id = 0\n"
+                ),
+                SourceFile(
+                    "shared/src/commonMain/java/com/myworkouts/Template.kt",
+                    "StandardExerciseTemplate(nameKey = \"exercise_pullups\", iconNumber = 13)\n"
+                )
+            )
+        // When
+        val violations = dynamicResourcesKept(files, keepPatterns = emptyList())
+        // Then — правило молчит: без динамического резолва keep не требуется
+        assertTrue(violations.isEmpty()) { "Чистая фикстура дала нарушения: $violations" }
+    }
 }

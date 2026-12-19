@@ -61,6 +61,11 @@ class ConventionGuardTest {
         guard("log_messages_in_russian", logMessagesInRussian(projectFiles()))
     }
 
+    @Test
+    fun dynamic_resources_kept_on_real_tree() {
+        guard("dynamic_resources_kept", dynamicResourcesKept(projectFiles(), keepPatterns()))
+    }
+
     private companion object {
         /** Все Kotlin source set'ы правил: main, flavor-наборы, тесты, ядро. */
         val sourceDirs =
@@ -72,8 +77,25 @@ class ConventionGuardTest {
                 "app/src/testRustore",
                 "app/src/androidTest",
                 "shared/src/commonMain",
-                "shared/src/commonTest"
+                "shared/src/commonTest",
+                "shared/src/androidMain"
             )
+
+        /**
+         * Паттерны tools:keep из app/src/main/res/raw/keep.xml — защита
+         * динамических ресурсов от resource shrinker (правило
+         * dynamic_resources_kept). Пустой список = файла нет.
+         */
+        fun keepPatterns(): List<String> =
+            File(findRepoRoot(), "app/src/main/res/raw/keep.xml")
+                .takeIf { it.isFile }
+                ?.readText()
+                ?.let { content -> Regex("""tools:keep\s*=\s*"([^"]+)"""").find(content) }
+                ?.groupValues
+                ?.get(1)
+                ?.split(Regex("[\\s,]+"))
+                ?.filter { it.isNotEmpty() }
+                ?: emptyList()
 
         /**
          * Все .kt перечисленных source set'ов: путь — от корня репо с `/`,

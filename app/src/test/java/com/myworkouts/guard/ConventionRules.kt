@@ -47,6 +47,18 @@ private val SEALED_ALLOWLIST = setOf("DeleteCategoryError", "DeleteExerciseError
 
 private val JVM_TEST_DIRS = listOf("app/src/test/", "shared/src/commonTest/")
 
+// Правило dynamic_resources_kept: динамический резолв ресурсов и keep-паттерны
+private val GET_IDENTIFIER_CALL = Regex("""getIdentifier\s*\(""")
+private val NAME_KEY_LITERAL = Regex("""nameKey\s*=\s*"([^"]+)"""")
+private const val KEEP_XML = "app/src/main/res/raw/keep.xml"
+
+// Гейт dynamic_resources_kept смотрит только на release-исходники, к которым
+// применяется resource shrinker. getIdentifier в тестах (androidTest) release
+// не угрожает: без фильтра keep.xml оставался бы обязательным из-за тестов,
+// даже когда main-код чист.
+private val RELEASE_SOURCE_DIRS =
+    listOf("app/src/main/", "app/src/github/", "app/src/rustore/", "shared/src/androidMain/")
+
 // Области backtick_test_names: все тестовые source set'ы, включая androidTest.
 private val TEST_SOURCE_DIRS =
     listOf("app/src/test/", "app/src/testRustore/", "app/src/androidTest/", "shared/src/commonTest/")
@@ -61,7 +73,8 @@ private val BANG_BANG_DIRS =
         "app/src/testRustore/",
         "app/src/androidTest/",
         "shared/src/commonMain/",
-        "shared/src/commonTest/"
+        "shared/src/commonTest/",
+        "shared/src/androidMain/"
     )
 
 // Правило log_messages_in_russian: Log.x(тег, "литерал"...) — второй аргумент
@@ -313,6 +326,81 @@ internal fun threadSleepInAndroidTest(files: List<SourceFile>): List<Violation> 
                 }
             }
         }
+
+/**
+ * `dynamic_resources_kept`: динамический резолв ресурсов через
+ * `getIdentifier` невидим resource shrinker'у — в release
+ * (`isShrinkResources = true`) такие строки вырезаются, `getIdentifier`
+ * возвращает 0 и приложение падает при запуске (прецедент: краш 1.4.0
+ * на `exercise_*`, [StandardExercises]). При наличии динамического
+ * резолва в любом main-исходнике правило требует: (1) файл
+ * `app/src/main/res/raw/keep.xml` с непустым `tools:keep`;
+ * (2) каждый литерал `nameKey = "…"` покрыт хотя бы одним keep-паттерном
+ * (glob с `*`). [keepPatterns] — содержимое `tools:keep` из keep.xml,
+ * читает [ConventionGuardTest] с реального дерева (само правило —
+ * чистая функция для фикстур).
+ */
+internal fun dynamicResourcesKept(
+    files: List<SourceFile>,
+    keepPatterns: List<String>
+): List<Violation> {
+    val violations = mutableListOf<Violation>()
+    if (
+        files.none { file ->
+            RELEASE_SOURCE_DIRS.any(file.path::startsWith) &&
+                GET_IDENTIFIER_CALL.containsMatchIn(CommentStripper().strip(file.content))
+        }
+    ) {
+        return violations
+    }
+    if (keepPatterns.isEmpty()) {
+        violations +=
+            Violation(
+                KEEP_XML,
+                1,
+                "getIdentifier используется в main-исходниках, но keep.xml с tools:keep " +
+                    "не найден — resource shrinker вырежет динамические строки в release"
+            )
+    }
+    // Скан литералов по строкам сырого исходника: комментарии отсекаются
+    // (в KDoc правил встречаются примеры nameKey = "…"), литералы видны —
+    // значение ключа живёт внутри строки.
+    val keyViolations =
+        files.flatMap { file ->
+            file.content.lines().flatMapIndexed { idx, raw ->
+                val line = BLOCK_COMMENT.replace(raw, "").trim()
+                if (line.startsWith("//") || line.startsWith("*") || line.startsWith("/*")) {
+                    emptyList()
+                } else {
+                    NAME_KEY_LITERAL
+                        .findAll(line)
+                        .map { it.groupValues[1] }
+                        .filter { key -> keepPatterns.none { pattern -> globMatches(pattern, key) } }
+                        .map { key ->
+                            Violation(
+                                file.path,
+                                idx + 1,
+                                "ключ nameKey=\"$key\" не покрыт ни одним tools:keep-паттерном в keep.xml"
+                            )
+                        }.toList()
+                }
+            }
+        }
+    violations += keyViolations
+    return violations
+}
+
+/** Глоб-сопоставление keep-паттерна (`@string/exercise_*`) с ключом ресурса. */
+private fun globMatches(
+    pattern: String,
+    value: String
+): Boolean = globToRegex(pattern).matches(value)
+
+/** Glob keep.xml (`*` — любая подстрока) → Regex по имени ресурса без типа. */
+private fun globToRegex(pattern: String): Regex =
+    // Regex.escape = Pattern.quote (\Q…\E): эскейпнутые части, склеенные .* —
+    // звёздочки паттерна; на пустых частях \Q\E матчит пустоту
+    Regex(pattern.substringAfterLast('/').split("*").joinToString(".*") { Regex.escape(it) })
 
 /**
  * `backtick_test_names` (все тестовые source set'ы, решение 7 плана

@@ -104,7 +104,13 @@ make rustore
 2. Создаёт подписанную AAB-сборку: `myworkouts{VERSION_CODE}.aab` — flavor `rustore`
 3. Загружает mapping-файлы Crashlytics в Firebase (для деобфускации стектрейсов крашей)
 4. Копирует AAB в корень проекта
-5. Загружает AAB в RuStore через RuStore API (см. [Публикация в RuStore](#публикация-в-rustore))
+5. Запускает release-смоук на подключённом эмуляторе: установка и запуск
+   release-APK flavor'а с проверкой отсутствия краша при старте. Требует
+   запущенный эмулятор и **стирает данные `com.myworkouts` на эмуляторе**
+   (демо-данные пересеять: `make install && make seed-demo-db`);
+   `SKIP_SMOKE=1` — пропустить. Ловит release-only регрессии, невидимые
+   debug-тестам (прецедент — краш 1.4.0)
+6. Загружает AAB в RuStore через RuStore API (см. [Публикация в RuStore](#публикация-в-rustore))
 
 Для локальной отладки или когда нужно собрать AAB без загрузки в RuStore:
 
@@ -125,7 +131,7 @@ RuStore API требует, чтобы у приложения была **хот
 
 #### Двухшаговый workflow (draft → commit)
 
-По умолчанию `make rustore` отправляет релиз сразу на модерацию. Если хочется сначала проверить release notes в RuStore Console — разделите процесс:
+По умолчанию `make rustore` отправляет релиз сразу на модерацию. Если хочется сначала проверить release notes в RuStore Console — разделите процесс (`make rustore-draft` тоже сначала гоняет release-смоук на эмуляторе):
 
 ```bash
 make whats-new          # release notes из git log (существующий файл не перезаписывается)
@@ -141,7 +147,7 @@ make rustore-commit VID=<versionId>   # отправить черновик на
 make apk FLAVOR=github
 ```
 
-Создаёт подписанный APK `myworkouts{VERSION_CODE}.apk` **без** увеличения `VERSION_CODE`. После сборки загрузите его на GitHub Release вручную.
+Создаёт подписанный APK `myworkouts{VERSION_CODE}.apk` **без** увеличения `VERSION_CODE`. После сборки автоматически запускается release-смоук на эмуляторе — установка и запуск APK с проверкой отсутствия краша при старте (требует запущенный эмулятор и стирает данные `com.myworkouts` на эмуляторе; `SKIP_SMOKE=1` — пропустить). После смоука загрузите APK на GitHub Release вручную.
 
 ## Управление версией
 
