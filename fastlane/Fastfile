@@ -60,7 +60,7 @@ platform :ios do
     # fastlane/screenshots/{ru,en-US}/ (дефолт, как у эталона Days)
     # Сборка xcframework ядра до capture (capture_screenshots собирает
     # scheme сам; :shared — только Debug-вариант, дев-флоу, паритет make ios-build)
-    sh("../gradlew :shared:assembleSharedKitDebugXCFramework --console=plain")
+    sh("cd .. && ./gradlew :shared:assembleSharedKitDebugXCFramework --console=plain")
     # Проект/устройства/локали/only_testing/reinstall/localize — Snapfile.
     # Флоу теста гоняется и вне capture (паритет эталона: snapshot() вне
     # fastlane PNG не сохраняет) — никаких env-маркеров не нужно.
