@@ -57,6 +57,9 @@ struct CategoryCreateScreenContent: View {
             // entry_confirm_close_* переиспользуются без новых ключей)
             .unsavedChangesGuard(hasChanges: uiState.hasChanges, onClose: onBackClick)
             .safeAreaInset(edge: .bottom) {
+                // Без keyboardLift: обход регрессии iOS 26 (KeyboardLift)
+                // нужен только после push/pop с восстановлением фокуса
+                // поля — этот экран никуда не пушит и фокус не теряет
                 saveBottomBar
             }
     }

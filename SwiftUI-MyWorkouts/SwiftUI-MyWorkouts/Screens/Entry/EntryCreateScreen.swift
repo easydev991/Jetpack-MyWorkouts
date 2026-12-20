@@ -100,7 +100,7 @@ struct EntryCreateScreenContent: View {
                     }
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .liftedBottomBar {
                 saveBottomBar
             }
     }

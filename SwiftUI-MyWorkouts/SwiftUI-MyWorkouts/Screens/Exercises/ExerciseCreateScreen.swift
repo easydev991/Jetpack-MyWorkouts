@@ -77,7 +77,7 @@ struct ExerciseCreateScreenContent: View {
             // модификатор форм (паритет BackHandler + hasUnsavedChanges,
             // design D4)
             .unsavedChangesGuard(hasChanges: uiState.hasUnsavedChanges, onClose: onBackClick)
-            .safeAreaInset(edge: .bottom) {
+            .liftedBottomBar {
                 saveBottomBar
             }
     }
