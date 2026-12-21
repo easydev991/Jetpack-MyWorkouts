@@ -198,3 +198,8 @@ fastlane/screenshots/*.html
 
 # OpenCode dynamic-workflows: журналы прогонов (проектные воркфлоу .opencode/workflows/*.ts — трекаются)
 .opencode/workflows/runs/
+
+# ZCode
+.zcode/drafts/
+.zcode/workflow-drafts/
+.zcode/workflow-runs/
