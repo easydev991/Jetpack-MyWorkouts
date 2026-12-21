@@ -162,18 +162,16 @@ struct CatalogSwipeRow<Item, Content: View>: View {
             onEdit: { _ in },
             onArchive: { _ in },
             onDelete: { _ in },
-            archiveTitle: "Архивировать"
-        ) {
-            Text("Жим лёжа")
-        }
+            archiveTitle: "Архивировать",
+            content: { Text("Жим лёжа") }
+        )
         CatalogSwipeRow(
             item: "Приседания",
             isCustom: false,
             isLastActive: true,
             onArchive: { _ in },
-            archiveTitle: "Архивировать"
-        ) {
-            Text("Приседания")
-        }
+            archiveTitle: "Архивировать",
+            content: { Text("Приседания") }
+        )
     }
 }
