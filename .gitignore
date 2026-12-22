@@ -203,3 +203,6 @@ fastlane/screenshots/*.html
 .zcode/drafts/
 .zcode/workflow-drafts/
 .zcode/workflow-runs/
+
+# Планы воркфлоу/сессий
+.agents/plans/

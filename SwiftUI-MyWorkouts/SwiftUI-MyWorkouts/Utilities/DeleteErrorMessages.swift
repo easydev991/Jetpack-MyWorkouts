@@ -1,14 +1,5 @@
 import SharedKit
 
-/// Вид ошибки удаления упражнения (паритет DeleteExerciseError; общий
-/// для ExercisesScreen и ExerciseDetailScreen — раньше дублировался).
-enum DeleteErrorKind: Equatable {
-    case hasLinkedEntries
-    case standardExercise
-    case lastActive
-    case other
-}
-
 /// Маппинг ошибки удаления упражнения в kind и локализованный текст
 /// снекбара (паритет android `ui/util/DeleteErrorTexts.kt`).
 enum DeleteErrorMessages {

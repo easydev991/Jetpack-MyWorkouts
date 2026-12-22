@@ -52,14 +52,10 @@ excluded:
   - "**/.build"
   - "**/build"
   - "**/SnapshotHelper.swift"
-# Локальное дополнение репо (сохраняется при sync): правила MyWorkouts.
-# included нужен потому, что в корне репозитория лежат черновики агентов
-# .zcode/drafts/*.swift — без included swiftlint из корня линтит и их.
-# severity error — pre-push блокирует только ошибки.
-# В regex отступы — [ \t]*, а не \s*: \s в custom_rules переходит через перевод строки.
-included:
-  - "SwiftUI-MyWorkouts"
 custom_rules:
+  # Локальное дополнение репо (сохраняется при sync): правила MyWorkouts.
+  # severity error — pre-push блокирует только ошибки.
+  # В regex отступы — [ \t]*, а не \s*: \s в custom_rules переходит через перевод строки.
   nslocalizedstring_banned:
     name: "NSLocalizedString запрещён"
     regex: '\bNSLocalizedString\b'
@@ -103,3 +99,25 @@ custom_rules:
     message: "Логи — на русском (AGENTS.md); многострочные вызовы правило не видит."
     severity: error
     excluded: 'SnapshotHelper\.swift'
+  # Конвенция view-фрагментов канона: var — суффикс View,
+  # func с параметрами — make…View, без параметров — var.
+  view_var_fragment_without_suffix:
+    name: "var-фрагмент без суффикса View"
+    regex: '\bvar[ \t]+(?!body\b)(?!\w*View\b)\w+[ \t]*:[ \t]*some[ \t]+View\b'
+    message: "AGENTS.md: фрагмент через var — суффикс View (var finishButtonView: some View)"
+    severity: error
+  view_func_fragment_without_make:
+    name: "func-фрагмент не по схеме make…View"
+    regex: '^(?:@?\w+[ \t]+)*(?:(?:struct|class|enum|actor)\b|extension[ \t]+(?!View\b))[^\n{]*\{\n(?:(?!^\})[^\n]*\n)*?[ \t]*(?:@?\w+[ \t]+)*func[ \t]+(?!make\w*View\b|makeBody\b|body\b)\w+[ \t]*\((?=[^()]*[^\s()])[^()]*(?:\([^()]*\)[^()]*)*\)[ \t]*(?:async[ \t]+)?(?:throws[ \t]+)?->[ \t]*some[ \t]+View\b'
+    message: "AGENTS.md: в этом типе или extension есть func-фрагмент не по схеме make…View (func makeFinishButtonView(for:) -> some View)"
+    severity: error
+  view_func_fragment_without_params:
+    name: "func-фрагмент без параметров"
+    regex: '^(?:@?\w+[ \t]+)*(?:(?:struct|class|enum|actor)\b|extension[ \t]+(?!View\b))[^\n{]*\{\n(?:(?!^\})[^\n]*\n)*?[ \t]*(?:@?\w+[ \t]+)*func[ \t]+\w+[ \t]*\([ \t\n]*\)[ \t]*(?:async[ \t]+)?(?:throws[ \t]+)?->[ \t]*some[ \t]+View\b'
+    message: "AGENTS.md: фрагмент без параметров — var xxxView: some View"
+    severity: error
+# Локальное дополнение репо (сохраняется при sync): top-level фильтр included.
+# Нужен потому, что в корне репозитория лежат черновики агентов
+# .zcode/drafts/*.swift — без included swiftlint из корня линтит и их.
+included:
+  - "SwiftUI-MyWorkouts"

@@ -39,6 +39,21 @@ else
   echo "Предупреждение: swiftlint не найден. Установите его с помощью 'brew install swiftlint'."
 fi
 
+# Проверка стандартов структуры/размещения Swift-кода перед push
+# (my-tools, быстрая часть — без сборки). Полный гейт с let-var по логу
+# сборки — make check-ios (на приёмку этапов и по необходимости).
+if command -v check-swift-standards-for-petprojects >/dev/null 2>&1; then
+  echo "Проверка стандартов Swift-кода (check-swift-standards)..."
+  if ! check-swift-standards-for-petprojects --repo SwiftUI-MyWorkouts; then
+    echo "Ошибка: check-swift-standards нашёл нарушения структуры/размещения (список выше)."
+    echo "Исправьте их или зафиксируйте осознанное исключение в configs/swift-standards/Jetpack-MyWorkouts.json (my-tools)."
+    exit 1
+  fi
+  echo "Стандарты Swift-кода в порядке."
+else
+  echo "Предупреждение: check-swift-standards-for-petprojects не найден (my-tools не установлен) — гейт стандартов Swift пропущен."
+fi
+
 # Android-гейты по диапазону push (решение 10: CI нет — линтеры на push)
 changed_files=$(bash scripts/pushed_files.sh . 2>/dev/null)
 script_status=$?

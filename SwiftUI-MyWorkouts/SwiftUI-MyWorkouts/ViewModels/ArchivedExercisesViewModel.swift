@@ -2,43 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет ArchivedExercisesUiState.kt)
-
-/// Вкладка экрана «Архив» (custom-categories): хранится в VM, НЕ
-/// персистится между запусками приложения. Raw-значения — имена
-/// Kotlin-констант (значение события аналитики — имя в lowercase).
-enum ArchivedTab: String {
-    /// Список архивных упражнений.
-    case exercises = "EXERCISES"
-
-    /// Список архивных категорий.
-    case categories = "CATEGORIES"
-}
-
-/// UI State экрана «Архив» — паритет ArchivedExercisesUiState.kt:
-/// Loading/Success БЕЗ Error-ветки — единственный источник — офлайн
-/// Room-Flow. Пустое состояние вычисляется из списков на use site.
-enum ArchivedExercisesUiState {
-    /// Начальное состояние до первых эмиссий репозитория.
-    case loading
-
-    /// Загруженное состояние: архив упражнений + архив категорий + выбранная
-    /// вкладка (списки отсортированы на стороне SQL).
-    case success(ArchivedExercisesSuccessState)
-}
-
-/// Поля Success экрана «Архив» (зеркало ArchivedExercisesUiState.Success.kt).
-struct ArchivedExercisesSuccessState {
-    /// Список архивных упражнений (может быть пустым).
-    var exercises: [Exercise] = []
-
-    /// Список архивных категорий (может быть пустым).
-    var categories: [SharedKit.Category] = []
-
-    /// Выбранная вкладка (переживает пересоздание view, не персистится).
-    var selectedTab: ArchivedTab = .exercises
-}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана «Архив» (exercises-archive + custom-categories) — паритет

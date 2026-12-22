@@ -2,48 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет OverviewSettingsUiState.kt)
-
-/// UI State экрана настроек обзора (паритет OverviewSettingsUiState.kt,
-/// образец — EntrySettingsUiState).
-struct OverviewSettingsUiState {
-    /// Видимость вкладок обзора; отсутствие ключа трактуется как
-    /// «вкладка отображается» (`true`). Дефолт — все включены.
-    var visibility: [OverviewTab: Bool] = OverviewTab.entries.reduce(into: [:]) {
-        $0[$1] = true
-    }
-
-    /// Есть хотя бы одна выключенная вкладка — показать кнопку «Включить все».
-    var hasAnyDisabled: Bool {
-        visibility.values.contains(false)
-    }
-}
-
-// MARK: - Хранилище видимости вкладок
-
-/// Хранилище настроек видимости вкладок обзора — три DataStore-точки,
-/// нужные VM. Протокол вместо конкретного `AppSettingsDataStore` существует
-/// ради unit-тестов guard'а: Preferences-DataStore в Swift не собрать —
-/// Kotlin-фабрика `PreferenceDataStoreFactory` в ObjC-заголовке SharedKit
-/// не экспортирована, а мокать финальные Kotlin-классы нельзя (design D6).
-/// Прод-путь — конформация `AppSettingsDataStore` ниже, без адаптеров.
-protocol OverviewTabVisibilityStore: AnyObject {
-    /// Flow видимости вкладок: эмиссии NSDictionary
-    /// (ключ — OverviewTab, значение — NSNumber(Bool)).
-    var overviewTabVisibility: any Flow { get }
-
-    func setOverviewTabVisible(
-        tab: OverviewTab,
-        visible: Bool,
-        completionHandler: @escaping ((any Error)?) -> Void
-    )
-
-    func setAllOverviewTabsVisible(completionHandler: @escaping ((any Error)?) -> Void)
-}
-
-/// Прод-реализация поверх ядра: членов ядра достаточно, адаптер не нужен.
-extension AppSettingsDataStore: OverviewTabVisibilityStore {}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана настроек обзора — паритет OverviewSettingsViewModel.kt
@@ -69,7 +27,9 @@ final class OverviewSettingsViewModel {
         // приходит как NSDictionary: ключ OverviewTab, значение NSNumber(Bool).
         visibilityCollector.onValue = { [weak self] value in
             guard let self else { return }
-            uiState.visibility = (value as? NSDictionary) as? [OverviewTab: Bool] ?? [:]
+            self.uiState = OverviewSettingsUiState(
+                visibility: (value as? NSDictionary) as? [OverviewTab: Bool] ?? [:]
+            )
         }
         // DataStore-Flow не завершается штатно: комплит — только при
         // sentinel-остановке/ошибке.

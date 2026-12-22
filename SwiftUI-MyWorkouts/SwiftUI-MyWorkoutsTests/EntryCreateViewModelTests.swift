@@ -223,9 +223,15 @@ struct EntryCreateViewModelTests {
         viewModel.onExerciseChange(exercise: exercise)
         viewModel.onRepsChange(text: "10")
         // Тестовый seam: sanitizeNumber не даёт ввести «0» через handler,
-        // выставляем состояние напрямую — canSave пропустит (парсер вернёт 0),
-        // EntryValidator отклонит (INVALID_REPS).
-        viewModel.uiState.repsText = "0"
+        // публикуем состояние напрямую (rebuild целого state — let-модель):
+        // canSave пропустит (парсер вернёт 0), EntryValidator отклонит
+        // (INVALID_REPS). Дата/момент фиксированы — в save не участвуют.
+        viewModel.uiState = EntryCreateUiState(
+            selectedExercise: exercise,
+            repsText: "0",
+            date: LocalDate(year: 2024, month: 6, day: 1),
+            openMomentMillis: 0
+        )
         try #require(viewModel.uiState.canSave, "canSave считает форму валидной")
 
         viewModel.save { Issue.record("onSaved не должен вызываться при провале валидации") }
@@ -253,7 +259,14 @@ struct EntryCreateViewModelTests {
 
         viewModel.onExerciseChange(exercise: exercise)
         viewModel.onRepsChange(text: "10")
-        viewModel.uiState.repsText = "0"
+        // Тестовый seam (rebuild целого state — let-модель): репа «0»
+        // недостижима через санитайзер handler'а.
+        viewModel.uiState = EntryCreateUiState(
+            selectedExercise: exercise,
+            repsText: "0",
+            date: LocalDate(year: 2024, month: 6, day: 1),
+            openMomentMillis: 0
+        )
         viewModel.save { Issue.record("Сохранение должно быть отклонено валидатором") }
         try await waitUntil(
             { viewModel.uiState.isSaveError },
@@ -265,10 +278,10 @@ struct EntryCreateViewModelTests {
         #expect(viewModel.uiState.canSave, "После сброса ошибок форма валидна")
         #expect(viewModel.uiState.repsText == "8", "Введённое значение сохранено")
     }
-}
 
-/// Счётчик вызовов review-seam (планирование подменено замыканием —
-/// процессовые хранилища счётчиков тест не трогает).
-private final class PlanCounter {
-    var count = 0
+    /// Счётчик вызовов review-seam (планирование подменено замыканием —
+    /// процессовые хранилища счётчиков тест не трогает).
+    private final class PlanCounter {
+        var count = 0
+    }
 }

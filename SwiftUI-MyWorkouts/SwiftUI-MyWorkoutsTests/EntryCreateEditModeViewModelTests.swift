@@ -284,10 +284,10 @@ struct EntryCreateEditModeViewModelTests {
         )
         #expect(!viewModel.uiState.canSave, "Без оригинала сохранение недоступно")
     }
-}
 
-/// Счётчик вызовов review-seam (планирование подменено замыканием —
-/// процессовые хранилища счётчиков тест не трогает).
-private final class PlanCounter {
-    var count = 0
+    /// Счётчик вызовов review-seam (планирование подменено замыканием —
+    /// процессовые хранилища счётчиков тест не трогает).
+    private final class PlanCounter {
+        var count = 0
+    }
 }

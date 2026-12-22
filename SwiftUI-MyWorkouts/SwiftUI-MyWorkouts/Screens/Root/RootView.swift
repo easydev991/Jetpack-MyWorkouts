@@ -2,186 +2,6 @@ import OSLog
 import SharedKit
 import SwiftUI
 
-private let quickActionLog = Logger(
-    subsystem: "com.oleg991.SwiftUI-MyWorkouts",
-    category: "QuickAction"
-)
-
-// MARK: - Маршруты (паритет Screen.kt)
-
-/// Маршруты экранов приложения — enum-паритет всех 15 кейсов `Screen.kt`
-/// (design D1): таб-маршруты + пуш-маршруты с path/query-аргументами.
-/// Имена кейсов зеркалят имена Kotlin-object'ов; маршруты exercises-флоу —
-/// реальные экраны секции 5, маршруты секции 6 (`overview`, `appearance`
-/// и др.) объявлены сразу, контент — заглушки до своей секции (порядок
-/// секций tasks.md — по зависимостям навигации).
-enum Route: Hashable {
-    case main
-    case exercises
-    case more
-    case overview
-    case overviewSettings
-    case appearance
-    case appData
-    case entrySettings
-    case archivedExercises
-    /// Экран выбора упражнения для формы записи (exercise-picker-screen,
-    /// design D1 — без аргументов, паритет `Screen.ExercisePicker`):
-    /// результат выбора передаётся через `ExercisePickCoordinator` (D4).
-    case exercisePicker
-    /// `entry_create?entryId={entryId}`: `noEntryId` — создание, иначе
-    /// редактирование записи (паритет Screen.EntryCreate).
-    case entryCreate(entryId: Int64)
-    /// `entry_detail/{entryId}` — детали записи.
-    case entryDetail(entryId: Int64)
-    /// `exercise_create?exerciseId={exerciseId}` (секция 5).
-    case exerciseCreate(exerciseId: Int64)
-    /// `exercise_detail/{exerciseId}` — детали упражнения (секция 3).
-    case exerciseDetail(exerciseId: Int64)
-    /// `category_create?categoryId={categoryId}` (секция 5).
-    case categoryCreate(categoryId: Int64)
-
-    /// Id «запись не передана» — режим создания (паритет
-    /// `Screen.EntryCreate.NO_ENTRY_ID`).
-    static let noEntryId: Int64 = -1
-
-    /// Id «упражнение не передано» — режим создания (паритет
-    /// `Screen.ExerciseCreate.NO_EXERCISE_ID`).
-    static let noExerciseId: Int64 = -1
-
-    /// Id «категория не передана» — режим создания (паритет
-    /// `Screen.CategoryCreate.NO_CATEGORY_ID`).
-    static let noCategoryId: Int64 = -1
-
-    /// Route для навигации: создание записи (паритет
-    /// `Screen.EntryCreate.createRoute()` с дефолтом NO_ENTRY_ID).
-    static func entryCreateRoute() -> Route {
-        .entryCreate(entryId: noEntryId)
-    }
-
-    /// Route для навигации: создание упражнения (паритет
-    /// `Screen.ExerciseCreate.createRoute()`).
-    static func exerciseCreateRoute() -> Route {
-        .exerciseCreate(exerciseId: noExerciseId)
-    }
-
-    /// Route для навигации: создание категории (паритет
-    /// `Screen.CategoryCreate.createRoute()`).
-    static func categoryCreateRoute() -> Route {
-        .categoryCreate(categoryId: noCategoryId)
-    }
-}
-
-// MARK: - Табы (паритет BottomTabs в Screen.kt)
-
-/// Нижние вкладки в порядке отрисовки слева направо (паритет `BottomTabs`,
-/// Screen.kt:223): тренировки → упражнения → ещё. Рантайм-видимость вкладки
-/// упражнений (`visibleTabs`, настройка с MoreScreen) — секция 6: сейчас
-/// все 3 таба.
-enum RootTab: Hashable, CaseIterable {
-    case main
-    case exercises
-    case more
-
-    /// Ключ заголовка вкладки (паритет titleResId BottomTab).
-    var titleKey: String {
-        switch self {
-        case .main: "workouts_title"
-        case .exercises: "exercises_title"
-        case .more: "more_title"
-        }
-    }
-
-    /// SF Symbol иконки (паритет icon BottomTab: Home/FitnessCenter/Menu).
-    var systemImage: String {
-        switch self {
-        case .main: "house.fill"
-        case .exercises: "dumbbell.fill"
-        case .more: "line.3.horizontal"
-        }
-    }
-
-    /// Видимые вкладки = все минус «Упражнения» при выключенной настройке
-    /// (паритет `visibleTabs`, Screen.kt:251).
-    static func visibleTabs(showExercisesTab: Bool) -> [RootTab] {
-        RootTab.allCases.filter { showExercisesTab || $0 != .exercises }
-    }
-}
-
-// MARK: - Видимость вкладки «Упражнения» (паритет RootScreen.kt:119)
-
-/// Реактивная видимость вкладки «Упражнения» (tasks.md 6.4, паритет
-/// `dataStore.showExercisesTab.collectAsState(initial = false)`,
-/// RootScreen.kt:119-120): DataStore-флоу → @Observable-состояние корня.
-/// Настройка меняется тоглом на MoreScreen; фильтр табов корня —
-/// [RootTab.visibleTabs].
-@Observable
-private final class ExercisesTabVisibility {
-    /// Дефолт — паритет `collectAsState(initial = false)`: до первой
-    /// эмиссии вкладка скрыта; флоу DataStore эмитит значение сразу.
-    private(set) var showExercisesTab = false
-
-    private let collector = ReactiveFlowCollector()
-
-    init(dataStore: AppSettingsDataStore) {
-        // Kotlin Boolean приходит в Swift как NSNumber (бридж
-        // KotlinBoolean, прецедент ExercisesViewModel.swift:185).
-        collector.onValue = { [weak self] value in
-            guard let self else { return }
-            self.showExercisesTab = (value as? NSNumber)?.boolValue ?? false
-        }
-        // DataStore-Flow не завершается штатно: комплит — только при
-        // sentinel-остановке/ошибке.
-        dataStore.showExercisesTab.collect(collector: collector) { _ in }
-    }
-
-    deinit {
-        collector.isStopped = true
-    }
-}
-
-// MARK: - Тема приложения (паритет RootScreen.kt → MyWorkoutsTheme)
-
-/// Реактивная схема темы корня (паритет `appTheme.isDark(systemDark)`
-/// в Theme.kt:102 — RootScreen оборачивает контент MaterialTheme):
-/// DataStore-флоу `theme` → `ColorScheme?` корня. `nil` — системная
-/// схема (`AppTheme.SYSTEM`, дефолт до первой эмиссии).
-@Observable
-final class AppThemeScheme {
-    private(set) var colorScheme: ColorScheme?
-
-    private let collector = ReactiveFlowCollector()
-
-    init(dataStore: AppSettingsDataStore) {
-        // Kotlin enum приходит в Swift как SharedKitAppTheme (прецедент
-        // AppearanceViewModel.swift:43).
-        collector.onValue = { [weak self] value in
-            guard let self else { return }
-            self.colorScheme = Self.colorScheme(for: (value as? AppTheme) ?? .system)
-        }
-        // DataStore-Flow не завершается штатно: комплит — только при
-        // sentinel-остановке/ошибке.
-        dataStore.theme.collect(collector: collector) { _ in }
-    }
-
-    deinit {
-        collector.isStopped = true
-    }
-
-    /// Единая точка AppTheme→ColorScheme (паритет `AppTheme.isDark`,
-    /// AppTheme.kt:27): LIGHT/DARK — принудительная схема, SYSTEM —
-    /// nil (схема ОС). Не private: юнит-тест маппинга. KMP-enum в
-    /// Swift — ObjC-константы без compile-time exhaustiveness, поэтому
-    /// default повторяет SYSTEM (фолбэк на системную для неизвестных).
-    static func colorScheme(for theme: AppTheme) -> ColorScheme? {
-        switch theme {
-        case .light: .light
-        case .dark: .dark
-        default: nil
-        }
-    }
-}
-
 // MARK: - Корень навигации (паритет RootScreen)
 
 /// Корень приложения (tasks.md 4.2, design D4): `TabView` по видимым
@@ -259,7 +79,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             ForEach(visibleTabs, id: \.self) { tab in
-                tabStack(tab)
+                makeTabStackView(tab: tab)
                     .tabItem {
                         Label(String(localized: String.LocalizationValue(tab.titleKey)), systemImage: tab.systemImage)
                     }
@@ -327,22 +147,26 @@ struct RootView: View {
                 false
             }
         })
-        quickActionLog.debug("потребление: consumed = \(consumed, privacy: .public), форма в пути = \(formInPath, privacy: .public)")
+        Log.quickAction.debug("потребление: consumed = \(consumed, privacy: .public), форма в пути = \(formInPath, privacy: .public)")
         #if DEBUG
         QuickActionDebugLog.append("потребление: consumed = \(consumed), форма в пути = \(formInPath), вкладка = \(selectedTab)")
         #endif
         guard consumed, !formInPath else { return }
         deps.analyticsProvider.log(event: .UserAction(action: .OPEN_ENTRY_CREATE, value: nil))
-        quickActionLog.debug("push формы в путь вкладки")
+        Log.quickAction.debug("push формы в путь вкладки")
         #if DEBUG
         QuickActionDebugLog.append("push формы в путь вкладки \(selectedTab)")
         #endif
         currentPathBinding.wrappedValue.append(Route.entryCreateRoute())
     }
+}
 
+// MARK: - Фрагменты верстки
+
+private extension RootView {
     /// Стек вкладки: свой NavigationStack на таб (паттерн SwiftUI-Days).
     @ViewBuilder
-    private func tabStack(_ tab: RootTab) -> some View {
+    func makeTabStackView(tab: RootTab) -> some View {
         switch tab {
         case .main:
             NavigationStack(path: $mainPath) {
@@ -355,7 +179,7 @@ struct RootView: View {
                 )
                 .toolbar(mainPath.isEmpty ? .automatic : .hidden, for: .tabBar)
                 .navigationDestination(for: Route.self) {
-                    destination(for: $0, path: $mainPath, exercisePickCoordinator: exercisePickCoordinator)
+                    makeDestinationView(for: $0, path: $mainPath, exercisePickCoordinator: exercisePickCoordinator)
                 }
             }
         case .exercises:
@@ -371,7 +195,7 @@ struct RootView: View {
                 )
                 .toolbar(exercisesPath.isEmpty ? .automatic : .hidden, for: .tabBar)
                 .navigationDestination(for: Route.self) {
-                    destination(for: $0, path: $exercisesPath, exercisePickCoordinator: exercisePickCoordinator)
+                    makeDestinationView(for: $0, path: $exercisesPath, exercisePickCoordinator: exercisePickCoordinator)
                 }
             }
         case .more:
@@ -388,7 +212,7 @@ struct RootView: View {
                 )
                 .toolbar(morePath.isEmpty ? .automatic : .hidden, for: .tabBar)
                 .navigationDestination(for: Route.self) {
-                    destination(for: $0, path: $morePath, exercisePickCoordinator: exercisePickCoordinator)
+                    makeDestinationView(for: $0, path: $morePath, exercisePickCoordinator: exercisePickCoordinator)
                 }
             }
         }
@@ -400,7 +224,7 @@ struct RootView: View {
     /// вызывается в `body` корня — сборка VM здесь пересоздавала бы их и
     /// дублировала Room-подписки на каждый ре-рендер.
     @ViewBuilder
-    private func destination(
+    func makeDestinationView(
         for route: Route,
         path: Binding<[Route]>,
         exercisePickCoordinator: ExercisePickCoordinator

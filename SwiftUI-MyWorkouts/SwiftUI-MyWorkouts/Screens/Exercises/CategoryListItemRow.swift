@@ -8,30 +8,13 @@ private typealias Category = SharedKit.Category
 
 // MARK: - Строка списка категорий (паритет CategoryListItemRow.kt)
 
-extension Color {
-    /// ARGB (Int32 — паритет Kotlin `Category.colorArgb`) → SwiftUI Color.
-    /// Генерация ARGB-цветов — `Utilities/CategoryColorGenerator.swift`
-    /// (пакет 5.1); здесь — только отображение. `nonisolated`: чистая
-    /// арифметика без состояния (прецедент CoreOutcome) — иначе MainActor-
-    /// изоляция по умолчанию проекта рвёт передачу `Color.init(argb:)` как
-    /// функции в не-isolated контексты (`Optional.map` в пикере цвета).
-    nonisolated init(argb: Int32) {
-        self.init(
-            red: Double((argb >> 16) & 0xFF) / 255,
-            green: Double((argb >> 8) & 0xFF) / 255,
-            blue: Double(argb & 0xFF) / 255,
-            opacity: Double((argb >> 24) & 0xFF) / 255
-        )
-    }
-}
-
 /// Строка списка категорий: круглый цветовой маркер 24
 /// (`category.colorArgb`, без отдельного описания доступности — название
 /// строки уже озвучивается) и название.
 ///
 /// Свайпы вместо long-press меню (design D3, паритет `ExerciseListItemRow`):
 /// состав и условия — общие `CatalogSwipeRow`
-/// (Components/SwipeActionButtons.swift). Колбэки — optional с nil-дефолтом:
+/// (Components/CatalogSwipeRow.swift). Колбэки — optional с nil-дефолтом:
 /// архивные списки переиспользуют строку без свайпов (design Non-Goals),
 /// ребро подключается только при непустом составе — пустой `.swipeActions`
 /// дал бы «пустой» жест. Подсветка строки при действии (паритет
@@ -60,11 +43,15 @@ struct CategoryListItemRow: View {
             onDelete: onDelete,
             archiveTitle: String(localized: .categoryListMenuArchive)
         ) {
-            row
+            rowView
         }
     }
+}
 
-    private var row: some View {
+// MARK: - Фрагменты верстки
+
+private extension CategoryListItemRow {
+    var rowView: some View {
         HStack(spacing: 12) {
             Circle()
                 .fill(Color(argb: category.colorArgb))

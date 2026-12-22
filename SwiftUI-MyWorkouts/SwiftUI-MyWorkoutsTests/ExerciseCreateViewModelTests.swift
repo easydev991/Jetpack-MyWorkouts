@@ -243,7 +243,7 @@ struct ExerciseCreateViewModelTests {
             repository: TestRepositories.makeRepository(),
             analyticsProvider: NoopAnalyticsProvider()
         )
-        viewModel.uiState.isSaveError = true // тестовый seam: см. inputResetsSaveErrorAfterFailure
+        viewModel.uiState = ExerciseCreateUiState(isSaveError: true) // тестовый seam: см. inputResetsSaveErrorAfterFailure
 
         viewModel.onMeasuredByChange(measuredBy: ExerciseMeasuredBy.time)
 
@@ -276,11 +276,11 @@ struct ExerciseCreateViewModelTests {
             analyticsProvider: NoopAnalyticsProvider()
         )
 
-        viewModel.uiState.isSaveError = true // тестовый seam (сеттер)
+        viewModel.uiState = ExerciseCreateUiState(isSaveError: true) // тестовый seam (rebuild state)
         viewModel.onNameChange(text: "Название")
         #expect(!viewModel.uiState.isSaveError, "Ввод названия сбрасывает isSaveError")
 
-        viewModel.uiState.isSaveError = true
+        viewModel.uiState = ExerciseCreateUiState(isSaveError: true)
         viewModel.onIconNumberChange(iconNumber: nil)
         #expect(!viewModel.uiState.isSaveError, "Сброс иконки сбрасывает isSaveError")
     }

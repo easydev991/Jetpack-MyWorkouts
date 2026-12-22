@@ -10,7 +10,7 @@ import SwiftUI
 /// правого края (название сохраняет приоритет ширины через Spacer).
 ///
 /// Свайпы вместо long-press меню (design D3): состав и условия — общие
-/// `CatalogSwipeRow` (Components/SwipeActionButtons.swift).
+/// `CatalogSwipeRow` (Components/CatalogSwipeRow.swift).
 /// Колбэки — optional с nil-дефолтом: архивные списки переиспользуют строку
 /// без свайпов (design Non-Goals), ребро подключается только при непустом
 /// составе — пустой `.swipeActions` дал бы «пустой» жест. Подсветка строки
@@ -42,16 +42,29 @@ struct ExerciseListItemRow: View {
                 // Тап — trait «кнопка»: onTapGesture сам не выставляет
                 // активируемого действия, VoiceOver иначе не открывает
                 // просмотр двойным нажатием.
-                row
+                rowView
                     .onTapGesture(perform: onOpenExercise)
                     .accessibilityAddTraits(.isButton)
             } else {
-                row
+                rowView
             }
         }
     }
 
-    private var row: some View {
+    /// Локализованный лейбл типа измерения (паритет when по
+    /// ExerciseMeasuredBy; значений два — REPS/TIME).
+    private var measuredByLabel: String {
+        if exercise.measuredBy === ExerciseMeasuredBy.reps {
+            return String(localized: .exerciseMeasuredByReps)
+        }
+        return String(localized: .exerciseMeasuredByTime)
+    }
+}
+
+// MARK: - Фрагменты верстки
+
+private extension ExerciseListItemRow {
+    var rowView: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 0) {
                 ExerciseIconView(iconNumber: exercise.iconNumber.map { Int($0.intValue) })
@@ -77,14 +90,5 @@ struct ExerciseListItemRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-
-    /// Локализованный лейбл типа измерения (паритет when по
-    /// ExerciseMeasuredBy; значений два — REPS/TIME).
-    private var measuredByLabel: String {
-        if exercise.measuredBy === ExerciseMeasuredBy.reps {
-            return String(localized: .exerciseMeasuredByReps)
-        }
-        return String(localized: .exerciseMeasuredByTime)
     }
 }

@@ -1,34 +1,6 @@
 import SharedKit
 import Testing
 
-/// Собирает первую эмиссию Flow и завершает сбор ошибкой: Room-Flow
-/// никогда не завершается сам — collect с ожиданием полного завершения
-/// зависнет тест (tasks.md 2.2). Ошибка завершения collect — ожидаемая
-/// часть механизма: emit, завершившийся ошибкой, останавливает upstream.
-private final class FirstValueCollector: NSObject, FlowCollector {
-    private static let stopError = NSError(
-        domain: "DatabaseInteropSmokeTests.FirstValueCollector",
-        code: 1,
-        userInfo: [NSLocalizedDescriptionKey: "Сбор остановлен после первой эмиссии"]
-    )
-
-    private let firstEmitted = DispatchSemaphore(value: 0)
-    private(set) var firstValue: Any?
-
-    func emit(value: Any?, completionHandler: @escaping (Error?) -> Void) {
-        if firstValue == nil {
-            firstValue = value
-            firstEmitted.signal()
-        }
-        completionHandler(Self.stopError)
-    }
-
-    /// Ожидает первую эмиссию; `true` — значение пришло.
-    func waitForFirst(timeout: TimeInterval) -> Bool {
-        firstEmitted.wait(timeout: .now() + timeout) == .success
-    }
-}
-
 /// In-memory БД ядра на симуляторе через SharedKit-интероп — tasks.md 2.2
 /// (design D2/D6): prepopulate стандартного набора при первом открытии и
 /// CRUD-смоук через `RoomWorkoutDataRepository`. In-memory — тест не

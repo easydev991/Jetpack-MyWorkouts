@@ -1,90 +1,5 @@
 import SwiftUI
 
-/// Кнопка «Изменить» для `.swipeActions` списков (design D3, образец —
-/// SwiftUI-Days DaysEditButton). Заголовок — параметр: локализация в
-/// вызывающем коде (`String(localized:)`), новых строк каталога нет
-/// (design D5).
-struct SwipeEditButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: "pencil")
-        }
-        .accessibilityIdentifier("editButton")
-    }
-}
-
-#Preview {
-    SwipeEditButton(title: "Изменить") {}
-}
-
-/// Кнопка «Удалить» для `.swipeActions` списков (design D3, образец —
-/// SwiftUI-Days DaysDeleteButton).
-struct SwipeDeleteButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(
-            title,
-            systemImage: "trash",
-            role: .destructive,
-            action: action
-        )
-        .accessibilityIdentifier("deleteButton")
-    }
-}
-
-#Preview {
-    SwipeDeleteButton(title: "Удалить") {}
-}
-
-/// Кнопка «Архивировать» для `.swipeActions` списков упражнений и категорий
-/// (design D3). Без destructive-роли и tint: архивация обратима из архива
-/// и не является деструктивным действием; системный стандарт swipe-кнопки
-/// без tint — серая заливка с белым текстом/иконкой (role/tint дали бы
-/// красный/заданный цвет).
-struct SwipeArchiveButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(
-            title,
-            systemImage: "archivebox",
-            action: action
-        )
-        .accessibilityIdentifier("archiveButton")
-    }
-}
-
-#Preview {
-    SwipeArchiveButton(title: "Архивировать") {}
-}
-
-/// Кнопка «Вернуть» для `.swipeActions` списков архива (design D3,
-/// образец — SwipeArchiveButton: обоснование отсутствия destructive-роли
-/// и tint — в его doc-комментарии).
-struct SwipeRestoreButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(
-            title,
-            systemImage: "tray.and.arrow.up",
-            action: action
-        )
-        .accessibilityIdentifier("restoreButton")
-    }
-}
-
-#Preview {
-    SwipeRestoreButton(title: "Вернуть") {}
-}
-
 /// Общая композиция свайпов строки каталога (design D3, паритет старых
 /// long-press меню): trailing «Удалить» + «Изменить» у кастомного, leading
 /// «Архивировать» — у всех; у последнего активного «Удалить»/
@@ -116,19 +31,21 @@ struct CatalogSwipeRow<Item, Content: View>: View {
 
     var body: some View {
         if hasTrailingActions, hasLeadingActions {
-            withLeadingSwipe(withTrailingSwipe(content()))
+            makeLeadingSwipeView(base: makeTrailingSwipeView(base: content()))
         } else if hasTrailingActions {
-            withTrailingSwipe(content())
+            makeTrailingSwipeView(base: content())
         } else if hasLeadingActions {
-            withLeadingSwipe(content())
+            makeLeadingSwipeView(base: content())
         } else {
             content()
         }
     }
+}
 
+private extension CatalogSwipeRow {
     /// Trailing: порядок по образцу главного экрана (MainScreen) —
     /// «Удалить» первым, «Изменить» вторым.
-    private func withTrailingSwipe(_ base: some View) -> some View {
+    func makeTrailingSwipeView(base: some View) -> some View {
         base.swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if !isLastActive, let onDelete {
                 SwipeDeleteButton(title: String(localized: .entryListMenuDelete)) {
@@ -143,7 +60,7 @@ struct CatalogSwipeRow<Item, Content: View>: View {
         }
     }
 
-    private func withLeadingSwipe(_ base: some View) -> some View {
+    func makeLeadingSwipeView(base: some View) -> some View {
         base.swipeActions(edge: .leading, allowsFullSwipe: false) {
             if let onArchive {
                 SwipeArchiveButton(title: archiveTitle) {

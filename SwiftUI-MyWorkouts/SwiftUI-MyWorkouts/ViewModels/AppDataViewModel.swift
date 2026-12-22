@@ -2,51 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет AppDataResult.kt / AppDataUiState.kt)
-
-/// Одноразовый результат операции управления данными (паритет
-/// `AppDataResult`): успехи и обобщённые ошибки для маппинга в
-/// сообщение экрана.
-enum AppDataResult {
-    /// Резервная копия создана.
-    case exported
-
-    /// Данные восстановлены из копии.
-    case restored
-
-    /// Все данные удалены.
-    case deleted
-
-    /// Ошибка записи файла копии.
-    case errorExport
-
-    /// Файл копии не прошёл проверку формата.
-    case errorInvalidFile
-
-    /// Ошибка вставки данных при восстановлении.
-    case errorImport
-
-    /// Ошибка удаления данных.
-    case errorDelete
-}
-
-/// UI State экрана «Данные приложения» (паритет `AppDataUiState.kt`):
-/// взаимоисключающих визуальных состояний нет — ошибки одноразовые
-/// события (`result`), а не состояние экрана.
-struct AppDataUiState {
-    /// Есть записи, пользовательские упражнения или пользовательские
-    /// категории (активные и архивные — архивация не отменяет «данных
-    /// пользователя»); стандартный набор данными пользователя не считается.
-    var hasData = false
-
-    /// Идёт любая операция — все кнопки экрана заблокированы.
-    var isBusy = false
-
-    /// Одноразовый результат операции; `nil` — нечего показывать,
-    /// экран сбрасывает его после показа через `clearResult()`.
-    var result: AppDataResult?
-}
-
 // MARK: - Интероп-помощники openStream (без SKIE, design D3)
 
 /// suspend-фабрика потока записи для openStream-лямбды экспорта (паритет
@@ -96,40 +51,6 @@ private final nonisolated class ImportStreamFactory: NSObject, KotlinSuspendFunc
 private final nonisolated class NullStreamFactory: NSObject, KotlinSuspendFunction0 {
     func invoke(completionHandler: @escaping (Any?, (any Error)?) -> Void) {
         completionHandler(nil, nil)
-    }
-}
-
-// MARK: - Seam сброса счётчиков review
-
-/// Seam сброса счётчиков review-майлстоунов для AppDataViewModel (по
-/// образцу `ReviewCountersStoring`): производственная реализация —
-/// [DataStoreReviewCountersResetter] (мост к Kotlin
-/// `ReviewCountersDataStore`), тесты — гейт-двойник с управляемым
-/// завершением (Kotlin-класс не мокается: финальный, DataStore-фикстуры
-/// из Swift не собираются — `PreferenceDataStoreFactory` не
-/// экспортирована). Контракт Android-паритета (AppDataViewModel.kt,
-/// onSuccess-ветка `deleteAllData`): `reset()` — suspend-вызов, его
-/// завершение предшествует возврату `DELETED`.
-protocol ReviewCountersResetting: AnyObject {
-    /// Полный сброс счётчиков; ошибка — сбой хранилища (гасится тихим
-    /// логом, результат удаления не меняется).
-    func reset() async -> (any Error)?
-}
-
-/// Производственный мост [ReviewCountersResetting] над Kotlin
-/// `ReviewCountersDataStore.reset()`: completion-бокс suspend-вызова
-/// без SKIE.
-final class DataStoreReviewCountersResetter: ReviewCountersResetting {
-    private let dataStore: ReviewCountersDataStore
-
-    init(dataStore: ReviewCountersDataStore) {
-        self.dataStore = dataStore
-    }
-
-    func reset() async -> (any Error)? {
-        await withCheckedContinuation { continuation in
-            dataStore.reset { continuation.resume(returning: $0) }
-        }
     }
 }
 
@@ -279,13 +200,13 @@ final class AppDataViewModel {
         analyticsProvider.log(event: .UserAction(action: .CREATE_BACKUP, value: nil))
         Task { @MainActor [weak self] in
             guard let self else { return }
-            uiState.isBusy = true
+            setBusy(true)
             let outcome = await exportOperation(url: url)
-            uiState.isBusy = false
             if outcome == .exported {
+                setBusy(false)
                 onSuccess()
             } else {
-                uiState.result = outcome
+                uiState = AppDataUiState(hasData: uiState.hasData, isBusy: false, result: outcome)
             }
         }
     }
@@ -317,7 +238,7 @@ final class AppDataViewModel {
 
     /// Сброс одноразового результата после показа сообщения.
     func clearResult() {
-        uiState.result = nil
+        setResult(nil)
     }
 
     /// Публикует успешный исход экспорта в канал `result` — вызывается
@@ -325,10 +246,21 @@ final class AppDataViewModel {
     /// состоялся, файл скопирован системой (паритет Android toast после
     /// write; сам write в temp завершается до показа пикера).
     func completeExportSuccess() {
-        uiState.result = .exported
+        setResult(.exported)
     }
 
     // MARK: Приватно: каркас операций
+
+    /// Busy на время операции — rebuild целого state с сохранением
+    /// остальных полей (let-модель: мутация — только пересборка).
+    private func setBusy(_ busy: Bool) {
+        uiState = AppDataUiState(hasData: uiState.hasData, isBusy: busy, result: uiState.result)
+    }
+
+    /// Rebuild целого state с заменой одноразового результата (let-модель).
+    private func setResult(_ result: AppDataResult?) {
+        uiState = AppDataUiState(hasData: uiState.hasData, isBusy: uiState.isBusy, result: result)
+    }
 
     /// Единый каркас операции (паритет `launchOperation`): busy на время
     /// выполнения, результат — атомарно по завершении; порядок записи
@@ -336,10 +268,9 @@ final class AppDataViewModel {
     private func runOperation(operation: @escaping () async -> AppDataResult) {
         Task { @MainActor [weak self] in
             guard let self else { return }
-            uiState.isBusy = true
+            setBusy(true)
             let outcome = await operation()
-            uiState.isBusy = false
-            uiState.result = outcome
+            uiState = AppDataUiState(hasData: uiState.hasData, isBusy: false, result: outcome)
         }
     }
 
@@ -508,7 +439,7 @@ final class AppDataViewModel {
     /// (паритет onFailure-веток Android-VM).
     private func onOperationFailure(
         throwable: KotlinThrowable,
-        operation: AppErrorOperation,
+        operation: AnalyticsEvent.AppErrorOperation,
         message: String
     ) {
         logOperationFailure(throwable: throwable, message: message)
@@ -522,10 +453,14 @@ final class AppDataViewModel {
     }
 
     private func refreshHasData() {
-        uiState.hasData = !entries.isEmpty
-            || exercises.contains { $0.isCustom }
-            || categories.contains { $0.isCustom }
-            || archivedCategories.contains { $0.isCustom }
+        uiState = AppDataUiState(
+            hasData: !entries.isEmpty
+                || exercises.contains { $0.isCustom }
+                || categories.contains { $0.isCustom }
+                || archivedCategories.contains { $0.isCustom },
+            isBusy: uiState.isBusy,
+            result: uiState.result
+        )
     }
 
     // MARK: Приватно: мост suspend-вызовов (интероп без SKIE)

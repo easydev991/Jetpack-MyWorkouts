@@ -232,6 +232,10 @@ process-singleton `app.repository`; preferences-DataStore обоих
 ## iOS (SwiftUI-MyWorkouts)
 
 Нативный SwiftUI-клиент поверх общего KMP-ядра `:shared`. Детали —
-сборка/гейты, тесты, локализация, xcode MCP, конвенции UI и структура —
-в `SwiftUI-MyWorkouts/AGENTS.md` (opencode инжектит его при первом
-чтении файлов из папки).
+сборка/гейты (включая Swift-стандарты из my-tools: pre-commit гейт
+staged `*.swift`, `make check-ios` — check-var-let +
+check-swift-standards), тесты, локализация, xcode MCP, конвенции UI,
+стандарты Swift-кода (один первичный тип на файл, view-фрагменты
+`var xxxView`/`func make…View`, let-модели UiState/rebuild, правила
+размещения) и структура — в `SwiftUI-MyWorkouts/AGENTS.md` (opencode
+инжектит его при первом чтении файлов из папки).

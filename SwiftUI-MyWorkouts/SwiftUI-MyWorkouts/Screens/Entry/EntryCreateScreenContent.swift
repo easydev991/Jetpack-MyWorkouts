@@ -1,0 +1,424 @@
+import SharedKit
+import SwiftUI
+
+/// Контент экрана создания записи (паритет `EntryCreateScreenContent`):
+/// выбор упражнения, подходы, типозависимое поле (повторы или
+/// длительность), дата и время, комментарий; кнопка сохранения закреплена
+/// снизу, подсказки `entry_hint_*` и ошибка сохранения — под кнопкой.
+/// Алерт подтверждения закрытия при несохранённых изменениях.
+struct EntryCreateScreenContent: View {
+    let uiState: EntryCreateUiState
+    var onExerciseChange: (Exercise) -> Void = { _ in }
+    var onSetsChange: (String) -> Void = { _ in }
+    var onRepsChange: (String) -> Void = { _ in }
+    var onDurationChange: (Int32?) -> Void = { _ in }
+    var onWeightChange: (String) -> Void = { _ in }
+    var onDateChange: (Date) -> Void = { _ in }
+    var onTimeChange: (Int32, Int32) -> Void = { _, _ in }
+    var onCommentChange: (String) -> Void = { _ in }
+    var onSaveClick: () -> Void = {}
+    var onOpenSettings: () -> Void = {}
+    var onBackClick: () -> Void = {}
+    /// Открытие экрана выбора упражнения (exercise-picker-screen).
+    let onOpenExercisePicker: () -> Void
+
+    private var calendar: Calendar {
+        .current
+    }
+
+    /// День открытия экрана (паритет openMomentMillis-границы): даты позже
+    /// дня открытия в пикере невыделяемы.
+    private var endOfOpenDay: Date {
+        let openMoment = Date(timeIntervalSince1970: Double(uiState.openMomentMillis) / 1000)
+        let startOfDay = calendar.startOfDay(for: openMoment)
+        return calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? openMoment
+    }
+
+    var body: some View {
+        formView
+            .navigationTitle(
+                uiState.isEditMode
+                    ? String(localized: .entryEditTitle)
+                    : String(localized: .entryCreateTitle)
+            )
+            .navigationBarTitleDisplayMode(.inline)
+            // Перехват закрытия при несохранённых изменениях — общий
+            // модификатор форм (паритет BackHandler, design Decision 3)
+            .unsavedChangesGuard(hasChanges: uiState.hasUnsavedChanges, onClose: onBackClick)
+            // Настройки видимости полей — единственная точка входа
+            // на экран настроек (паритет actions TopAppBar)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        onOpenSettings()
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .accessibilityLabel(String(localized: .entrySettingsContentDescription))
+                    }
+                }
+            }
+            .liftedBottomBar {
+                saveBottomBarView
+            }
+    }
+
+    /// Binding времени из компонентов час/минута состояния (паритет
+    /// `TimeField` + клэмп на момент открытия — на стороне VM).
+    private var timeBinding: Binding<Date> {
+        Binding(
+            get: {
+                calendar.date(
+                    bySettingHour: Int(uiState.hour),
+                    minute: Int(uiState.minute),
+                    second: 0,
+                    of: Date()
+                ) ?? Date()
+            },
+            set: { newDate in
+                let components = calendar.dateComponents([.hour, .minute], from: newDate)
+                onTimeChange(
+                    Int32(components.hour ?? 0),
+                    Int32(components.minute ?? 0)
+                )
+            }
+        )
+    }
+
+    /// Какая подсказка объясняет неактивность кнопки (паритет `hintResId`
+    /// when-цепочки в `SaveHintsSection`); `nil` — подсказки нет.
+    private var saveHintKey: String? {
+        guard let exercise = uiState.selectedExercise else {
+            return "entry_hint_select_exercise"
+        }
+        if exercise.measuredBy == ExerciseMeasuredBy.reps,
+           Int(uiState.repsText) == nil {
+            return "entry_hint_fill_reps"
+        }
+        if exercise.measuredBy == ExerciseMeasuredBy.time, uiState.durationSec == nil {
+            return "entry_hint_select_duration"
+        }
+        if (Int(uiState.setsText) ?? 0) < 1 {
+            return "entry_hint_fill_sets"
+        }
+        return nil
+    }
+
+    /// Опции длительности 5..3600 с шагом 5 и их локализованные подписи —
+    /// общий экземпляр (паритет DURATION_MIN/MAX/STEP_SEC Android).
+    private static let durationOptions: [(seconds: Int32, label: String)] =
+        stride(from: 5, through: 3600, by: 5).map { seconds in
+            (seconds: Int32(seconds), label: DurationFormatter.formatDurationLocalized(Int32(seconds)))
+        }
+}
+
+// MARK: - Фрагменты верстки
+
+private extension EntryCreateScreenContent {
+    /// Скроллящаяся форма ввода (паритет `EntryCreateForm`): поля
+    /// выполнения — только после выбора упражнения; видимость подходов и
+    /// веса подчиняется настройкам, типозависимое поле — всегда.
+    var formView: some View {
+        Form {
+            exerciseFieldView
+
+            if uiState.selectedExercise != nil {
+                if uiState.isSetsFieldVisible {
+                    makeLabeledTextFieldView(
+                        label: String(localized: .entryFieldSets),
+                        text: Binding(
+                            get: { uiState.setsText },
+                            set: { onSetsChange($0) }
+                        ),
+                        keyboard: .numberPad
+                    )
+                }
+
+                measuredByFieldView
+
+                if uiState.isWeightFieldVisible {
+                    makeLabeledTextFieldView(
+                        label: String(localized: .entryFieldWeight),
+                        text: Binding(
+                            get: { uiState.weightText },
+                            set: { onWeightChange($0) }
+                        ),
+                        keyboard: .decimalPad
+                    )
+                }
+            }
+
+            if uiState.isDateFieldVisible {
+                DatePicker(
+                    String(localized: .entryFieldDate),
+                    selection: Binding(
+                        // Интероп-мост Kotlin LocalDate → Foundation Date:
+                        // компоненты даты в текущем календаре (обратная
+                        // конвертация Date → LocalDate — в onDateChange VM).
+                        get: {
+                            let components = uiState.date.toNSDateComponents()
+                            return Calendar.current.date(from: components) ?? Date()
+                        },
+                        set: { onDateChange($0) }
+                    ),
+                    in: Date.distantPast ... endOfOpenDay,
+                    displayedComponents: .date
+                )
+            }
+
+            if uiState.isTimeFieldVisible {
+                DatePicker(
+                    String(localized: .entryFieldTime),
+                    selection: timeBinding,
+                    displayedComponents: .hourAndMinute
+                )
+            }
+
+            if uiState.isCommentFieldVisible {
+                makeLabeledTextFieldView(
+                    label: String(localized: .entryFieldComment),
+                    text: Binding(
+                        get: { uiState.comment },
+                        set: { onCommentChange($0) }
+                    ),
+                    growingRange: 1 ... 4
+                )
+            }
+        }
+    }
+
+    /// Типозависимое поле (design Decision 2): REPS → «Повторы»,
+    /// TIME → «Длительность», упражнение не выбрано — поля нет.
+    @ViewBuilder
+    var measuredByFieldView: some View {
+        let measuredBy = uiState.selectedExercise?.measuredBy
+        if measuredBy == ExerciseMeasuredBy.reps {
+            makeLabeledTextFieldView(
+                label: String(localized: .entryFieldReps),
+                text: Binding(
+                    get: { uiState.repsText },
+                    set: { onRepsChange($0) }
+                ),
+                keyboard: .numberPad
+            )
+        } else if measuredBy == ExerciseMeasuredBy.time {
+            durationFieldView
+        }
+    }
+
+    /// Поле «Упражнение» (паритет `ExerciseDropdownField`): клик-кнопка,
+    /// пушащая экран выбора упражнения (exercise-picker-screen, design D7 —
+    /// выпадающий список `NavigationFieldPicker` на этой форме заменён
+    /// навигацией); в рамке поля — имя выбранного упражнения или подпись.
+    var exerciseFieldView: some View {
+        Button {
+            onOpenExercisePicker()
+        } label: {
+            HStack {
+                Text(
+                    uiState.selectedExercise?.name
+                        ?? String(localized: .entryFieldExercise)
+                )
+                .foregroundStyle(uiState.selectedExercise == nil ? .secondary : .primary)
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // Полный лейбл для VoiceOver (design D10): без него озвучивается
+        // только значение («Отжимания») без контекста поля (паритет
+        // contentDescription ExercisePickerField.kt).
+        .accessibilityLabel(
+            uiState.selectedExercise.map { "\($0.name), \(String(localized: .entryFieldExercise))" }
+                ?? String(localized: .entryFieldExercise)
+        )
+        .accessibilityIdentifier("entry_exercise_picker")
+    }
+
+    /// Выбор длительности (паритет `DurationDropdownField`): пикер с пушем
+    /// системного экрана выбора (13.1); значения
+    /// 5..3600 с шагом 5, отображение через форматтер длительности. Набор
+    /// из 720 опций и их локализованные подписи кэшируются один раз: SwiftUI
+    /// строит содержимое пикера на каждый рендер формы — форматы (plurals-
+    /// ресурсы) в каждом вводе символа давали осязаемый лаг.
+    var durationFieldView: some View {
+        NavigationFieldPicker(
+            title: String(localized: .entryFieldDuration),
+            selection: Binding(
+                get: { uiState.durationSec },
+                set: { onDurationChange($0) }
+            ),
+            options: Self.durationOptions.map {
+                FieldPickerOption(value: $0.seconds, label: $0.label)
+            }
+        )
+        .accessibilityIdentifier("entry_duration_picker")
+    }
+
+    /// Текстовое поле формы (паритет `NumberEntryField`): строка Form
+    /// с подписью-плейсхолдером, санитайзинг — на стороне VM.
+    @ViewBuilder
+    func makeLabeledTextFieldView(
+        label: String,
+        text: Binding<String>,
+        keyboard: UIKeyboardType = .default,
+        growingRange: ClosedRange<Int>? = nil
+    ) -> some View {
+        if let range = growingRange {
+            // Растущее поле (design D10.5): вертикальная ось с лимитом
+            // высоты — растёт до 4 строк, дальше скроллится.
+            TextField(label, text: text, axis: .vertical)
+                .lineLimit(range)
+                .keyboardType(keyboard)
+                .accessibilityLabel(label)
+        } else {
+            TextField(label, text: text)
+                .keyboardType(keyboard)
+                .accessibilityLabel(label)
+        }
+    }
+
+    /// Нижняя панель (паритет `SaveBottomBar`): кнопка «Сохранить», под
+    /// ней подсказки `entry_hint_*` (только при неактивной кнопке) и
+    /// ошибка сохранения.
+    var saveBottomBarView: some View {
+        VStack(spacing: 4) {
+            Button {
+                onSaveClick()
+            } label: {
+                Text(String(localized: .entrySave))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!uiState.canSave)
+
+            saveHintsView
+
+            if uiState.isSaveError {
+                Text(String(localized: .entrySaveError))
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+
+    /// Блок подсказок (паритет `SaveHintsSection`): «запись удалена» в
+    /// edit-режиме плюс первая невыполненная подсказка — инвариант
+    /// «кнопка неактивна И подсказка».
+    @ViewBuilder
+    var saveHintsView: some View {
+        if uiState.isEntryMissing {
+            Text(String(localized: .entryHintEntryMissing))
+                .font(.caption)
+        }
+        let hintKey = saveHintKey
+        if let hintKey, !uiState.canSave {
+            Text(String(localized: String.LocalizationValue(hintKey)))
+                .font(.caption)
+        }
+    }
+}
+
+#if DEBUG
+
+// MARK: - Превью (locale ru)
+
+private extension EntryCreateScreenContent {
+    /// Форма превью: поля `date`/`openMomentMillis` UiState не имеют
+    /// дефолтов в memberwise-инициализаторе — подставляем сегодняшнюю
+    /// локальную дату и момент открытия (интероп-мост Foundation Date →
+    /// Kotlin LocalDate в системной зоне, паритет onDateChange VM).
+    static func previewFormState(
+        selectedExercise: Exercise? = nil,
+        setsText: String = "1",
+        repsText: String = "",
+        weightText: String = "0"
+    ) -> EntryCreateUiState {
+        let components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        return EntryCreateUiState(
+            selectedExercise: selectedExercise,
+            setsText: setsText,
+            repsText: repsText,
+            weightText: weightText,
+            date: LocalDate(
+                year: Int32(components.year ?? 1970),
+                month: Int32(components.month ?? 1),
+                day: Int32(components.day ?? 1)
+            ),
+            openMomentMillis: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+    }
+
+    /// REPS-упражнение фикстуры.
+    static func previewRepsExercise() -> Exercise {
+        Exercise(
+            id: 1,
+            name: "Отжимания",
+            category: "PUSH",
+            isCustom: false,
+            comment: nil,
+            createdAt: 0,
+            measuredBy: ExerciseMeasuredBy.reps,
+            isArchived: false,
+            iconNumber: nil
+        )
+    }
+
+    /// TIME-упражнение фикстуры.
+    static func previewTimeExercise() -> Exercise {
+        Exercise(
+            id: 2,
+            name: "Планка",
+            category: "CORE",
+            isCustom: false,
+            comment: nil,
+            createdAt: 0,
+            measuredBy: ExerciseMeasuredBy.time,
+            isArchived: false,
+            iconNumber: nil
+        )
+    }
+}
+
+#Preview("Новая запись — пустая форма") {
+    NavigationStack {
+        EntryCreateScreenContent(
+            uiState: EntryCreateScreenContent.previewFormState(),
+            onOpenExercisePicker: {}
+        )
+    }
+    .environment(\.locale, Locale(identifier: "ru"))
+}
+
+#Preview("Новая запись — REPS выбрано") {
+    NavigationStack {
+        EntryCreateScreenContent(
+            uiState: EntryCreateScreenContent.previewFormState(
+                selectedExercise: EntryCreateScreenContent.previewRepsExercise(),
+                setsText: "4",
+                repsText: "12",
+                weightText: "5"
+            ),
+            onOpenExercisePicker: {}
+        )
+    }
+    .environment(\.locale, Locale(identifier: "ru"))
+}
+
+#Preview("Новая запись — TIME не выбрана длительность") {
+    NavigationStack {
+        EntryCreateScreenContent(
+            uiState: EntryCreateScreenContent.previewFormState(
+                selectedExercise: EntryCreateScreenContent.previewTimeExercise()
+            ),
+            onOpenExercisePicker: {}
+        )
+    }
+    .environment(\.locale, Locale(identifier: "ru"))
+}
+
+#endif

@@ -37,6 +37,18 @@
             }
           ]
         }
+      ],
+      "Stop": [
+        {
+          "hooks": [
+            {
+              "type": "command",
+              "command": "bash \"${ZCODE_PROJECT_DIR}/.zcode/hooks/swift-standards-stop.sh\"",
+              "timeoutMs": 120000,
+              "statusMessage": "Проверка стандартов Swift"
+            }
+          ]
+        }
       ]
     }
   }

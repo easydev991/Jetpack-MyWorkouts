@@ -16,6 +16,7 @@
 - `make ios-build` — сборка: xcframework ядра (`:shared`) + Debug-сборка приложения
 - `make ios-test` — тесты: unit (Swift Testing) + UI (XCUITest)
 - `make format-ios` — форматирование Swift-кода (swiftformat)
+- `make check-ios` — гейт Swift-стандартов: сборка + check-var-let + check-swift-standards
 - `make ios-screenshots` — скриншоты ru/en
 
 ## Скриншоты

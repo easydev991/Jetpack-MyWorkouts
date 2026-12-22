@@ -13,7 +13,7 @@ final class AppDelegateSceneDelegate: NSObject, UIWindowSceneDelegate {
         _: UIWindowScene,
         performActionFor shortcutItem: UIApplicationShortcutItem
     ) async -> Bool {
-        Logger(subsystem: "com.oleg991.SwiftUI-MyWorkouts", category: "QuickAction")
+        Log.quickAction
             .debug("warm: performActionFor, type = \(shortcutItem.type, privacy: .public)")
         #if DEBUG
         QuickActionDebugLog

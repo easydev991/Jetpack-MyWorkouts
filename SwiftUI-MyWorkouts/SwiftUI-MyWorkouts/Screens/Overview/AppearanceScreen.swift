@@ -22,7 +22,7 @@ struct AppearanceScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                themePicker
+                themePickerView
             }
             .padding()
         }
@@ -30,11 +30,15 @@ struct AppearanceScreen: View {
         .navigationTitle(String(localized: .appearanceTitle))
         .navigationBarTitleDisplayMode(.inline)
     }
+}
 
+// MARK: - Фрагменты верстки
+
+private extension AppearanceScreen {
     /// Ряд настройки темы: заголовок «Тема приложения» слева, выбор —
     /// системным меню-пикером (заголовок скрыт из a11y — его роль
     /// несёт лейбл пикера).
-    private var themePicker: some View {
+    var themePickerView: some View {
         HStack(spacing: 12) {
             Text(String(localized: .appTheme))
                 .bold()

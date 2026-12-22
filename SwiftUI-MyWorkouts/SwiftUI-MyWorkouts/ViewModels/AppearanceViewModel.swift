@@ -2,17 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет AppearanceUiState.kt)
-
-/// UI State экрана «Оформление приложения» (паритет
-/// `AppearanceUiState.kt`). `useDynamicColors` не переносится (design
-/// D4): Material You не применим на iOS, ключ DataStore
-/// `use_dynamic_colors` игнорируется, тогл на экране отсутствует.
-struct AppearanceUiState {
-    /// Текущая выбранная тема приложения; дефолт — системная.
-    var theme: AppTheme = .system
-}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана «Оформление приложения» — паритет
@@ -40,7 +29,7 @@ final class AppearanceViewModel {
         // приходит как SharedKitAppTheme.
         themeCollector.onValue = { [weak self] value in
             guard let self else { return }
-            uiState.theme = (value as? AppTheme) ?? .system
+            self.uiState = AppearanceUiState(theme: (value as? AppTheme) ?? .system)
         }
         // DataStore-Flow не завершается штатно: комплит — только при
         // sentinel-остановке/ошибке.

@@ -47,12 +47,12 @@ struct MoreScreen: View {
             ZStack {
                 Spacer().containerRelativeFrame([.vertical])
                 VStack(spacing: 16) {
-                    appearanceButton
-                    appDataButton
-                    exercisesTabButton
-                    feedbackButton
-                    githubButton
-                    appVersionFooter
+                    appearanceButtonView
+                    appDataButtonView
+                    exercisesTabButtonView
+                    feedbackButtonView
+                    githubButtonView
+                    appVersionFooterView
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -64,52 +64,6 @@ struct MoreScreen: View {
             String(localized: .feedbackNoEmailClient),
             isPresented: $isNoEmailClientAlertVisible
         ) {}
-    }
-
-    // MARK: Элементы
-
-    private var appearanceButton: some View {
-        Button(
-            String(localized: .appearanceTitle),
-            action: onNavigateAppearance
-        )
-    }
-
-    private var appDataButton: some View {
-        Button(
-            String(localized: .appData),
-            action: onNavigateAppData
-        )
-    }
-
-    /// Кнопка видимости вкладки «Упражнения» (more-screen, design
-    /// Decision 8): текст зависит от состояния.
-    private var exercisesTabButton: some View {
-        Button(
-            String(localized: showExercisesTab ? "more_exercises_tab_hide" : "more_exercises_tab_show")
-        ) {
-            onShowExercisesTab(show: !showExercisesTab)
-        }
-    }
-
-    private var feedbackButton: some View {
-        Button(
-            String(localized: .feedbackSend),
-            action: sendFeedback
-        )
-    }
-
-    private var githubButton: some View {
-        Button(
-            String(localized: .githubButton),
-            action: openGitHub
-        )
-    }
-
-    private var appVersionFooter: some View {
-        Text(appVersionText)
-            .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
     }
 
     // MARK: Действия
@@ -177,6 +131,54 @@ struct MoreScreen: View {
 
     private var appVersionText: String {
         String(localized: .appVersion(appVersion))
+    }
+}
+
+// MARK: - Фрагменты верстки
+
+private extension MoreScreen {
+    var appearanceButtonView: some View {
+        Button(
+            String(localized: .appearanceTitle),
+            action: onNavigateAppearance
+        )
+    }
+
+    var appDataButtonView: some View {
+        Button(
+            String(localized: .appData),
+            action: onNavigateAppData
+        )
+    }
+
+    /// Кнопка видимости вкладки «Упражнения» (more-screen, design
+    /// Decision 8): текст зависит от состояния.
+    var exercisesTabButtonView: some View {
+        Button(
+            String(localized: showExercisesTab ? "more_exercises_tab_hide" : "more_exercises_tab_show")
+        ) {
+            onShowExercisesTab(show: !showExercisesTab)
+        }
+    }
+
+    var feedbackButtonView: some View {
+        Button(
+            String(localized: .feedbackSend),
+            action: sendFeedback
+        )
+    }
+
+    var githubButtonView: some View {
+        Button(
+            String(localized: .githubButton),
+            action: openGitHub
+        )
+    }
+
+    var appVersionFooterView: some View {
+        Text(appVersionText)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
     }
 }
 

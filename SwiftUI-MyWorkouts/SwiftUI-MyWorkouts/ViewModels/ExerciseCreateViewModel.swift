@@ -2,82 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет ExerciseCreateUiState.kt)
-
-/// UI State экрана создания/редактирования упражнения. Текстовые поля хранят
-/// сырой ввод пользователя; нормализация trim() — единая точка в save
-/// (спека «Сохранение — create/addExercise и edit/updateExercise с popBackStack»).
-struct ExerciseCreateUiState {
-    /// Название упражнения — сырой ввод (`nil` — не тронуто).
-    var name: String?
-
-    /// Имя выбранной категории (`nil` — не выбрана; ссылка по имени —
-    /// custom-categories, design Decision 1).
-    var categoryName: String?
-
-    /// Активные категории из БД — реактивная подписка VM (custom-categories,
-    /// этап 8).
-    var availableCategories: [SharedKit.Category] = []
-
-    /// Тип измерения; по умолчанию REPS — большинство упражнений на повторы.
-    var measuredBy: ExerciseMeasuredBy = .reps
-
-    /// Комментарий — сырой ввод (`nil` — не тронут).
-    var comment: String?
-
-    /// Номер иконки в наборе ресурсов (`nil` — «Без иконки»).
-    var iconNumber: Int?
-
-    /// Признак провала последнего сохранения.
-    var isSaveError = false
-
-    /// Экран открыт с `exerciseId != -1` (режим редактирования) — в том
-    /// числе пока упражнение не загружено или не найдено.
-    var isEditMode = false
-
-    /// Есть отличия формы от загруженного упражнения (edit-режим).
-    var hasChanges = false
-
-    /// При открытии edit-режима упражнение отсутствует в БД (или не
-    /// загрузилось) — подсказка под кнопкой сохранения (Decision 5).
-    var isExerciseMissing = false
-
-    /// Список категорий для дропдауна (паритет dropdownCategories): текущая
-    /// категория упражнения, отсутствующая среди активных (архивная),
-    /// добавляется в конец; активная не дублируется.
-    var dropdownCategories: [SharedKit.Category] {
-        guard let current = categoryName,
-              !availableCategories.contains(where: { $0.name == current })
-        else { return availableCategories }
-        return availableCategories
-            + [SharedKit.Category(id: 0, name: current, colorArgb: 0, isCustom: false, isArchived: false)]
-    }
-
-    /// Вычисляемая доступность сохранения (паритет canSave): название
-    /// непустое (после trim), категория выбрана; в edit-режиме — изменения
-    /// относительно оригинала; isExerciseMissing — защитный guard.
-    var canSave: Bool {
-        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !(trimmed?.isEmpty ?? true)
-            && categoryName != nil
-            && (!isEditMode || hasChanges)
-            && !isExerciseMissing
-    }
-
-    /// Вычисляемое «есть несохранённые изменения» (паритет hasUnsavedChanges):
-    /// в режиме создания — заполнено любое текстовое поле или выбрана
-    /// категория или выбрана иконка; measuredBy в формулу не входит; в
-    /// режиме редактирования — hasChanges.
-    var hasUnsavedChanges: Bool {
-        if isEditMode {
-            return hasChanges
-        }
-        let nameFilled = !(name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-        let commentFilled = !(comment?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-        return nameFilled || categoryName != nil || commentFilled || iconNumber != nil
-    }
-}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана упражнения: создание (FAB, `exerciseId == -1`) и
@@ -142,16 +66,16 @@ final class ExerciseCreateViewModel {
         self.exerciseId = exerciseId
         self.analyticsProvider = analyticsProvider
         self.nowProvider = nowProvider
-        var initial = ExerciseCreateUiState()
-        initial.isEditMode = exerciseId != ExerciseCreateViewModel.noExerciseId
-        self.uiState = initial
+        self.uiState = ExerciseCreateUiState(isEditMode: exerciseId != ExerciseCreateViewModel.noExerciseId)
 
         // Реактивная подписка на активные категории (custom-categories,
         // этап 8): категории, созданные в другой сессии, появляются в
         // дропдауне без пересоздания экрана.
         categoriesCollector.onValue = { [weak self] value in
             guard let self else { return }
-            uiState.availableCategories = (value as? NSArray) as? [SharedKit.Category] ?? []
+            self.uiState = rebuild(
+                availableCategories: (value as? NSArray) as? [SharedKit.Category] ?? []
+            )
         }
         repository.categories().collect(collector: categoriesCollector) { _ in }
 
@@ -185,38 +109,64 @@ final class ExerciseCreateViewModel {
 
     // MARK: - Ввод (паритет onXChange)
 
+    /// Rebuild целого state (let-модель, паритет Kotlin copy()): копия с
+    /// переопределёнными полями; остальные — из текущего state. Аргумент
+    /// без значения (`nil`) — «не менять»; Optional-поля типа (`comment`,
+    /// `iconNumber`) — Double-Optional: новый вариант передаётся как
+    /// `.some(значение)`.
+    private func rebuild(
+        name: String? = nil,
+        categoryName: String? = nil,
+        availableCategories: [SharedKit.Category]? = nil,
+        measuredBy: ExerciseMeasuredBy? = nil,
+        comment: String?? = nil,
+        iconNumber: Int?? = nil,
+        isSaveError: Bool? = nil,
+        hasChanges: Bool? = nil,
+        isExerciseMissing: Bool? = nil
+    ) -> ExerciseCreateUiState {
+        let current = uiState
+        return ExerciseCreateUiState(
+            name: name ?? current.name,
+            categoryName: categoryName ?? current.categoryName,
+            availableCategories: availableCategories ?? current.availableCategories,
+            measuredBy: measuredBy ?? current.measuredBy,
+            comment: comment ?? current.comment,
+            iconNumber: iconNumber ?? current.iconNumber,
+            isSaveError: isSaveError ?? current.isSaveError,
+            isEditMode: current.isEditMode,
+            hasChanges: hasChanges ?? current.hasChanges,
+            isExerciseMissing: isExerciseMissing ?? current.isExerciseMissing
+        )
+    }
+
     /// Ввод названия; сбрасывает ошибку сохранения.
     func onNameChange(text: String) {
-        uiState.name = text
-        uiState.isSaveError = false
+        uiState = rebuild(name: text, isSaveError: false)
         refreshHasChanges()
     }
 
     /// Выбор категории по имени; сбрасывает ошибку сохранения.
     func onCategoryChange(category: String) {
-        uiState.categoryName = category
-        uiState.isSaveError = false
+        uiState = rebuild(categoryName: category, isSaveError: false)
         refreshHasChanges()
     }
 
     /// Выбор типа измерения; сбрасывает ошибку сохранения.
     func onMeasuredByChange(measuredBy: ExerciseMeasuredBy) {
-        uiState.measuredBy = measuredBy
-        uiState.isSaveError = false
+        uiState = rebuild(measuredBy: measuredBy, isSaveError: false)
         refreshHasChanges()
     }
 
     /// Ввод комментария; сбрасывает ошибку сохранения.
     func onCommentChange(text: String) {
-        uiState.comment = text
-        uiState.isSaveError = false
+        uiState = rebuild(comment: .some(text), isSaveError: false)
         refreshHasChanges()
     }
 
     /// Выбор иконки (`nil` — «Без иконки»); сбрасывает ошибку сохранения.
     func onIconNumberChange(iconNumber: Int?) {
-        uiState.iconNumber = iconNumber
-        uiState.isSaveError = false
+        uiState = rebuild(iconNumber: .some(iconNumber), isSaveError: false)
         refreshHasChanges()
     }
 
@@ -234,7 +184,7 @@ final class ExerciseCreateViewModel {
     func save(onSaved: @escaping (Int64) -> Void) {
         guard uiState.canSave, let draft = draftOf(uiState, originalExercise: originalExercise) else { return }
         // CREATE/EDIT — по наличию оригинала; на вызове операции (design D10)
-        let action = originalExercise != nil ? UserActionType.EDIT : UserActionType.CREATE
+        let action = originalExercise != nil ? AnalyticsEvent.UserActionType.EDIT : AnalyticsEvent.UserActionType.CREATE
         analyticsProvider.log(event: .UserAction(action: action, value: nil))
         if originalExercise != nil {
             repository.updateExercise(exercise: draft) { [weak self] value, error in
@@ -243,7 +193,7 @@ final class ExerciseCreateViewModel {
                     if !CoreOutcome(error: error, outcome: value).isFailure {
                         onSaved(draft.id)
                     } else {
-                        self.uiState.isSaveError = true
+                        self.setSaveError()
                     }
                 }
             }
@@ -255,7 +205,7 @@ final class ExerciseCreateViewModel {
             // (autoincrement) — критерий реактивной проверки исхода.
             let before = await firstCatalog()
             guard let before else {
-                uiState.isSaveError = true
+                setSaveError()
                 return
             }
             let maxId = before.map(\.id).max() ?? 0
@@ -263,14 +213,14 @@ final class ExerciseCreateViewModel {
                 Task { @MainActor in
                     guard let self else { return }
                     if error != nil {
-                        self.uiState.isSaveError = true
+                        self.setSaveError()
                         return
                     }
                     let after = await self.firstCatalog()
                     if let after, let inserted = after.first(where: { $0.id > maxId }) {
                         onSaved(inserted.id)
                     } else {
-                        self.uiState.isSaveError = true
+                        self.setSaveError()
                     }
                 }
             }
@@ -330,7 +280,7 @@ final class ExerciseCreateViewModel {
             ?? archivedCatalog.first(where: { $0.id == exerciseId })
         else {
             hasResolvedOriginal = true
-            uiState.isExerciseMissing = true
+            uiState = rebuild(isExerciseMissing: true)
             return
         }
         hasResolvedOriginal = true
@@ -341,11 +291,13 @@ final class ExerciseCreateViewModel {
     /// Предзаполнение полей формы загруженным упражнением (паритет
     /// prefillState Android-VM); следом пересчитывается `hasChanges`.
     private func prefillFields(from exercise: Exercise) {
-        uiState.name = exercise.name
-        uiState.categoryName = exercise.category
-        uiState.measuredBy = exercise.measuredBy
-        uiState.comment = exercise.comment ?? ""
-        uiState.iconNumber = exercise.iconNumber?.intValue
+        uiState = rebuild(
+            name: exercise.name,
+            categoryName: exercise.category,
+            measuredBy: exercise.measuredBy,
+            comment: .some(exercise.comment ?? ""),
+            iconNumber: .some(exercise.iconNumber?.intValue)
+        )
         refreshHasChanges()
     }
 
@@ -355,10 +307,15 @@ final class ExerciseCreateViewModel {
     private func refreshHasChanges() {
         guard let original = originalExercise else { return }
         guard let draft = draftOf(uiState, originalExercise: original) else {
-            uiState.hasChanges = false
+            uiState = rebuild(hasChanges: false)
             return
         }
-        uiState.hasChanges = !Self.exerciseMatchesOriginal(draft, original)
+        uiState = rebuild(hasChanges: !Self.exerciseMatchesOriginal(draft, original))
+    }
+
+    /// Признак провала сохранения — rebuild целого state (let-модель).
+    private func setSaveError() {
+        uiState = rebuild(isSaveError: true)
     }
 
     /// Поля упражнения равны: `id`/`createdAt`/`isCustom`/`isArchived`

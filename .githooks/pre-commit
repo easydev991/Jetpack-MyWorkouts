@@ -45,6 +45,25 @@ if git diff --cached --name-only | grep -qE '^(SwiftUI-MyWorkouts/.*\.(swift|xcs
     fi
 fi
 
+# Гейт стандартов Swift-кода (my-tools): staged *.swift из SwiftUI-MyWorkouts/
+# против check-swift-standards-for-petprojects --files — главный
+# агент-независимый барьер контура (порядок слоёв: pre-commit → pre-push →
+# ZCode Stop → opencode-плагин). Команда читает контент из git-индекса,
+# поэтому WIP-правки рабочего дерева на гейт не влияют. Без my-tools —
+# пропуск с предупреждением: публичные клоны репо не блокируются.
+if staged_swift=$(git diff --cached --name-only --diff-filter=d -- 'SwiftUI-MyWorkouts/*.swift') && [ -n "$staged_swift" ]; then
+    if command -v check-swift-standards-for-petprojects >/dev/null 2>&1; then
+        # xargs: пути в репо без пробелов (конвенция SwiftUI-MyWorkouts)
+        if ! printf '%s\n' "$staged_swift" | xargs check-swift-standards-for-petprojects --files; then
+            echo "✗ Гейт стандартов Swift-кода не прошёл: staged-файлы нарушают структуру/размещение (список выше)."
+            echo "  Правила и исключения — my-tools (lib/check_swift_standards.py, configs/swift-standards/Jetpack-MyWorkouts.json)."
+            exit 1
+        fi
+    else
+        echo "⚠ check-swift-standards-for-petprojects не найден (my-tools не установлен) — гейт стандартов Swift пропущен, коммит не блокируется."
+    fi
+fi
+
 # Обновление бейджей версий README — без gradle (старт daemon из GUI-клиентов
 # занимает десятки секунд). Логика дублирует задачу updateReadmeVersions
 # (gradle/updateReadmeVersions.gradle.kts) — менять обе синхронно; тесты — scripts/update_readme_versions_test.py

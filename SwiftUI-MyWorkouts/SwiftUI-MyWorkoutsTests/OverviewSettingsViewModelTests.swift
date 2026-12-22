@@ -150,7 +150,7 @@ struct OverviewSettingsViewModelTests {
     /// предмет проверок Android-паритета).
     private func singleEvent(
         _ analytics: RecordingAnalyticsProvider,
-        action: UserActionType,
+        action: AnalyticsEvent.UserActionType,
         value: String?
     ) -> Bool {
         guard analytics.events.count == 1,

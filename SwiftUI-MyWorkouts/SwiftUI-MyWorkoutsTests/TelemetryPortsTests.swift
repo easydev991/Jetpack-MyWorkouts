@@ -158,32 +158,3 @@ struct TelemetryPortsTests {
         #expect(!service.pendingReviewRequest, "После сброса флаг снят — повторного показа не будет")
     }
 }
-
-// MARK: - Моки seam-протоколов (MainActor — паритет SWIFT_DEFAULT_ACTOR_ISOLATION app-таргета)
-
-/// Мок seam-логгера Firebase Analytics: фиксирует последнее событие.
-@MainActor
-private final class MockFirebaseAnalyticsLogging: FirebaseAnalyticsLogging {
-    private(set) var eventName: String?
-    private(set) var parameters: [String: String]?
-
-    func logEvent(_ name: String, parameters: [String: String]?) {
-        eventName = name
-        self.parameters = parameters
-    }
-}
-
-/// Мок seam-обёртки Crashlytics: фиксирует custom values и записи ошибок.
-@MainActor
-private final class MockCrashlyticsRecording: CrashlyticsRecording {
-    private(set) var customValues: [(key: String, value: String)] = []
-    private(set) var recordedErrors: [Error] = []
-
-    func setCustomValue(_ value: String, forKey key: String) {
-        customValues.append((key: key, value: value))
-    }
-
-    func record(_ error: Error) {
-        recordedErrors.append(error)
-    }
-}

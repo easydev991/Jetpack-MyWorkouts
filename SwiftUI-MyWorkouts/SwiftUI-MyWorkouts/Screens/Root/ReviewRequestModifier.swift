@@ -8,7 +8,7 @@ import SwiftUI
 /// через `@Environment(\.requestReview)`. Подавление для UI-тестов и
 /// скриншотов отдельно не дублируется: `-uiTest` гейтится в
 /// [ReviewAutoRequestCoordinator] до вызова лаунчера — флаг не выставляется.
-private struct ReviewRequestModifier: ViewModifier {
+struct ReviewRequestModifier: ViewModifier {
     @Environment(AppDependencies.self) private var dependencies
     @Environment(\.requestReview) private var requestReview
 
@@ -26,12 +26,5 @@ private struct ReviewRequestModifier: ViewModifier {
                 requestReview()
                 dependencies.reviewRequestService.markReviewRequested()
             }
-    }
-}
-
-extension View {
-    /// Подключает показ отложенного запроса оценки (на корне приложения).
-    func reviewRequestHandling() -> some View {
-        modifier(ReviewRequestModifier())
     }
 }

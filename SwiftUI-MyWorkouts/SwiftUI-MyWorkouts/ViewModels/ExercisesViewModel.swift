@@ -2,79 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет ExercisesUiState.kt)
-
-/// Вкладка экрана «Упражнения» (custom-categories, design Decision 6):
-/// хранится в VM, НЕ персистится между запусками приложения. Raw-значения —
-/// имена Kotlin-констант (значение события аналитики — имя в lowercase).
-enum ExercisesTab: String {
-    /// Список упражнений (каталог).
-    case exercises = "EXERCISES"
-
-    /// Список активных категорий.
-    case categories = "CATEGORIES"
-}
-
-/// UI State экрана «Упражнения» (вкладка каталога + вкладка категорий) —
-/// паритет ExercisesUiState.kt: иерархия Loading/Success без отдельного
-/// Error — единственный источник — офлайн Room-Flow. Пустое состояние
-/// вычисляется из списков на use site, без отдельного case.
-enum ExercisesUiState {
-    /// Начальное состояние до первых эмиссий репозитория.
-    case loading
-
-    /// Загруженное состояние: каталог + категории + вкладка + pending-
-    /// состояния подтверждений + one-shot ошибки + признак непустого архива.
-    case success(ExercisesSuccessState)
-}
-
-/// Поля Success экрана «Упражнения» (зеркало ExercisesUiState.Success.kt).
-struct ExercisesSuccessState {
-    /// Список упражнений каталога (может быть пустым).
-    var exercises: [Exercise] = []
-
-    /// Активные категории — стандартные и кастомные, сортировка на стороне
-    /// SQL (custom-categories, spec «Вкладка „Категории“ — список»).
-    var categories: [SharedKit.Category] = []
-
-    /// Выбранная вкладка (переживает пересоздание view, не персистится).
-    var selectedTab: ExercisesTab = .exercises
-
-    /// Идентификатор упражнения с открытым алертом подтверждения удаления
-    /// (`nil` — алерт закрыт; паритет pendingDeleteId, design Decision 3).
-    var pendingDeleteId: Int64?
-
-    /// Причина ошибки удаления упражнения для одноразового снекбара;
-    /// `nil` — нет ошибки. Сбрасывается через onErrorShown() после показа.
-    var deleteError: DeleteExerciseError?
-
-    /// Флаг ошибки архивации упражнения для одноразового снекбара (guard
-    /// последнего активного, prevent-from-archiving-all); `false` — нет
-    /// ошибки. Сбрасывается через onErrorShown() вместе с deleteError.
-    var archiveError = false
-
-    /// Идентификатор упражнения с открытым алертом подтверждения архивации
-    /// (`nil` — закрыт; паттерн pendingDeleteId, design Decision 7).
-    var pendingArchiveId: Int64?
-
-    /// Идентификатор категории с открытым алертом подтверждения удаления
-    /// (`nil` — закрыт).
-    var pendingCategoryDeleteId: Int64?
-
-    /// Причина ошибки удаления категории для одноразового снекбара.
-    var categoryDeleteError: DeleteCategoryError?
-
-    /// Флаг ошибки архивации категории для одноразового снекбара.
-    var categoryArchiveError = false
-
-    /// Идентификатор категории с открытым алертом подтверждения архивации.
-    var pendingCategoryArchiveId: Int64?
-
-    /// Реактивный признак «в архиве есть упражнения или категории» —
-    /// условная видимость кнопки архива (exercises-archive design Decision 2).
-    var hasArchived = false
-}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана «Упражнения» (вкладки каталога и категорий) — паритет
@@ -535,7 +462,7 @@ final class ExercisesViewModel {
     /// ошибки в канал UiState. `throwable` nil — не guard-фейл, тихий выход.
     private func onArchiveGuardFailure(
         throwable: KotlinThrowable?,
-        operation: AppErrorOperation,
+        operation: AnalyticsEvent.AppErrorOperation,
         logMessage: String,
         setError: () -> Void
     ) {

@@ -2,78 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет EntryCreateUiState.kt)
-
-/// UI State экрана создания записи о выполнении. Поля ввода мутабельны;
-/// `canSave`/`hasUnsavedChanges` вычисляемые (паритет formValid/canSave/
-/// hasUnsavedChanges). `date`/`openMomentMillis` без дефолтов — задаёт
-/// `EntryCreateViewModel.initialState` моментом открытия экрана.
-struct EntryCreateUiState {
-    var selectedExercise: Exercise?
-    /// Текст поля «Подходы» (только цифры, префилл «1»).
-    var setsText = "1"
-    /// Текст поля «Повторы» (только для REPS-упражнений).
-    var repsText = ""
-    /// Длительность в секундах (только для TIME-упражнений).
-    var durationSec: Int32?
-    /// Текст поля «Доп. вес» (дефолт «0» — без доп. веса, десятичный ввод).
-    var weightText = "0"
-    /// Поле веса изменено пользователем — предзаполнение его не тронет.
-    var weightTouched = false
-    /// Дата выполнения.
-    var date: LocalDate
-    /// Час/минута времени выполнения; на дне открытия позднее время клэмпится.
-    var hour: Int32 = 0
-    var minute: Int32 = 0
-    /// Момент открытия экрана (epoch millis) — граница доступных даты/времени.
-    var openMomentMillis: Int64
-    var comment = ""
-    /// Признак провала последнего сохранения.
-    var isSaveError = false
-    /// Экран открыт с `entryId != noEntryId` — режим редактирования.
-    var isEditMode = false
-    /// Есть отличия формы от загруженной записи (edit-режим).
-    var hasChanges = false
-    var isEntryMissing = false
-    // Видимость опциональных полей (entry-settings-screen).
-    var isSetsFieldVisible = true
-    var isWeightFieldVisible = true
-    var isDateFieldVisible = true
-    var isTimeFieldVisible = true
-    var isCommentFieldVisible = true
-
-    /// Валидная форма: упражнение выбрано, подходы ≥ 1, типозависимое поле
-    /// заполнено (паритет formValid).
-    private var formValid: Bool {
-        guard let exercise = selectedExercise, (Int32(setsText) ?? 0) >= 1 else { return false }
-        if exercise.measuredBy === ExerciseMeasuredBy.reps {
-            return Int32(repsText) != nil
-        }
-        return durationSec != nil
-    }
-
-    /// Режим создания — валидная форма; режим редактирования — форма и
-    /// отличия от записи (паритет canSave).
-    var canSave: Bool {
-        formValid && (!isEditMode || hasChanges)
-    }
-
-    /// «Есть что терять» при закрытии без сохранения: вес сравнивается
-    /// численно, дата/время не учитываются (паритет hasUnsavedChanges).
-    var hasUnsavedChanges: Bool {
-        isEditMode ? canSave : createModeChanges
-    }
-
-    private var createModeChanges: Bool {
-        selectedExercise != nil ||
-            Int32(setsText) != 1 ||
-            !repsText.isEmpty ||
-            durationSec != nil ||
-            (Double(weightText) ?? 0) != 0 ||
-            !comment.isEmpty
-    }
-}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана создания записи о выполнении (FAB) — паритет
@@ -215,46 +143,89 @@ final class EntryCreateViewModel {
 
     // MARK: - Ввод (паритет handler'ов EntryCreateViewModel.kt)
 
+    /// Rebuild целого state (let-модель, паритет Kotlin copy()): копия с
+    /// переопределёнными полями; остальные — из текущего state. Аргумент
+    /// без значения (`nil`) — «не менять»; Optional-поля типа (`durationSec`)
+    /// — Double-Optional: новый вариант передаётся как `.some(значение)`.
+    /// `isEditMode` в rebuild не участвует — задаётся один раз в init.
+    private func rebuild(
+        selectedExercise: Exercise? = nil,
+        setsText: String? = nil,
+        repsText: String? = nil,
+        durationSec: Int32?? = nil,
+        weightText: String? = nil,
+        weightTouched: Bool? = nil,
+        date: LocalDate? = nil,
+        hour: Int32? = nil,
+        minute: Int32? = nil,
+        comment: String? = nil,
+        isSaveError: Bool? = nil,
+        hasChanges: Bool? = nil,
+        isEntryMissing: Bool? = nil,
+        isSetsFieldVisible: Bool? = nil,
+        isWeightFieldVisible: Bool? = nil,
+        isDateFieldVisible: Bool? = nil,
+        isTimeFieldVisible: Bool? = nil,
+        isCommentFieldVisible: Bool? = nil
+    ) -> EntryCreateUiState {
+        let current = uiState
+        return EntryCreateUiState(
+            selectedExercise: selectedExercise ?? current.selectedExercise,
+            setsText: setsText ?? current.setsText,
+            repsText: repsText ?? current.repsText,
+            durationSec: durationSec ?? current.durationSec,
+            weightText: weightText ?? current.weightText,
+            weightTouched: weightTouched ?? current.weightTouched,
+            date: date ?? current.date,
+            hour: hour ?? current.hour,
+            minute: minute ?? current.minute,
+            openMomentMillis: current.openMomentMillis,
+            comment: comment ?? current.comment,
+            isSaveError: isSaveError ?? current.isSaveError,
+            isEditMode: current.isEditMode,
+            hasChanges: hasChanges ?? current.hasChanges,
+            isEntryMissing: isEntryMissing ?? current.isEntryMissing,
+            isSetsFieldVisible: isSetsFieldVisible ?? current.isSetsFieldVisible,
+            isWeightFieldVisible: isWeightFieldVisible ?? current.isWeightFieldVisible,
+            isDateFieldVisible: isDateFieldVisible ?? current.isDateFieldVisible,
+            isTimeFieldVisible: isTimeFieldVisible ?? current.isTimeFieldVisible,
+            isCommentFieldVisible: isCommentFieldVisible ?? current.isCommentFieldVisible
+        )
+    }
+
     /// Выбирает упражнение; типозависимое поле стирается только при смене
     /// типа измерения, в пределах одного типа значение сохраняется.
     func onExerciseChange(exercise: Exercise) {
-        uiState.selectedExercise = exercise
-        if exercise.measuredBy !== ExerciseMeasuredBy.reps {
-            uiState.repsText = ""
-        }
-        if exercise.measuredBy !== ExerciseMeasuredBy.time {
-            uiState.durationSec = nil
-        }
-        uiState.isSaveError = false
+        uiState = rebuild(
+            selectedExercise: exercise,
+            repsText: exercise.measuredBy === ExerciseMeasuredBy.reps ? nil : "",
+            durationSec: exercise.measuredBy === ExerciseMeasuredBy.time ? nil : .some(nil),
+            isSaveError: false
+        )
         refreshHasChanges()
     }
 
     /// Ввод подходов: нецифровые символы и ведущие нули отбрасываются.
     func onSetsChange(text: String) {
-        uiState.setsText = sanitizeNumber(text)
-        uiState.isSaveError = false
+        uiState = rebuild(setsText: sanitizeNumber(text), isSaveError: false)
         refreshHasChanges()
     }
 
     /// Ввод повторов: нецифровые символы и ведущие нули отбрасываются.
     func onRepsChange(text: String) {
-        uiState.repsText = sanitizeNumber(text)
-        uiState.isSaveError = false
+        uiState = rebuild(repsText: sanitizeNumber(text), isSaveError: false)
         refreshHasChanges()
     }
 
     /// Ввод доп. веса: десятичный санитайзинг; поле помечается изменённым.
     func onWeightChange(text: String) {
-        uiState.weightText = sanitizeWeight(text)
-        uiState.weightTouched = true
-        uiState.isSaveError = false
+        uiState = rebuild(weightText: sanitizeWeight(text), weightTouched: true, isSaveError: false)
         refreshHasChanges()
     }
 
     /// Выбор длительности (`nil` — сброс).
     func onDurationChange(durationSec: Int32?) {
-        uiState.durationSec = durationSec
-        uiState.isSaveError = false
+        uiState = rebuild(durationSec: .some(durationSec), isSaveError: false)
         refreshHasChanges()
     }
 
@@ -269,10 +240,7 @@ final class EntryCreateViewModel {
             day: Int32(components.day ?? 1)
         )
         let clamped = clampToOpenMoment(date: localDate, hour: uiState.hour, minute: uiState.minute)
-        uiState.date = localDate
-        uiState.hour = clamped.hour
-        uiState.minute = clamped.minute
-        uiState.isSaveError = false
+        uiState = rebuild(date: localDate, hour: clamped.hour, minute: clamped.minute, isSaveError: false)
         refreshHasChanges()
     }
 
@@ -280,16 +248,13 @@ final class EntryCreateViewModel {
     /// открытия, для дат в прошлом время любое.
     func onTimeChange(hour: Int32, minute: Int32) {
         let clamped = clampToOpenMoment(date: uiState.date, hour: hour, minute: minute)
-        uiState.hour = clamped.hour
-        uiState.minute = clamped.minute
-        uiState.isSaveError = false
+        uiState = rebuild(hour: clamped.hour, minute: clamped.minute, isSaveError: false)
         refreshHasChanges()
     }
 
     /// Ввод комментария (опциональное поле).
     func onCommentChange(text: String) {
-        uiState.comment = text
-        uiState.isSaveError = false
+        uiState = rebuild(comment: text, isSaveError: false)
         refreshHasChanges()
     }
 
@@ -351,7 +316,7 @@ final class EntryCreateViewModel {
                     if !CoreOutcome(error: error, outcome: value).isFailure {
                         onSaved()
                     } else {
-                        self.uiState.isSaveError = true
+                        self.setSaveError()
                     }
                 }
             }
@@ -363,7 +328,7 @@ final class EntryCreateViewModel {
             // (autoincrement) — критерий реактивной проверки исхода.
             // Пустой список — maxId 0 (первая запись имеет id ≥ 1).
             guard let before = await firstEntries() else {
-                uiState.isSaveError = true
+                setSaveError()
                 return
             }
             let maxId = before.map(\.id).max() ?? 0
@@ -371,7 +336,7 @@ final class EntryCreateViewModel {
                 Task { @MainActor in
                     guard let self else { return }
                     if let error {
-                        self.uiState.isSaveError = true
+                        self.setSaveError()
                         return
                     }
                     let after = await self.firstEntries()
@@ -382,7 +347,7 @@ final class EntryCreateViewModel {
                         await self.planReviewMilestone()
                         onSaved()
                     } else {
-                        self.uiState.isSaveError = true
+                        self.setSaveError()
                     }
                 }
             }
@@ -394,11 +359,13 @@ final class EntryCreateViewModel {
     /// Производный оверлей: видимость опциональных полей из DataStore
     /// (паритет derivedState). Поля ввода не трогаются.
     private func applyVisibility() {
-        uiState.isSetsFieldVisible = visibility[EntryField.sets] ?? true
-        uiState.isWeightFieldVisible = visibility[EntryField.weight] ?? true
-        uiState.isDateFieldVisible = visibility[EntryField.date] ?? true
-        uiState.isTimeFieldVisible = visibility[EntryField.time] ?? true
-        uiState.isCommentFieldVisible = visibility[EntryField.comment] ?? true
+        uiState = rebuild(
+            isSetsFieldVisible: visibility[EntryField.sets] ?? true,
+            isWeightFieldVisible: visibility[EntryField.weight] ?? true,
+            isDateFieldVisible: visibility[EntryField.date] ?? true,
+            isTimeFieldVisible: visibility[EntryField.time] ?? true,
+            isCommentFieldVisible: visibility[EntryField.comment] ?? true
+        )
     }
 
     /// Свежий снимок реактивного списка записей (первая эмиссия нового collect).
@@ -449,7 +416,7 @@ final class EntryCreateViewModel {
     /// getEntry → null Android-VM).
     private func consumeOriginalEntry(_ entry: ExerciseEntry?) {
         guard let entry else {
-            uiState.isEntryMissing = true
+            uiState = rebuild(isEntryMissing: true)
             return
         }
         originalEntry = entry
@@ -469,7 +436,7 @@ final class EntryCreateViewModel {
         Task { @MainActor [weak self] in
             guard let self, let exercise = await resolveExerciseById(id: exerciseId) else { return }
             if uiState.selectedExercise == nil {
-                uiState.selectedExercise = exercise
+                uiState = rebuild(selectedExercise: exercise)
                 refreshHasChanges()
             }
         }
@@ -482,7 +449,7 @@ final class EntryCreateViewModel {
     private func prefillFields(from item: EntryListItem?) {
         guard !hasPrefilledFields else { return }
         guard let item else {
-            uiState.isEntryMissing = true
+            uiState = rebuild(isEntryMissing: true)
             return
         }
         hasPrefilledFields = true
@@ -490,18 +457,20 @@ final class EntryCreateViewModel {
             [.year, .month, .day, .hour, .minute],
             from: Date(timeIntervalSince1970: Double(item.date) / 1000)
         )
-        uiState.setsText = String(item.sets)
-        uiState.repsText = item.reps.map { "\($0.intValue)" } ?? ""
-        uiState.durationSec = item.durationSec.map { Int32($0.intValue) }
-        uiState.weightText = item.weightKg.map { "\($0.doubleValue)" } ?? "0"
-        uiState.date = LocalDate(
-            year: Int32(components.year ?? 1970),
-            month: Int32(components.month ?? 1),
-            day: Int32(components.day ?? 1)
+        uiState = rebuild(
+            setsText: String(item.sets),
+            repsText: item.reps.map { "\($0.intValue)" } ?? "",
+            durationSec: .some(item.durationSec.map { Int32($0.intValue) }),
+            weightText: item.weightKg.map { "\($0.doubleValue)" } ?? "0",
+            date: LocalDate(
+                year: Int32(components.year ?? 1970),
+                month: Int32(components.month ?? 1),
+                day: Int32(components.day ?? 1)
+            ),
+            hour: Int32(components.hour ?? 0),
+            minute: Int32(components.minute ?? 0),
+            comment: item.comment ?? ""
         )
-        uiState.hour = Int32(components.hour ?? 0)
-        uiState.minute = Int32(components.minute ?? 0)
-        uiState.comment = item.comment ?? ""
         refreshHasChanges()
     }
 
@@ -512,10 +481,15 @@ final class EntryCreateViewModel {
     private func refreshHasChanges() {
         guard let original = originalEntry else { return }
         guard let draft = draftOf(uiState, originalEntry: original) else {
-            uiState.hasChanges = false
+            uiState = rebuild(hasChanges: false)
             return
         }
-        uiState.hasChanges = !Self.entryMatchesOriginal(draft, original)
+        uiState = rebuild(hasChanges: !Self.entryMatchesOriginal(draft, original))
+    }
+
+    /// Признак провала сохранения — rebuild целого state (let-модель).
+    private func setSaveError() {
+        uiState = rebuild(isSaveError: true)
     }
 
     /// Значимые поля записи равны (боксинг Kotlin-типов сравнивается по

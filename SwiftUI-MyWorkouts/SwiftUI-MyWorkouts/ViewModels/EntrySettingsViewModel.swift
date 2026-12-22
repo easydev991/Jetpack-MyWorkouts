@@ -2,17 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет EntrySettingsUiState.kt)
-
-/// UI State экрана «Настроить экран» (паритет EntrySettingsUiState.kt).
-struct EntrySettingsUiState {
-    /// Видимость опциональных полей формы записи; отсутствие ключа
-    /// трактуется как «поле отображается» (`true`). Дефолт — все включены.
-    var visibility: [EntryField: Bool] = EntryField.entries.reduce(into: [:]) {
-        $0[$1] = true
-    }
-}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана «Настроить экран» — паритет EntrySettingsViewModel.kt:
@@ -37,7 +26,9 @@ final class EntrySettingsViewModel {
         // приходит как NSDictionary: ключ EntryField, значение NSNumber(Bool).
         visibilityCollector.onValue = { [weak self] value in
             guard let self else { return }
-            uiState.visibility = (value as? NSDictionary) as? [EntryField: Bool] ?? [:]
+            self.uiState = EntrySettingsUiState(
+                visibility: (value as? NSDictionary) as? [EntryField: Bool] ?? [:]
+            )
         }
         // DataStore-Flow не завершается штатно: комплит — только при
         // sentinel-остановке/ошибке.

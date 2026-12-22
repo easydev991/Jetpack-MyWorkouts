@@ -2,42 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - Состояние карточки серии (паритет StreakCardState.kt)
-
-/// Режим отображения карточки серии во вкладке «Активность» (паритет
-/// StreakCardState.kt): `active` — стрик идёт (тренировка сегодня),
-/// `pending` — вчера была тренировка, сегодня ещё не продлили, `lost` —
-/// день без тренировки уже прошёл, стрик сломан.
-enum StreakCardState {
-    case active
-    case pending
-    case lost
-}
-
-// MARK: - UiState (паритет ActivityUiState.kt)
-
-/// UI State вкладки «Активность» (паритет ActivityUiState.kt): серии и
-/// хитмап.
-struct ActivityUiState {
-    /// Текущая серия тренировок, дней.
-    var streakDays: Int32 = 0
-
-    /// Рекордная серия, дней.
-    var recordStreakDays: Int32 = 0
-
-    /// Режим отображения карточки серии.
-    var streakState: StreakCardState = .active
-
-    /// Окно хитмапа.
-    var period: ActivityPeriod = .month
-
-    /// Видимые периоды пикера по дате самой ранней тренировки; дефолт — все.
-    var visiblePeriods: [ActivityPeriod] = ActivityPeriod.entries
-
-    /// Ячейки хитмапа (уровни 0..4), старт на понедельнике.
-    var heatmap: [HeatmapDayData] = []
-}
-
 // MARK: - ViewModel
 
 /// ViewModel вкладки «Активности» — sub-state `OverviewViewModel` по design

@@ -1,24 +1,6 @@
 import OSLog
 import UIKit
 
-/// Диагностика канала доставки quick action (холодный configurationForConnecting /
-/// тёплый performActionFor — единственные входы системного события).
-private let quickActionLog = Logger(
-    subsystem: "com.oleg991.SwiftUI-MyWorkouts",
-    category: "QuickAction"
-)
-
-/// Тёплая доставка quick action из подключённой сцены (tasks.md 9.3):
-/// AppDelegateSceneDelegate постит событие, AppDelegate пересылает его
-/// сервису-владельцу. Прямой каст `UIApplication.shared.delegate as? AppDelegate`
-/// в сцене возвращал nil (лог 20.11: «warm performActionFor» без «handle:»),
-/// notification — канал без зависимости от идентичности делегата.
-extension Notification.Name {
-    static let quickActionPerformed = Notification.Name(
-        "com.oleg991.SwiftUI-MyWorkouts.quickActionPerformed"
-    )
-}
-
 @MainActor
 final class AppDelegate: NSObject, UIApplicationDelegate {
     /// Владелец сервиса quick action: делегат создаётся системой в
@@ -60,7 +42,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {
         // Cold launch: событие приходит в options ещё до подключения сцены.
-        quickActionLog.debug("cold: configurationForConnecting, shortcutItem = \(options.shortcutItem?.type ?? "nil", privacy: .public)")
+        Log.quickAction.debug("cold: configurationForConnecting, shortcutItem = \(options.shortcutItem?.type ?? "nil", privacy: .public)")
         #if DEBUG
         QuickActionDebugLog.append("cold configurationForConnecting: \(options.shortcutItem?.type ?? "nil")")
         #endif

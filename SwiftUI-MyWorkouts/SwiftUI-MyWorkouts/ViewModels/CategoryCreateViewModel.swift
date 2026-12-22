@@ -2,52 +2,6 @@ import Foundation
 import Observation
 import SharedKit
 
-// MARK: - UiState (паритет CategoryCreateUiState.kt)
-
-/// UI State экрана создания/редактирования категории (custom-categories,
-/// design Decision 7). Текстовое поле хранит сырой ввод пользователя;
-/// нормализация trim() — единая точка в save.
-struct CategoryCreateUiState {
-    /// Название категории — сырой ввод (`nil` — не тронуто).
-    var name: String?
-
-    /// Экран открыт с `categoryId != -1` (режим переименования) — в том
-    /// числе пока категория ещё не загружена или не найдена.
-    var isEditMode = false
-
-    /// Есть изменения относительно стартовой линии — имя после trim ИЛИ
-    /// цвет по значению (стартовая линия: в create — blank-имя и первый
-    /// сгенерированный цвет, в edit — оригинал).
-    var hasChanges = false
-
-    /// Имя совпадает (trim + lowercase) с другой существующей категорией —
-    /// активной или архивной; в edit-режиме сама редактируемая исключена.
-    var isDuplicateName = false
-
-    /// При открытии edit-режима категория отсутствует в БД — кнопка
-    /// «Сохранить» недостижимо disabled (паттерн isExerciseMissing).
-    var isCategoryMissing = false
-
-    /// Признак провала последнего сохранения.
-    var isSaveError = false
-
-    /// Текущий цвет кружка пикера (`nil` — ещё не сгенерирован в create или
-    /// не загружен в edit — плейсхолдер цвета темы).
-    var colorArgb: Int32?
-
-    /// Вычисляемая доступность сохранения (паритет canSave): имя непустое,
-    /// не дубликат; в edit-режиме — изменения относительно оригинала;
-    /// isCategoryMissing — защитный guard. isSaveError НЕ входит в формулу —
-    /// ошибка не блокирует кнопку, только показывается.
-    var canSave: Bool {
-        let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !(trimmed?.isEmpty ?? true)
-            && !isDuplicateName
-            && (!isEditMode || hasChanges)
-            && !isCategoryMissing
-    }
-}
-
 // MARK: - ViewModel
 
 /// ViewModel экрана категории: создание (FAB вкладки «Категории»,
@@ -119,9 +73,7 @@ final class CategoryCreateViewModel {
         self.categoryId = categoryId
         self.analyticsProvider = analyticsProvider
         self.categoryColorGenerator = categoryColorGenerator
-        var initial = CategoryCreateUiState()
-        initial.isEditMode = categoryId != CategoryCreateViewModel.noCategoryId
-        self.uiState = initial
+        self.uiState = CategoryCreateUiState(isEditMode: categoryId != CategoryCreateViewModel.noCategoryId)
 
         // Все свойства инициализированы — можно замыкать self.
         activeCollector.onValue = { [weak self] value in
@@ -152,8 +104,15 @@ final class CategoryCreateViewModel {
     /// выполняется по актуальному списку имён в updateState.
     func onNameChange(text: String) {
         updateState {
-            $0.name = text
-            $0.isSaveError = false
+            CategoryCreateUiState(
+                name: text,
+                isEditMode: uiState.isEditMode,
+                hasChanges: uiState.hasChanges,
+                isDuplicateName: uiState.isDuplicateName,
+                isCategoryMissing: uiState.isCategoryMissing,
+                isSaveError: false,
+                colorArgb: uiState.colorArgb
+            )
         }
     }
 
@@ -162,8 +121,15 @@ final class CategoryCreateViewModel {
     /// ошибку сохранения (паттерн onXChange).
     func onRegenerateColorClick() {
         updateState {
-            $0.colorArgb = generateColor()
-            $0.isSaveError = false
+            CategoryCreateUiState(
+                name: uiState.name,
+                isEditMode: uiState.isEditMode,
+                hasChanges: uiState.hasChanges,
+                isDuplicateName: uiState.isDuplicateName,
+                isCategoryMissing: uiState.isCategoryMissing,
+                isSaveError: false,
+                colorArgb: generateColor()
+            )
         }
     }
 
@@ -188,7 +154,7 @@ final class CategoryCreateViewModel {
         let knownCountBefore = knownCategories.count
         // CREATE_CATEGORY/EDIT_CATEGORY — по наличию оригинала; на вызове
         // операции (design D10, канон ExerciseCreateViewModel.save)
-        let action = original != nil ? UserActionType.EDIT_CATEGORY : UserActionType.CREATE_CATEGORY
+        let action = original != nil ? AnalyticsEvent.UserActionType.EDIT_CATEGORY : AnalyticsEvent.UserActionType.CREATE_CATEGORY
         analyticsProvider.log(event: .UserAction(action: action, value: nil))
         if let original {
             repository.updateCategory(id: original.id, newName: name, colorArgb: colorArgb) { [weak self] _, error in
@@ -243,7 +209,15 @@ final class CategoryCreateViewModel {
     /// восстанавливается (spec «Валидация уникальности»).
     private func finishSaveFailure() {
         isSaving = false
-        uiState.isSaveError = true
+        uiState = CategoryCreateUiState(
+            name: uiState.name,
+            isEditMode: uiState.isEditMode,
+            hasChanges: uiState.hasChanges,
+            isDuplicateName: uiState.isDuplicateName,
+            isCategoryMissing: uiState.isCategoryMissing,
+            isSaveError: true,
+            colorArgb: uiState.colorArgb
+        )
     }
 
     /// Объединённая обработка эмиссий списков (паритет combine + collect
@@ -256,20 +230,43 @@ final class CategoryCreateViewModel {
         if categoryId != CategoryCreateViewModel.noCategoryId, originalCategory == nil {
             guard let found = knownCategories.first(where: { $0.id == categoryId }) else {
                 // Категории нет — подсказка не нужна, кнопка недостижимо disabled
-                uiState.isCategoryMissing = true
+                uiState = CategoryCreateUiState(
+                    name: uiState.name,
+                    isEditMode: uiState.isEditMode,
+                    hasChanges: uiState.hasChanges,
+                    isDuplicateName: uiState.isDuplicateName,
+                    isCategoryMissing: true,
+                    isSaveError: uiState.isSaveError,
+                    colorArgb: uiState.colorArgb
+                )
                 return
             }
             originalCategory = found
             originalColorArgb = found.colorArgb
-            uiState.name = found.name
-            uiState.colorArgb = found.colorArgb
+            uiState = CategoryCreateUiState(
+                name: found.name,
+                isEditMode: uiState.isEditMode,
+                hasChanges: uiState.hasChanges,
+                isDuplicateName: uiState.isDuplicateName,
+                isCategoryMissing: uiState.isCategoryMissing,
+                isSaveError: uiState.isSaveError,
+                colorArgb: found.colorArgb
+            )
         } else if categoryId == CategoryCreateViewModel.noCategoryId, uiState.colorArgb == nil {
             // Create: стартовый цвет — при первой эмиссии (Room Flow эмитит
             // мгновенно — до интеракции пользователя); вход — цвета всех
             // известных категорий
             let generated = generateColor()
             originalColorArgb = generated
-            uiState.colorArgb = generated
+            uiState = CategoryCreateUiState(
+                name: uiState.name,
+                isEditMode: uiState.isEditMode,
+                hasChanges: uiState.hasChanges,
+                isDuplicateName: uiState.isDuplicateName,
+                isCategoryMissing: uiState.isCategoryMissing,
+                isSaveError: uiState.isSaveError,
+                colorArgb: generated
+            )
         }
         // Пересчёт hasChanges/isDuplicateName по актуальному списку; во
         // время сохранения пропускается — эмиссия с только что созданной
@@ -279,18 +276,19 @@ final class CategoryCreateViewModel {
         }
     }
 
-    /// Единая точка мутации состояния: после трансформации пересчитывает
-    /// hasChanges (сравнением trim()-имени со стартовой линией, БЕЗ
-    /// lowercase — он только в проверке уникальности, ИЛИ цвета по значению)
-    /// и isDuplicateName (trim+lowercase по актуальному списку известных
-    /// категорий, исключая саму редактируемую).
-    private func updateState(transform: (inout CategoryCreateUiState) -> Void) {
-        transform(&uiState)
+    /// Единая точка мутации состояния (let-модель): замена state на
+    /// пересобранный инстанс, затем пересчёт hasChanges (сравнением trim()-
+    /// имени со стартовой линией, БЕЗ lowercase — он только в проверке
+    /// уникальности, ИЛИ цвета по значению) и isDuplicateName (trim+
+    /// lowercase по актуальному списку известных категорий, исключая саму
+    /// редактируемую).
+    private func updateState(rebuild: () -> CategoryCreateUiState) {
+        uiState = rebuild()
         recomputeDerived()
     }
 
     /// Пересчёт производных флагов hasChanges/isDuplicateName (общая часть
-    /// updateState и consumeCategories).
+    /// updateState и consumeCategories) — rebuild целого state.
     private func recomputeDerived() {
         let original = originalCategory
         let originalName = original?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -298,12 +296,21 @@ final class CategoryCreateViewModel {
         let normalizedName = uiState.name?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
-        uiState.hasChanges = draftName != originalName || uiState.colorArgb != originalColorArgb
-        uiState.isDuplicateName = normalizedName.map { normalized in
+        let hasChanges = draftName != originalName || uiState.colorArgb != originalColorArgb
+        let isDuplicateName = normalizedName.map { normalized in
             knownCategories.contains { existing in
                 existing.id != original?.id
                     && existing.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == normalized
             }
         } ?? false
+        uiState = CategoryCreateUiState(
+            name: uiState.name,
+            isEditMode: uiState.isEditMode,
+            hasChanges: hasChanges,
+            isDuplicateName: isDuplicateName,
+            isCategoryMissing: uiState.isCategoryMissing,
+            isSaveError: uiState.isSaveError,
+            colorArgb: uiState.colorArgb
+        )
     }
 }

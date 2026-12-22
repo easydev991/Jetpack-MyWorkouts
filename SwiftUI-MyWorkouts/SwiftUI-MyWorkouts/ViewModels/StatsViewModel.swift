@@ -7,36 +7,6 @@ import SharedKit
 /// typealias снимает амбигуитет (прецедент CategoryListItemRow.swift:14).
 private typealias Category = SharedKit.Category
 
-// MARK: - UiState (паритет StatsUiState.kt)
-
-/// UI State вкладки «Статистика» (паритет StatsUiState.kt, design D3 —
-/// sub-state сплита OverviewViewModel). Единственный источник агрегатов —
-/// карта `statsByOffset`: ключи — все смещения `0..maxOffset` без дыр,
-/// окно без записей — пустой результат; отсутствующее имя категории —
-/// UI берёт нейтральный цвет темы.
-struct StatsUiState {
-    /// Календарный период доната и легенды.
-    var period: StatsPeriod = .week
-
-    /// Видимые периоды пикера по дате самой ранней тренировки; дефолт — все.
-    var visiblePeriods: [StatsPeriod] = StatsPeriod.entries
-
-    /// Смещение текущего окна назад (0 — актуальное); прижато к глубине истории.
-    var windowOffset = 0
-
-    /// Границы текущего окна, обе включительно.
-    var window = StatsPeriod.week.window(today: KotlinDates.todayLocalDate(), offset: 0)
-
-    /// Имя выбранной категории drill-down; `nil` — обзор по категориям.
-    var selected: String?
-
-    /// Агрегаты по окнам периода (обратный пейджинг add-stats-period-pager).
-    var statsByOffset: [Int: CategoryStatsResult] = [:]
-
-    /// Имя категории → `colorArgb` из модели (активные и архивные).
-    var categoryColors: [String: Int32] = [:]
-}
-
 // MARK: - ViewModel
 
 /// ViewModel вкладки «Статистика» — sub-state `OverviewViewModel` по design

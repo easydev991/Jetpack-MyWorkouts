@@ -3,11 +3,6 @@ import Observation
 import OSLog
 import UIKit
 
-private let quickActionLog = Logger(
-    subsystem: "com.oleg991.SwiftUI-MyWorkouts",
-    category: "QuickAction"
-)
-
 /// Сервис доставки запроса «Добавить тренировку» из quick action
 /// лаунчера (паритет ShortcutLaunchEffect Android; структура — эталон
 /// SwiftUI-Days). Без синглтона: единственный инстанс владеет
@@ -39,7 +34,7 @@ final class QuickActionService {
     @discardableResult
     func handle(_ shortcutItem: UIApplicationShortcutItem?) -> Bool {
         let handled = shortcutItem.flatMap { QuickActionType(shortcutType: $0.type) } != nil
-        quickActionLog.debug("handle: type = \(shortcutItem?.type ?? "nil", privacy: .public), распознан = \(handled, privacy: .public)")
+        Log.quickAction.debug("handle: type = \(shortcutItem?.type ?? "nil", privacy: .public), распознан = \(handled, privacy: .public)")
         #if DEBUG
         QuickActionDebugLog.append("handle: type = \(shortcutItem?.type ?? "nil"), распознан = \(handled)")
         #endif
@@ -47,7 +42,7 @@ final class QuickActionService {
         switch type {
         case .addWorkout:
             requestAddWorkout()
-            quickActionLog.debug("handle: запрос зафиксирован, requestCount = \(self.requestCount, privacy: .public)")
+            Log.quickAction.debug("handle: запрос зафиксирован, requestCount = \(self.requestCount, privacy: .public)")
             return true
         }
     }

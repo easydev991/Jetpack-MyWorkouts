@@ -394,6 +394,29 @@ check: build test
 	# commonMain не ловят, без неё «iOS собирает домен» дрейфует до фазы 2
 	./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
 
+## check-ios: Полная iOS-проверка: ios-build с логом во временный файл + check-var-let (по логу сборки) + check-swift-standards (my-tools). Без my-tools — явная ошибка-подсказка
+check-ios:
+	@if ! command -v check-var-let-for-petprojects >/dev/null 2>&1 || ! command -v check-swift-standards-for-petprojects >/dev/null 2>&1; then \
+		printf "$(RED)my-tools не установлен: команды check-*-for-petprojects не найдены в PATH.$(RESET)\n"; \
+		printf "$(RED)Установи my-tools (install.sh из репозитория my-tools) и повтори.$(RESET)\n"; \
+		exit 1; \
+	fi
+	@tmp=$$(mktemp -d); \
+	log="$$tmp/ios-build.log"; \
+	printf "$(YELLOW)Сборка iOS (лог для check-var-let: $$log)...$(RESET)\n"; \
+	if $(MAKE) --no-print-directory ios-build > "$$log" 2>&1; then \
+		printf "$(YELLOW)Сборка прошла — check-var-let по логу...$(RESET)\n"; \
+		check-var-let-for-petprojects "$$log" && \
+		check-swift-standards-for-petprojects --repo SwiftUI-MyWorkouts; \
+		ret=$$?; \
+	else \
+		printf "$(RED)ios-build упал — лог сохранён: $$log$(RESET)\n"; \
+		tail -n 40 "$$log"; \
+		ret=1; \
+	fi; \
+	[ "$$ret" -ne 0 ] || { rm -f "$$log"; rmdir "$$tmp"; }; \
+	exit $$ret
+
 # Установка приложения
 ## install: Установка debug APK на устройство. Использование: make install FLAVOR=rustore (по умолчанию FLAVOR=github)
 install: _ensure_secrets
@@ -641,4 +664,4 @@ setup_git_hooks:
 ## all: Полная проверка (сборка + тесты + линтер) и установка APK на устройство
 all: check install
 
-.PHONY: help build clean test test-one test-kmp guard guard_domain guard_conventions scripts-test lint format format-ios lint-ios-l10n check install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _restore_animations _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab update_fastlane
+.PHONY: help build clean test test-one test-kmp guard guard_domain guard_conventions scripts-test lint format format-ios lint-ios-l10n check check-ios install all android-test memory-check emulator-fast seed-demo-db _ensure_animations_off screenshots screenshots-ru screenshots-en ios-build ios-test ios-screenshots upload-screenshots testflight fastlane setup _check_jdk _check_markdownlint _check_swiftformat _check_swiftlint update_readme_versions setup_git_hooks apk _ensure_secrets _restore_animations _load_secrets rustore rustore-draft rustore-commit whats-new _rustore_build_aab update_fastlane

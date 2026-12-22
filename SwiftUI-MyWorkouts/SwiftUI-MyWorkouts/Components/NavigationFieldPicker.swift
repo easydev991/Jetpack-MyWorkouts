@@ -2,15 +2,6 @@ import SwiftUI
 
 // MARK: - Переиспользуемый пикер поля с пушем экрана выбора (13.1, design D10.1)
 
-/// Опция пикера поля: значение-тег, отображаемый лейбл, опциональная
-/// иконка пункта (паритет leadingIcon DropdownMenuItem — иконка перед
-/// названием; `nil` — строка без иконки, слот не занимает).
-struct FieldPickerOption<Option: Hashable> {
-    let value: Option
-    let label: String
-    var icon: UIImage?
-}
-
 /// Пикер поля формы с пушем системного экрана выбора (утверждённый
 /// владельцем вариант 4 прототипа 13.1, эталонный паттерн «Длительность»):
 /// `Picker(.navigationLink)` — система сама пушит экран со списком опций
@@ -39,16 +30,27 @@ struct NavigationFieldPicker<Option: Hashable>: View {
                 Text(placeholder).tag(Option?.none)
             }
             ForEach(options, id: \.value) { option in
-                optionRow(option)
+                makeOptionRowView(option)
                     .tag(option.value as Option?)
             }
         }
         .pickerStyle(.navigationLink)
     }
 
+    private var selectionBinding: Binding<Option?> {
+        Binding(
+            get: { selection },
+            set: { selection = $0 }
+        )
+    }
+}
+
+// MARK: - Фрагменты верстки
+
+private extension NavigationFieldPicker {
     /// Строка опции: с иконкой (Label) или только текст.
     @ViewBuilder
-    private func optionRow(_ option: FieldPickerOption<Option>) -> some View {
+    func makeOptionRowView(_ option: FieldPickerOption<Option>) -> some View {
         if let icon = option.icon {
             Label {
                 Text(option.label)
@@ -58,13 +60,6 @@ struct NavigationFieldPicker<Option: Hashable>: View {
         } else {
             Text(option.label)
         }
-    }
-
-    private var selectionBinding: Binding<Option?> {
-        Binding(
-            get: { selection },
-            set: { selection = $0 }
-        )
     }
 }
 

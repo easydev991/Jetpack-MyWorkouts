@@ -21,18 +21,28 @@ ru/en) и `format-ios` (swiftformat; Android-`format` Swift не трогает)
 (`RunSomeTests`, destination явно) — полный гейт идёт один раз в конце
 задачи.
 **Перед коммитом Swift-части — `make format-ios`**; гейты —
-pre-push-хук `swiftformat --lint .` (мягкий: бинаря нет —
+pre-commit-хук `check-swift-standards --files` по staged `*.swift`
+(без my-tools — пропуск с предупреждением, коммит не блокируется) и
+pre-push-хук: `swiftformat --lint .` (мягкий: бинаря нет —
 предупреждение, неформатированный код — push блокируется с подсказкой
-`make format-ios`) и `swiftlint` (конфиг `.swiftlint.yml` — канонический
-для pet-репозиториев SwiftUI-*, локальная секция разрешает `_` в
-type_name; ошибки — push блокируется, отсутствие бинаря —
-предупреждение). Проектные правила swiftlint (8 custom_rules уровня
-`error`: NSLocalizedString, скрытая back-кнопка, подложка нижней панели,
+`make format-ios`), `swiftlint` (конфиг `.swiftlint.yml` — канонический
+для pet-репозиториев SwiftUI-*, локальные секции разрешают `_` в
+type_name и якорят `included`; ошибки — push блокируется, отсутствие
+бинаря — предупреждение) и быстрая `check-swift-standards`. Точечный
+гейт Swift-стандартов — `make check-ios`: сборка с логом во временный
+файл + `check-var-let` (var→let по предупреждениям компилятора в логе)
++ `check-swift-standards` (структура/фрагменты/размещение). Правила —
+источник my-tools, в репо только сгенерированные копии (руками не
+править): `.swiftlint.yml` (канон custom_rules с правилами
+view-фрагментов + override `configs/swiftlint-overrides/
+Jetpack-MyWorkouts.yml` — 8 проектных custom_rules уровня `error`:
+NSLocalizedString, скрытая back-кнопка, подложка нижней панели,
 file-level-функции, XCTest вне UI-тестов, русские описания `@Test` и
-русские NSLog-логи) живут в my-tools
-(`configs/swiftlint-overrides/Jetpack-MyWorkouts.yml`, секция
-`# anchor: eof`) и синхронизируются в `.swiftlint.yml` — в репо только
-сгенерированная копия, руками не править. Установка обоих — `make setup`.
+русские NSLog-логи; якоря `# anchor: custom_rules` / `# anchor: eof`)
+и `.swiftformat`; allowlist-исключения check-swift-standards —
+`configs/swift-standards/Jetpack-MyWorkouts.json` в my-tools. Установка
+инструментов — `make setup` (swiftformat/swiftlint), my-tools —
+`install.sh` из его репозитория.
 
 **Тесты** — навык `swift-testing` (`.agents/skills/swift-testing`):
 unit — Swift Testing (`import
@@ -63,13 +73,41 @@ DEBUG-глушитель анимаций `Services/UiTestConfigurator.swift` (�
 панели (`safeAreaInset`) — без подложек (`.background(.bar)` и подобных
 не применять). При создании/ревью iOS UI — навык `swiftui-specialist`.
 
+**Стандарты Swift-кода** (канон и проверки — my-tools, кратко; гейт —
+`make check-ios`, pre-commit — по staged `*.swift`):
++ один первичный top-level тип на файл, имя файла = первичный тип
+  (в `<Тип>+<Суффикс>.swift` — часть до `+`); прочие top-level
+  декларации — только extension первичного типа (или его вложенных
+  типов) и код в `#if DEBUG` (превью);
++ view-фрагменты экрана — только внутри `private extension
+  <ИмяЭкрана>` того же файла: без параметров — `var xxxView: some
+  View`, с параметрами — `func make…View(...) -> some View` (ловят
+  swiftlint custom_rules и check-swift-standards);
++ размещение: тип `<X>Screen` и RouteView — под `Screens/<Фича>/`;
+  субкомпоненты экрана (ряды, секции, Content-обёртки) — соседние
+  файлы папки фичи; переиспользуемые view-компоненты (первичный тип
+  используется ≥1 другим файлом) — `Components/`; данные и хелперы
+  без view-кода и состояния — `Utilities/`;
++ модели UiState — хранимые поля `let` (явный init со значениями по
+  умолчанию); VM меняет state только rebuild'ом целой структуры
+  (`uiState = …`), прямых мутаций полей (`uiState.x = …`) нет;
+  локальные var, не мутируемые после инициализации, — let (ловит
+  `check-var-let` по логу сборки).
+
 **Структура** `SwiftUI-MyWorkouts/SwiftUI-MyWorkouts/`: экраны —
-`Screens/{Main,Entry,Exercises,More,Overview,Root}/` (по файлу на экран,
-экранные ряды — рядом с экраном), VM — `ViewModels/` (тонкие
-`@Observable` над use-case'ами `:shared`, constructor-injection),
-телеметрия/review-порты — `Services/Telemetry/`, переиспользуемые
-UI-компоненты — `Components/`, утилиты (без View-кода) —
-`Utilities/`; корень — `SwiftUI_MyWorkoutsApp.swift`,
+`Screens/{Main,Entry,Exercises,More,Overview,Root}/` (по файлу на
+экран, RouteView — рядом с экраном своей фичи, экранные ряды, секции
+и Content-обёртки (`<X>ScreenContent.swift`) — соседние файлы папки
+фичи), VM — `ViewModels/` (тонкие
+`@Observable` над use-case'ами `:shared`, constructor-injection;
+вспомогательные типы VM — отдельными файлами рядом с VM, не внутри
+его файла), UiState-модели экранов — отдельными файлами в `UiState/`
+(паритет с Android `ui/state/`), телеметрия/review-порты —
+`Services/Telemetry/`, переиспользуемые UI-компоненты (иконки
+упражнений, свайп-кнопки, FAB) — `Components/`, утилиты и чистые
+данные без view-кода (форматтеры, namespace-хелперы, enum'ы
+вкладок/меток, иконки-каталоги, `Log.quickAction`, `Color(argb:)`,
+`LazyRouteVM`) — `Utilities/`; корень — `SwiftUI_MyWorkoutsApp.swift`,
 `AppDependencies.swift` (единственная инициализация зависимостей;
 доставка во view-слой — `.environment(dependencies)`, VM —
 constructor-injection). Порт-карта экранов↔VM — design change'а
