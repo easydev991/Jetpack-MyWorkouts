@@ -2397,13 +2397,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Android version: %1$@\nApp version: %2$@\n---\nWhat can be improved in the app?\n\n"
+            "value" : "iOS version: %1$@\nApp version: %2$@\n---\nWhat can be improved in the app?\n\n"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Версия Android: %1$@\nВерсия приложения: %2$@\n---\nЧто можно улучшить в приложении?\n\n"
+            "value" : "Версия iOS: %1$@\nВерсия приложения: %2$@\n---\nЧто можно улучшить в приложении?\n\n"
           }
         }
       }
