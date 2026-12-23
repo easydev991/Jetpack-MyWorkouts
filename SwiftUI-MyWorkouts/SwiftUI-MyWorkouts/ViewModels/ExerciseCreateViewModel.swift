@@ -188,12 +188,12 @@ final class ExerciseCreateViewModel {
         analyticsProvider.log(event: .UserAction(action: action, value: nil))
         if originalExercise != nil {
             repository.updateExercise(exercise: draft) { [weak self] value, error in
-                Task { @MainActor in
+                Task { @MainActor [weak self] in
                     guard let self else { return }
                     if !CoreOutcome(error: error, outcome: value).isFailure {
                         onSaved(draft.id)
                     } else {
-                        self.setSaveError()
+                        setSaveError()
                     }
                 }
             }
@@ -209,20 +209,17 @@ final class ExerciseCreateViewModel {
                 return
             }
             let maxId = before.map(\.id).max() ?? 0
-            repository.addExercise(exercise: draft) { [weak self] _, error in
-                Task { @MainActor in
-                    guard let self else { return }
-                    if error != nil {
-                        self.setSaveError()
-                        return
-                    }
-                    let after = await self.firstCatalog()
-                    if let after, let inserted = after.first(where: { $0.id > maxId }) {
-                        onSaved(inserted.id)
-                    } else {
-                        self.setSaveError()
-                    }
-                }
+            do {
+                _ = try await repository.addExercise(exercise: draft)
+            } catch {
+                setSaveError()
+                return
+            }
+            let after = await firstCatalog()
+            if let after, let inserted = after.first(where: { $0.id > maxId }) {
+                onSaved(inserted.id)
+            } else {
+                setSaveError()
             }
         }
     }

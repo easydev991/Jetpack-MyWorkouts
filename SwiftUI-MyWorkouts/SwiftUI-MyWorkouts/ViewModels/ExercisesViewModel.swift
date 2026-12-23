@@ -168,24 +168,24 @@ final class ExercisesViewModel {
         guard let id = pendingDeleteId else { return }
         analyticsProvider.log(event: .UserAction(action: .DELETE, value: nil))
         repository.deleteExercise(id: id) { [weak self] value, error in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.pendingDeleteId = nil
+                pendingDeleteId = nil
                 let outcome = CoreOutcome(error: error, outcome: value)
                 if let mapped = Self.deleteExerciseError(outcome: outcome) {
                     let throwable = outcome.throwable
-                    self.crashReporter.logException(throwable: throwable, message: "Удаление упражнения")
-                    self.analyticsProvider.log(
+                    crashReporter.logException(throwable: throwable, message: "Удаление упражнения")
+                    analyticsProvider.log(
                         event: .AppError(operation: .DELETE_EXERCISE, throwable: throwable)
                     )
                     NSLog(
                         "Не удалось удалить упражнение id=\(id): \(outcome.exceptionDescription)"
                     )
-                    self.deleteError = mapped
+                    deleteError = mapped
                 } else {
-                    self.deleteError = nil
+                    deleteError = nil
                 }
-                self.refreshUiState()
+                refreshUiState()
             }
         }
     }
@@ -243,14 +243,14 @@ final class ExercisesViewModel {
         guard let id = pendingArchiveId else { return }
         analyticsProvider.log(event: .UserAction(action: .ARCHIVE, value: nil))
         repository.setArchived(id: id, isArchived: true) { [weak self] outcome, error in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.handleExerciseArchiveOutcome(error: error, outcome: outcome, id: id)
-                self.pendingArchiveId = nil
-                if suppress, let dataStore = self.dataStore {
-                    dataStore.setDontShowArchiveDialog(value: true) { _ in }
+                handleExerciseArchiveOutcome(error: error, outcome: outcome, id: id)
+                pendingArchiveId = nil
+                if suppress, let dataStore {
+                    try? await dataStore.setDontShowArchiveDialog(value: true)
                 }
-                self.refreshUiState()
+                refreshUiState()
             }
         }
     }
@@ -293,24 +293,24 @@ final class ExercisesViewModel {
         guard let id = pendingCategoryDeleteId else { return }
         analyticsProvider.log(event: .UserAction(action: .DELETE_CATEGORY, value: nil))
         repository.deleteCategory(id: id) { [weak self] value, error in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.pendingCategoryDeleteId = nil
+                pendingCategoryDeleteId = nil
                 let outcome = CoreOutcome(error: error, outcome: value)
                 if let mapped = Self.deleteCategoryError(outcome: outcome) {
                     let throwable = outcome.throwable
-                    self.crashReporter.logException(throwable: throwable, message: "Удаление категории")
-                    self.analyticsProvider.log(
+                    crashReporter.logException(throwable: throwable, message: "Удаление категории")
+                    analyticsProvider.log(
                         event: .AppError(operation: .DELETE_CATEGORY, throwable: throwable)
                     )
                     NSLog(
                         "Не удалось удалить категорию id=\(id): \(outcome.exceptionDescription)"
                     )
-                    self.categoryDeleteError = mapped
+                    categoryDeleteError = mapped
                 } else {
-                    self.categoryDeleteError = nil
+                    categoryDeleteError = nil
                 }
-                self.refreshUiState()
+                refreshUiState()
             }
         }
     }
@@ -362,14 +362,14 @@ final class ExercisesViewModel {
         guard let id = pendingCategoryArchiveId else { return }
         analyticsProvider.log(event: .UserAction(action: .ARCHIVE_CATEGORY, value: nil))
         repository.setCategoryArchived(id: id, isArchived: true) { [weak self] outcome, error in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.handleCategoryArchiveOutcome(error: error, outcome: outcome, id: id)
-                self.pendingCategoryArchiveId = nil
-                if suppress, let dataStore = self.dataStore {
-                    dataStore.setDontShowCategoryArchiveDialog(value: true) { _ in }
+                handleCategoryArchiveOutcome(error: error, outcome: outcome, id: id)
+                pendingCategoryArchiveId = nil
+                if suppress, let dataStore {
+                    try? await dataStore.setDontShowCategoryArchiveDialog(value: true)
                 }
-                self.refreshUiState()
+                refreshUiState()
             }
         }
     }
@@ -405,10 +405,10 @@ final class ExercisesViewModel {
     /// только guard-фейл ломает тишину (design Decision 5).
     private func archiveExercise(id: Int64) {
         repository.setArchived(id: id, isArchived: true) { [weak self] outcome, error in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.handleExerciseArchiveOutcome(error: error, outcome: outcome, id: id)
-                self.refreshUiState()
+                handleExerciseArchiveOutcome(error: error, outcome: outcome, id: id)
+                refreshUiState()
             }
         }
     }
@@ -416,10 +416,10 @@ final class ExercisesViewModel {
     /// Немедленная архивация категории (opt-out-путь requestCategoryArchive).
     private func archiveCategory(id: Int64) {
         repository.setCategoryArchived(id: id, isArchived: true) { [weak self] outcome, error in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.handleCategoryArchiveOutcome(error: error, outcome: outcome, id: id)
-                self.refreshUiState()
+                handleCategoryArchiveOutcome(error: error, outcome: outcome, id: id)
+                refreshUiState()
             }
         }
     }

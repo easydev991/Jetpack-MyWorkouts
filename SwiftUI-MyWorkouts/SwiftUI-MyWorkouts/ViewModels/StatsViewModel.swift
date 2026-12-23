@@ -145,7 +145,7 @@ final class StatsViewModel {
             entries: entries,
             period: period,
             today: today
-        ) as? NSDictionary) as? [Int: CategoryStatsResult] ?? [:]
+        ) as NSDictionary) as? [Int: CategoryStatsResult] ?? [:]
         // Прижим смещения к глубине истории: кламп пишется только в
         // состояние, сырой выбор — не в VM (цикл).
         let maxOffset = windows.keys.max() ?? 0

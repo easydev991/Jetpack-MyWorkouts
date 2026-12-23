@@ -102,7 +102,7 @@ final class EntryCreateViewModel {
 
         var collectors = [ReactiveFlowCollector]()
         var visibilityCollector: ReactiveFlowCollector?
-        if let dataStore {
+        if dataStore != nil {
             let collector = ReactiveFlowCollector()
             visibilityCollector = collector
             collectors.append(collector)
@@ -309,14 +309,14 @@ final class EntryCreateViewModel {
     /// `isSaveError`, экран открыт.
     func save(onSaved: @escaping () -> Void) {
         guard uiState.canSave, let draft = draftOf(uiState, originalEntry: originalEntry) else { return }
-        if let original = originalEntry {
+        if originalEntry != nil {
             repository.updateEntry(entry: draft) { [weak self] value, error in
-                Task { @MainActor in
+                Task { @MainActor [weak self] in
                     guard let self else { return }
                     if !CoreOutcome(error: error, outcome: value).isFailure {
                         onSaved()
                     } else {
-                        self.setSaveError()
+                        setSaveError()
                     }
                 }
             }
@@ -332,24 +332,21 @@ final class EntryCreateViewModel {
                 return
             }
             let maxId = before.map(\.id).max() ?? 0
-            repository.addEntry(entry: draft) { [weak self] _, error in
-                Task { @MainActor in
-                    guard let self else { return }
-                    if let error {
-                        self.setSaveError()
-                        return
-                    }
-                    let after = await self.firstEntries()
-                    if let after, after.contains(where: { $0.id > maxId }) {
-                        // Review-запрос инициируется только здесь — в ветке
-                        // успеха создания, до закрытия экрана (паритет
-                        // planReviewMilestone в ветке успеха Android-VM).
-                        await self.planReviewMilestone()
-                        onSaved()
-                    } else {
-                        self.setSaveError()
-                    }
-                }
+            do {
+                _ = try await repository.addEntry(entry: draft)
+            } catch {
+                setSaveError()
+                return
+            }
+            let after = await firstEntries()
+            if let after, after.contains(where: { $0.id > maxId }) {
+                // Review-запрос инициируется только здесь — в ветке
+                // успеха создания, до закрытия экрана (паритет
+                // planReviewMilestone в ветке успеха Android-VM).
+                await planReviewMilestone()
+                onSaved()
+            } else {
+                setSaveError()
             }
         }
     }

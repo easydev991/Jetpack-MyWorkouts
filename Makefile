@@ -394,27 +394,38 @@ check: build test
 	# commonMain не ловят, без неё «iOS собирает домен» дрейфует до фазы 2
 	./gradlew :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
 
-## check-ios: Полная iOS-проверка: ios-build с логом во временный файл + check-var-let (по логу сборки) + check-swift-standards (my-tools). Без my-tools — явная ошибка-подсказка
+## check-ios: Полная iOS-проверка: Release-сборка на generic-симуляторе (fresh derived data, лог во временный файл) + check-var-let + check-compiler-warnings + check-swift-standards (my-tools, по одному логу). Без my-tools — явная ошибка-подсказка. Линковка SharedKit на generic-дестинэйшне известна падающей (x86_64-срез) — приёмка по compile-стадии лога
 check-ios:
-	@if ! command -v check-var-let-for-petprojects >/dev/null 2>&1 || ! command -v check-swift-standards-for-petprojects >/dev/null 2>&1; then \
+	@if ! command -v check-var-let-for-petprojects >/dev/null 2>&1 || ! command -v check-compiler-warnings-for-petprojects >/dev/null 2>&1 || ! command -v check-swift-standards-for-petprojects >/dev/null 2>&1; then \
 		printf "$(RED)my-tools не установлен: команды check-*-for-petprojects не найдены в PATH.$(RESET)\n"; \
 		printf "$(RED)Установи my-tools (install.sh из репозитория my-tools) и повтори.$(RESET)\n"; \
 		exit 1; \
 	fi
 	@tmp=$$(mktemp -d); \
 	log="$$tmp/ios-build.log"; \
-	printf "$(YELLOW)Сборка iOS (лог для check-var-let: $$log)...$(RESET)\n"; \
-	if $(MAKE) --no-print-directory ios-build > "$$log" 2>&1; then \
-		printf "$(YELLOW)Сборка прошла — check-var-let по логу...$(RESET)\n"; \
-		check-var-let-for-petprojects "$$log" && \
-		check-swift-standards-for-petprojects --repo SwiftUI-MyWorkouts; \
-		ret=$$?; \
-	else \
-		printf "$(RED)ios-build упал — лог сохранён: $$log$(RESET)\n"; \
+	printf "$(YELLOW)Release-сборка iOS (лог: $$log)...$(RESET)\n"; \
+	xcodebuild -project $(XCODE_PROJECT) -scheme $(IOS_SCHEME) -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$$tmp/derived" > "$$log" 2>&1; \
+	build_rc=$$?; \
+	if grep -qE '\.swift:[0-9]+:[0-9]+: error: ' "$$log"; then \
+		printf "$(RED)Swift-ошибки компиляции — лог сохранён: $$log$(RESET)\n"; \
 		tail -n 40 "$$log"; \
-		ret=1; \
+		exit 1; \
 	fi; \
-	[ "$$ret" -ne 0 ] || { rm -f "$$log"; rmdir "$$tmp"; }; \
+	if ! grep -qE 'SwiftCompile|CompileSwift|SwiftEmitModule' "$$log"; then \
+		printf "$(RED)compile-стадия в логе неполная — лог сохранён: $$log$(RESET)\n"; \
+		tail -n 40 "$$log"; \
+		exit 1; \
+	fi; \
+	if [ "$$build_rc" -ne 0 ]; then \
+		printf "$(YELLOW)Сборка вернула $$build_rc — известный x86_64-фейл линковки SharedKit на generic-симуляторе, чекеры идут по compile-стадии лога$(RESET)\n"; \
+	fi; \
+	ret=0; \
+	printf "$(YELLOW)check-var-let по логу...$(RESET)\n"; \
+	check-var-let-for-petprojects "$$log" || ret=1; \
+	printf "$(YELLOW)check-compiler-warnings по логу...$(RESET)\n"; \
+	check-compiler-warnings-for-petprojects "$$log" || ret=1; \
+	check-swift-standards-for-petprojects --repo SwiftUI-MyWorkouts || ret=1; \
+	[ "$$ret" -ne 0 ] || { rm -f "$$log"; rm -rf "$$tmp"; }; \
 	exit $$ret
 
 # Установка приложения

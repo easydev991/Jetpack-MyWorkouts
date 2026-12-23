@@ -406,7 +406,7 @@ final class AppDataViewModel {
         guard let dataStore else { return }
         dataStore.applyBackupSettings(settings: settings) { [weak self] error in
             guard let error else { return }
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 self?.logOperationFailure(
                     throwable: KotlinThrowable(message: error.localizedDescription),
                     message: "Восстановление резервной копии: сбой применения настроек"
@@ -469,7 +469,7 @@ final class AppDataViewModel {
     /// «значение | ошибка» для фасада `CoreOutcome` (прецедент
     /// AppDependencies.countersError).
     private func invokeUseCase(
-        _ call: (@escaping (Any?, (any Error)?) -> Void) -> Void
+        _ call: (@escaping @Sendable (Any?, (any Error)?) -> Void) -> Void
     ) async -> (Any?, (any Error)?) {
         await withCheckedContinuation { continuation in
             call { outcome, error in

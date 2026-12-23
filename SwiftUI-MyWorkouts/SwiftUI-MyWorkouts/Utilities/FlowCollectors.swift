@@ -7,7 +7,9 @@ import SharedKit
 /// Room/DataStore-флоу сами не завершаются, поэтому после первого значения
 /// сбор останавливается sentinel-ошибкой из emit — collect завершается,
 /// корутина не висит. Критерий успеха — didEmit.
-final nonisolated class FlowFirstValueCollector: NSObject, FlowCollector {
+/// @unchecked Sendable: записи didEmit/value — в emit до sentinel-завершения
+/// collect, чтение — в его завершении (happens-before по цепочке коллбэков).
+final nonisolated class FlowFirstValueCollector: NSObject, FlowCollector, @unchecked Sendable {
     static let stop = NSError(domain: "com.myworkouts.ios.flow-first-value", code: 0)
 
     private(set) var didEmit = false

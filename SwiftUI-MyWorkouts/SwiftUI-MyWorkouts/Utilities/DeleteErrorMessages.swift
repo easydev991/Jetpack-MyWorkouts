@@ -23,8 +23,9 @@ enum DeleteErrorMessages {
         return error == nil ? nil : .other
     }
 
-    /// Локализованный текст ошибки (паритет deleteErrorText).
-    static func message(for kind: DeleteErrorKind) -> String {
+    /// Локализованный текст ошибки (паритет deleteErrorText). nonisolated —
+    /// чистая функция, вызывается по ссылке из nonisolated-параметра Optional.map.
+    nonisolated static func message(for kind: DeleteErrorKind) -> String {
         switch kind {
         case .hasLinkedEntries:
             String(localized: .exerciseDeleteErrorUsedInWorkouts)

@@ -113,22 +113,22 @@ final class ExerciseDetailViewModel {
     func confirmDelete(onDeleted: @escaping () -> Void) {
         analyticsProvider.log(event: .UserAction(action: .DELETE, value: nil))
         repository.deleteExercise(id: exerciseId) { [weak self] value, error in
-            Task { @MainActor in
+            Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.pendingDelete = false
+                pendingDelete = false
                 let outcome = CoreOutcome(error: error, outcome: value)
                 if let mapped = Self.deleteExerciseError(outcome: outcome) {
                     let throwable = outcome.throwable
-                    self.crashReporter.logException(throwable: throwable, message: "Удаление упражнения")
-                    self.analyticsProvider.log(
+                    crashReporter.logException(throwable: throwable, message: "Удаление упражнения")
+                    analyticsProvider.log(
                         event: .AppError(operation: .DELETE_EXERCISE, throwable: throwable)
                     )
                     NSLog(
-                        "Не удалось удалить упражнение id=\(self.exerciseId): \(outcome.exceptionDescription)"
+                        "Не удалось удалить упражнение id=\(exerciseId): \(outcome.exceptionDescription)"
                     )
-                    self.deleteError = mapped
+                    deleteError = mapped
                 } else {
-                    self.deleteError = nil
+                    deleteError = nil
                     onDeleted()
                 }
             }
