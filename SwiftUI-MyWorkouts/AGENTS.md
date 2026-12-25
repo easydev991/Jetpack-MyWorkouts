@@ -34,11 +34,13 @@ type_name и якорят `included`; ошибки — push блокируетс
 + `check-swift-standards` (структура/фрагменты/размещение). Правила —
 источник my-tools, в репо только сгенерированные копии (руками не
 править): `.swiftlint.yml` (канон custom_rules с правилами
-view-фрагментов + override `configs/swiftlint-overrides/
-Jetpack-MyWorkouts.yml` — 8 проектных custom_rules уровня `error`:
-NSLocalizedString, скрытая back-кнопка, подложка нижней панели,
-file-level-функции, XCTest вне UI-тестов, русские описания `@Test` и
-русские NSLog-логи; якоря `# anchor: custom_rules` / `# anchor: eof`)
+view-фрагментов и запретом NSLog — `nslog_forbidden`, логи только через
+os.Logger, `enum Log` в `Utilities/Log.swift`; override
+`configs/swiftlint-overrides/Jetpack-MyWorkouts.yml` — 7 проектных
+custom_rules уровня `error`: NSLocalizedString, скрытая back-кнопка,
+подложка нижней панели, file-level-функции, XCTest вне UI-тестов,
+наличие и русский язык описаний `@Test`; якоря `# anchor: custom_rules` /
+`# anchor: eof`)
 и `.swiftformat`; allowlist-исключения check-swift-standards —
 `configs/swift-standards/Jetpack-MyWorkouts.json` в my-tools. Установка
 инструментов — `make setup` (swiftformat/swiftlint), my-tools —

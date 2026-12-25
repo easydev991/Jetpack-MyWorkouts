@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 import SharedKit
 
 // MARK: - ViewModel
@@ -123,7 +124,7 @@ final class ExerciseDetailViewModel {
                     analyticsProvider.log(
                         event: .AppError(operation: .DELETE_EXERCISE, throwable: throwable)
                     )
-                    NSLog(
+                    Log.viewModels.error(
                         "Не удалось удалить упражнение id=\(exerciseId): \(outcome.exceptionDescription)"
                     )
                     deleteError = mapped

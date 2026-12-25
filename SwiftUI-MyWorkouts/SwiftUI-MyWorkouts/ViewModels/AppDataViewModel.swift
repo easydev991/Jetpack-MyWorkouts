@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 import SharedKit
 
 // MARK: - Интероп-помощники openStream (без SKIE, design D3)
@@ -449,7 +450,7 @@ final class AppDataViewModel {
     private func logOperationFailure(throwable: KotlinThrowable, message: String) {
         crashReporter.logException(throwable: throwable, message: message)
         // KotlinThrowable не NSError — message из ядра (паритет Log.e)
-        NSLog("\(message): \(throwable.message ?? "nil")")
+        Log.viewModels.error("\(message, privacy: .public): \(throwable.message ?? "nil", privacy: .public)")
     }
 
     private func refreshHasData() {

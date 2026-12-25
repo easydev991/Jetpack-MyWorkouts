@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import OSLog
 import SharedKit
 
 /// Сидер состояния UI-тестов: готовит каталог и фикстуры через порт
@@ -51,7 +52,7 @@ enum UiTestSeeder {
         Task.detached {
             let messages = await seed(arguments: arguments, repository: repository)
             for message in messages {
-                NSLog("Сид UI-тестов: %@", message)
+                Log.uiTest.error("Сид UI-тестов: \(message, privacy: .public)")
             }
             semaphore.signal()
         }

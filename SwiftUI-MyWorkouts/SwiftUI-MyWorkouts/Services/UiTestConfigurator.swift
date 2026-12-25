@@ -1,4 +1,5 @@
 #if DEBUG
+import OSLog
 import SharedKit
 import UIKit
 
@@ -41,7 +42,7 @@ enum UiTestConfigurator {
         // локальна для соединения, и очистка не дошла бы до настоящего
         // репозитория приложения (потенциальный flaky UI-тестов).
         guard let repository = SwiftUI_MyWorkoutsApp.dependenciesForTesting?.repository else {
-            NSLog("UiTestConfigurator: хук dependenciesForTesting не установлен — сброс БД пропущен")
+            Log.uiTest.error("хук dependenciesForTesting не установлен — сброс БД пропущен")
             return
         }
         let semaphore = DispatchSemaphore(value: 0)

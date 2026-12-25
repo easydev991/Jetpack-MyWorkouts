@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 import UIKit
 
@@ -111,7 +112,7 @@ struct MoreScreen: View {
         }
         UIApplication.shared.open(url) { opened in
             if !opened {
-                NSLog("MoreScreen: Не удалось открыть страницу GitHub")
+                Log.appData.error("Не удалось открыть страницу GitHub")
             }
         }
     }

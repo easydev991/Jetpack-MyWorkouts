@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 import SharedKit
 
 /// Композиционный корень SwiftUI-приложения (ios-convert tasks.md 2.3,
@@ -153,14 +154,15 @@ final class AppDependencies {
     func warmUp() {
         repository.getAllExercises { _, error in
             if let error {
-                NSLog("warmUp: getAllExercises упал: \(error)")
+                Log.appData.error("warmUp: getAllExercises упал: \(error)")
             }
         }
         // Имена файлов — паритет iosMain `DataStorePath.ios.kt`
         // (preferencesDataStorePath: `<Documents>/<name>.preferences_pb`).
         if !documentsFileExists("appearance_prefs.preferences_pb") {
             dataStore.setDontShowArchiveDialog(value: false) { error in
-                NSLog("warmUp: создание appearance_prefs.preferences_pb, ошибка: \(String(describing: error))")
+                Log.appData
+                    .error("warmUp: создание appearance_prefs.preferences_pb, ошибка: \(String(describing: error))")
             }
         }
         if !documentsFileExists("review_counters.preferences_pb") {
@@ -174,11 +176,12 @@ final class AppDependencies {
             // появляется при первом increment (первая сохранённая запись).
             reviewCountersDataStore.incrementCreatedEntriesCount { error in
                 if let error {
-                    NSLog("warmUp: increment для review_counters, ошибка: \(error)")
+                    Log.appData.error("warmUp: increment для review_counters, ошибка: \(error)")
                     return
                 }
                 self.reviewCountersDataStore.reset { error in
-                    NSLog("warmUp: создание review_counters.preferences_pb, ошибка: \(String(describing: error))")
+                    Log.appData
+                        .error("warmUp: создание review_counters.preferences_pb, ошибка: \(String(describing: error))")
                 }
             }
         }

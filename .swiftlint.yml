@@ -93,12 +93,6 @@ custom_rules:
     regex: '@Test\([ \t]*"(?:(?![\p{Cyrillic}])[^"])*"[ \t]*[,)]'
     message: "Описание теста — на русском (навык swift-testing)."
     severity: error
-  nslog_literal_not_russian:
-    name: "Сообщение NSLog не на русском"
-    regex: '\bNSLog\(\s*"(?:(?![\p{Cyrillic}])[^"\\])+(?=["\\])'
-    message: "Логи — на русском (AGENTS.md); многострочные вызовы правило не видит."
-    severity: error
-    excluded: 'SnapshotHelper\.swift'
   # Конвенция view-фрагментов канона: var — суффикс View,
   # func с параметрами — make…View, без параметров — var.
   view_var_fragment_without_suffix:
@@ -116,6 +110,12 @@ custom_rules:
     regex: '^(?:@?\w+[ \t]+)*(?:(?:struct|class|enum|actor)\b|extension[ \t]+(?!View\b))[^\n{]*\{\n(?:(?!^\})[^\n]*\n)*?[ \t]*(?:@?\w+[ \t]+)*func[ \t]+\w+[ \t]*\([ \t\n]*\)[ \t]*(?:async[ \t]+)?(?:throws[ \t]+)?->[ \t]*some[ \t]+View\b'
     message: "AGENTS.md: фрагмент без параметров — var xxxView: some View"
     severity: error
+  nslog_forbidden:
+    name: "NSLog запрещён"
+    regex: '\bNSLog[ \t]*\('
+    message: "NSLog запрещён — логи через os.Logger (import OSLog, Logger)"
+    severity: error
+    excluded: 'SnapshotHelper\.swift'
 # Локальное дополнение репо (сохраняется при sync): top-level фильтр included.
 # Нужен потому, что в корне репозитория лежат черновики агентов
 # .zcode/drafts/*.swift — без included swiftlint из корня линтит и их.

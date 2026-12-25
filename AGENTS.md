@@ -5,7 +5,9 @@ Compose + MVVM + Clean Architecture, manual DI без Hilt) и iOS-прилож�
 (SwiftUI, раздел «iOS» ниже) поверх общего KMP-ядра `:shared`.
 
 - Локализация: ru — основной, en — дополнительный. Логи в коде — на
-  русском: Kotlin ловит ConventionGuardTest (`log_messages_in_russian`), Swift — swiftlint.
+  русском: Kotlin ловит ConventionGuardTest (`log_messages_in_russian`);
+  в Swift автогейта языка нет — конвенция, swiftlint запрещает только сам
+  NSLog (`nslog_forbidden`; логи — os.Logger через `enum Log`).
 - Реальные слои добавляй по мере фич, не плоди заранее.
 
 ---

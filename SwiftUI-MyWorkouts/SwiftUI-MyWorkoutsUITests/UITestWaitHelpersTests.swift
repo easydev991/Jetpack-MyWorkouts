@@ -1,3 +1,4 @@
+import OSLog
 import XCTest
 
 /// Мета-тест хелперов ожиданий (`XCUIElement+Waiting.swift`): хелперы
@@ -8,6 +9,10 @@ import XCTest
 /// на все кейсы; длительности — в лог: по ним заметна смена поведения
 /// XCUITest между версиями Xcode.
 final class UITestWaitHelpersTests: XCTestCase {
+    /// Отдельный канал тест-таргета: `Log` приложения недоступен
+    /// (UITests не импортируют app-модуль).
+    private let metaLog = Logger(subsystem: "com.oleg991.SwiftUI-MyWorkouts", category: "UiTestMeta")
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -28,27 +33,39 @@ final class UITestWaitHelpersTests: XCTestCase {
             durations.append(seconds)
         }
         let median = durations.sorted()[durations.count / 2]
-        NSLog("Мета-тест ожиданий: существующий элемент — медиана %.2f с, максимум %.2f с", median, durations.max() ?? 0)
+        metaLog
+            .info(
+                "Мета-тест ожиданий: существующий элемент — медиана \(median, format: .fixed(precision: 2), privacy: .public) с, максимум \(durations.max() ?? 0, format: .fixed(precision: 2), privacy: .public) с"
+            )
         XCTAssertLessThanOrEqual(median, 0.5, "Медиана ожидания существующего элемента \(median) с > 0,5 с")
 
         // Появление после тапа по вкладке
         let moreNavBar = app.navigationBars["Ещё"]
         app.tabBarButton("Ещё").tap()
         let (appeared, appearedSeconds) = timed { moreNavBar.waitUntilExists(timeout: 5) }
-        NSLog("Мета-тест ожиданий: появление после тапа по вкладке — %.2f с", appearedSeconds)
+        metaLog
+            .info(
+                "Мета-тест ожиданий: появление после тапа по вкладке — \(appearedSeconds, format: .fixed(precision: 2), privacy: .public) с"
+            )
         XCTAssertTrue(appeared, "Экран «Ещё» не появился после тапа по вкладке")
 
         // Отсутствующий элемент: false не раньше таймаута
         let absent = app.staticTexts["мета-тест-ожиданий-нет-такого-элемента"]
         let (notFound, absentSeconds) = timed { absent.waitUntilExists(timeout: 1) }
-        NSLog("Мета-тест ожиданий: отсутствующий элемент (timeout 1) — %.2f с", absentSeconds)
+        metaLog
+            .info(
+                "Мета-тест ожиданий: отсутствующий элемент (timeout 1) — \(absentSeconds, format: .fixed(precision: 2), privacy: .public) с"
+            )
         XCTAssertFalse(notFound, "Ожидание отсутствующего элемента вернуло true")
         XCTAssertGreaterThanOrEqual(absentSeconds, 0.9, "Ожидание отсутствующего элемента вернулось через \(absentSeconds) с < 0,9 с")
 
         // Исчезновение после ухода с вкладки
         app.tabBarButton("Тренировки").tap()
         let (gone, goneSeconds) = timed { moreNavBar.waitUntilGone(timeout: 5) }
-        NSLog("Мета-тест ожиданий: исчезновение после ухода с вкладки — %.2f с", goneSeconds)
+        metaLog
+            .info(
+                "Мета-тест ожиданий: исчезновение после ухода с вкладки — \(goneSeconds, format: .fixed(precision: 2), privacy: .public) с"
+            )
         XCTAssertTrue(gone, "Экран «Ещё» не исчез после ухода с вкладки")
         XCTAssertLessThanOrEqual(goneSeconds, 1.5, "Ожидание исчезновения заняло \(goneSeconds) с > 1,5 с")
     }

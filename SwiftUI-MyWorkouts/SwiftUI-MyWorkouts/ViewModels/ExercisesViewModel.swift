@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OSLog
 import SharedKit
 
 // MARK: - ViewModel
@@ -178,7 +179,7 @@ final class ExercisesViewModel {
                     analyticsProvider.log(
                         event: .AppError(operation: .DELETE_EXERCISE, throwable: throwable)
                     )
-                    NSLog(
+                    Log.viewModels.error(
                         "Не удалось удалить упражнение id=\(id): \(outcome.exceptionDescription)"
                     )
                     deleteError = mapped
@@ -303,7 +304,7 @@ final class ExercisesViewModel {
                     analyticsProvider.log(
                         event: .AppError(operation: .DELETE_CATEGORY, throwable: throwable)
                     )
-                    NSLog(
+                    Log.viewModels.error(
                         "Не удалось удалить категорию id=\(id): \(outcome.exceptionDescription)"
                     )
                     categoryDeleteError = mapped
@@ -458,7 +459,7 @@ final class ExercisesViewModel {
     }
 
     /// Единый обработчик guard-фейла «последний активный» (паритет
-    /// onArchiveGuardFailure): Crashlytics + AppError + NSLog + выставление
+    /// onArchiveGuardFailure): Crashlytics + AppError + лог + выставление
     /// ошибки в канал UiState. `throwable` nil — не guard-фейл, тихий выход.
     private func onArchiveGuardFailure(
         throwable: KotlinThrowable?,
@@ -470,7 +471,7 @@ final class ExercisesViewModel {
         crashReporter.logException(throwable: throwable, message: logMessage)
         analyticsProvider.log(event: .AppError(operation: operation, throwable: throwable))
         // KotlinThrowable не NSError — message из ядра (паритет error.message Android)
-        NSLog("\(logMessage): \(throwable.message ?? "nil")")
+        Log.viewModels.error("\(logMessage, privacy: .public): \(throwable.message ?? "nil", privacy: .public)")
         setError()
     }
 
