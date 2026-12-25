@@ -67,6 +67,11 @@ class _MakefileTestBase(unittest.TestCase):
         gradlew = self.tmp / "gradlew"
         gradlew.write_text(FAKE_GRADLEW_BODY)
         gradlew.chmod(0o755)
+        # RUBY_VERSION := $(shell cat .ruby-version) в Makefile шумит в stderr,
+        # если файла нет; в репо он git-игнорируется — копируем с диска.
+        ruby_version = REPO_ROOT / ".ruby-version"
+        if ruby_version.exists():
+            shutil.copy(ruby_version, self.tmp / ".ruby-version")
         (self.tmp / "gradle.properties").write_text(
             f"VERSION_NAME={self.version_name}\nVERSION_CODE=20\n"
         )
@@ -90,6 +95,9 @@ class MakefileRustoreTargetTest(_MakefileTestBase):
 
     def _run_make_rustore(self, env_overrides):
         env = os.environ.copy()
+        # release-smoke, врезанный в apk/rustore/rustore-draft, зовёт adb —
+        # в песочнице гасим документированным SKIP_SMOKE=1, тест не про смоук.
+        env["SKIP_SMOKE"] = "1"
         env["RUSTORE_APP_ID"] = _DUMMY_APP_ID
         env.update(env_overrides)
         return subprocess.run(
@@ -181,6 +189,9 @@ class MakefileWhatsNewAndDraftTest(_MakefileTestBase):
 
     def _run(self, target, env_overrides=None):
         env = os.environ.copy()
+        # Смоук-гейт в песочнице не нужен (и опасен: _require_device видит
+        # реальный эмулятор) — документированный SKIP_SMOKE=1.
+        env["SKIP_SMOKE"] = "1"
         if env_overrides:
             env.update(env_overrides)
         env["RUSTORE_APP_ID"] = _DUMMY_APP_ID

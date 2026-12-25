@@ -110,8 +110,20 @@ class UpdateReadmeVersionsTest(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
 
     def test_given_real_repo_when_run_then_output_matches_gradle_task(self):
-        """Скрипт на реальном репо даёт тот же README, что gradle-задача."""
-        repo = make_repo((REPO_ROOT / "README.md").read_text(encoding="utf-8"))
+        """Скрипт на реальном репо даёт тот же README, что gradle-задача.
+
+        Фикстуры — реальные gradle-файлы REPO_ROOT, не константы: тест не
+        дрейфует при бампах версий и честно проверяет байт-паритет скрипта
+        с задачей updateReadmeVersions.
+        """
+        repo = make_repo(
+            (REPO_ROOT / "README.md").read_text(encoding="utf-8"),
+            toml=(REPO_ROOT / "gradle/libs.versions.toml").read_text(encoding="utf-8"),
+            wrapper=(
+                REPO_ROOT / "gradle/wrapper/gradle-wrapper.properties"
+            ).read_text(encoding="utf-8"),
+            app=(REPO_ROOT / "app/build.gradle.kts").read_text(encoding="utf-8"),
+        )
         proc = self.run_script(repo)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertEqual((repo / "README.md").read_text(encoding="utf-8"),

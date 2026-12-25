@@ -56,6 +56,7 @@ struct SwiftUI_MyWorkoutsApp: App {
         #if DEBUG
         UiTestConfigurator.configureIfNeeded()
         ScreenshotDataSeeder.seedIfNeeded()
+        UiTestSeeder.seedIfNeeded()
         // Симуляция холодной доставки quick action: requestCount > 0 ДО
         // первого рендера корня — тот же вызов, что делает
         // configurationForConnecting на реальном холодном старте

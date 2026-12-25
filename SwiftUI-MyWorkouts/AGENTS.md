@@ -50,7 +50,11 @@ Testing`, `#expect`/`#require`, русские описания в `@Test`); XCT
 только для UI-автоматизации (XCUIApplication). UI-тесты и
 screenshots-лейн запускаются с launch-аргументом `-uiTest` —
 DEBUG-глушитель анимаций `Services/UiTestConfigurator.swift` (он же
-сбрасывает БД перед UI-прогоном).
+сбрасывает БД перед UI-прогоном). Правила UI-тестов (хелперы ожиданий
+`XCUIElement+Waiting` вместо прямых `waitForExistence`, сиды состояния
+`Services/UiTestSeeder.swift` по `-uiTest*` аргументам, бюджет скорости
+скриптом `ui_test_timing.py`) — `references/ui-testing.md` навыка
+`swift-testing`.
 
 **Локализация** — навык `ios-localization`
 (`.agents/skills/ios-localization`): единый `String(localized:)`

@@ -43,40 +43,40 @@ final class ScreenshotsTests: XCTestCase {
 
         // Имена каталога локале-зависимы (паритет R.string Android)
         let squats = app.staticTexts[loc("Приседания", "Squats")].firstMatch
-        XCTAssertTrue(squats.waitForExistence(timeout: 15), "Список не открылся: якорная запись не найдена")
+        XCTAssertTrue(squats.waitUntilExists(timeout: 15), "Список не открылся: якорная запись не найдена")
         snapshot("1-workouts-list")
 
         // MARK: 2 — заполненная форма создания записи
 
         let fab = app.buttons[loc("Добавить тренировку", "Add workout")].firstMatch
-        XCTAssertTrue(fab.waitForExistence(timeout: 5), "FAB не найден")
+        XCTAssertTrue(fab.waitUntilExists(timeout: 5), "FAB не найден")
         fab.tap()
         XCTAssertTrue(
-            app.navigationBars[loc("Новая запись", "New entry")].waitForExistence(timeout: 5),
+            app.navigationBars[loc("Новая запись", "New entry")].waitUntilExists(timeout: 5),
             "Экран создания записи не открылся"
         )
 
         // Упражнение «Отжимания» (точное совпадение — не путается
         // с «Отжимания на брусьях»/«на коленях», паритет Android)
         let exerciseMenu = app.buttons["entry_exercise_picker"]
-        XCTAssertTrue(exerciseMenu.waitForExistence(timeout: 5), "Поле выбора упражнения не найдено")
+        XCTAssertTrue(exerciseMenu.waitUntilExists(timeout: 5), "Поле выбора упражнения не найдено")
         exerciseMenu.tap()
         let pushups = app.buttons[loc("Отжимания", "Push-ups")].firstMatch
-        XCTAssertTrue(pushups.waitForExistence(timeout: 5), "Упражнение не найдено в списке экрана выбора")
+        XCTAssertTrue(pushups.waitUntilExists(timeout: 5), "Упражнение не найдено в списке экрана выбора")
         pushups.tap()
 
         // Повторы 12, вес 5, комментарий (Подходы/дата — дефолты, паритет)
         let repsField = app.textFields[loc("Повторы (обязательно)", "Reps (mandatory)")].firstMatch
-        XCTAssertTrue(repsField.waitForExistence(timeout: 5), "Поле «Повторы» не найдено")
+        XCTAssertTrue(repsField.waitUntilExists(timeout: 5), "Поле «Повторы» не найдено")
         typeInto(repsField, text: "12", in: app)
 
         let weightField = app.textFields[loc("Доп. вес (кг)", "Extra weight (kg)")].firstMatch
-        XCTAssertTrue(weightField.waitForExistence(timeout: 5), "Поле «Доп. вес» не найдено")
+        XCTAssertTrue(weightField.waitUntilExists(timeout: 5), "Поле «Доп. вес» не найдено")
         typeInto(weightField, text: "5", in: app)
 
         let comment = loc("пробую с утяжелением", "trying it weighted")
         let commentField = app.textFields[loc("Комментарий", "Comment")].firstMatch
-        XCTAssertTrue(commentField.waitForExistence(timeout: 5), "Поле «Комментарий» не найдено")
+        XCTAssertTrue(commentField.waitUntilExists(timeout: 5), "Поле «Комментарий» не найдено")
         typeInto(commentField, text: comment, in: app, dismissAfter: false)
 
         // Доскролливаем комментарий в кадр и гасим IME (паритет hideIme
@@ -92,7 +92,7 @@ final class ScreenshotsTests: XCTestCase {
         }
         if app.keyboards.count > 0 {
             app.swipeUp(velocity: .slow)
-            _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
+            _ = app.keyboards.firstMatch.waitUntilGone(timeout: 2)
         }
         if app.keyboards.count > 0 {
             dismissKeyboard(in: app)
@@ -104,54 +104,54 @@ final class ScreenshotsTests: XCTestCase {
         // MARK: 3 — сохранение: главный список, запись в группе «Сегодня»
 
         let save = app.buttons[loc("Сохранить", "Save")].firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 5), "Кнопка «Сохранить» не найдена")
+        XCTAssertTrue(save.waitUntilExists(timeout: 5), "Кнопка «Сохранить» не найдена")
         save.tap()
-        XCTAssertTrue(fab.waitForExistence(timeout: 10), "После сохранения не вернулись на главный")
+        XCTAssertTrue(fab.waitUntilExists(timeout: 10), "После сохранения не вернулись на главный")
         let savedComment = app.staticTexts[comment].firstMatch
-        XCTAssertTrue(savedComment.waitForExistence(timeout: 5), "Новая запись не найдена в списке")
+        XCTAssertTrue(savedComment.waitUntilExists(timeout: 5), "Новая запись не найдена в списке")
         snapshot("3-new-entry-saved")
 
         // MARK: 4 — Обзор → Статистика, период «Неделя»
 
         let openOverview = app.buttons[loc("Открыть обзор", "Open overview")].firstMatch
-        XCTAssertTrue(openOverview.waitForExistence(timeout: 5), "Кнопка Обзора (donut) не найдена")
+        XCTAssertTrue(openOverview.waitUntilExists(timeout: 5), "Кнопка Обзора (donut) не найдена")
         openOverview.tap()
         XCTAssertTrue(
-            app.navigationBars[loc("Обзор", "Overview")].waitForExistence(timeout: 5),
+            app.navigationBars[loc("Обзор", "Overview")].waitUntilExists(timeout: 5),
             "Обзор не открылся"
         )
 
         let statsTab = app.segmentedControls.buttons[loc("Статистика", "Stats")].firstMatch
-        XCTAssertTrue(statsTab.waitForExistence(timeout: 10), "Вкладка «Статистика» не найдена")
+        XCTAssertTrue(statsTab.waitUntilExists(timeout: 10), "Вкладка «Статистика» не найдена")
         statsTab.tap()
 
         let weekPeriod = app.segmentedControls.buttons[loc("Неделя", "Week")].firstMatch
-        XCTAssertTrue(weekPeriod.waitForExistence(timeout: 15), "Период «Неделя» не найден")
+        XCTAssertTrue(weekPeriod.waitUntilExists(timeout: 15), "Период «Неделя» не найден")
         weekPeriod.tap()
 
         // Непустое состояние (паритет assertDoesNotExist Android)
         let statsEmpty = app.staticTexts[
             loc("Нет тренировок за выбранный период", "No workouts for the selected period")
         ].firstMatch
-        _ = statsEmpty.waitForNonExistence(timeout: 5)
+        _ = statsEmpty.waitUntilGone(timeout: 5)
         snapshot("4-week-stats")
 
         // MARK: 5 — Рекорды, режим «За подход» (дефолт, не трогаем)
 
         let recordsTab = app.segmentedControls.buttons[loc("Рекорды", "Records")].firstMatch
-        XCTAssertTrue(recordsTab.waitForExistence(timeout: 10), "Вкладка «Рекорды» не найдена")
+        XCTAssertTrue(recordsTab.waitUntilExists(timeout: 10), "Вкладка «Рекорды» не найдена")
         recordsTab.tap()
         let recordsEmpty = app.staticTexts[loc("Нет тренировок", "No workouts")].firstMatch
-        _ = recordsEmpty.waitForNonExistence(timeout: 5)
+        _ = recordsEmpty.waitUntilGone(timeout: 5)
         snapshot("5-records-per-set")
 
         // MARK: 6 — Активность (период «Месяц» — дефолт)
 
         let activityTab = app.segmentedControls.buttons[loc("Активность", "Activity")].firstMatch
-        XCTAssertTrue(activityTab.waitForExistence(timeout: 10), "Вкладка «Активность» не найдена")
+        XCTAssertTrue(activityTab.waitUntilExists(timeout: 10), "Вкладка «Активность» не найдена")
         activityTab.tap()
         let legend = app.staticTexts[loc("Меньше", "Less")].firstMatch
-        XCTAssertTrue(legend.waitForExistence(timeout: 15), "Легенда хитмапа не найдена")
+        XCTAssertTrue(legend.waitUntilExists(timeout: 15), "Легенда хитмапа не найдена")
         snapshot("6-activity-screen")
     }
 
@@ -195,7 +195,7 @@ final class ScreenshotsTests: XCTestCase {
             if app.keyboards.count > 0 {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.93)).tap()
             }
-            _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 2)
+            _ = app.keyboards.firstMatch.waitUntilGone(timeout: 2)
         }
     }
 
