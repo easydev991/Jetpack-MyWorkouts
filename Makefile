@@ -202,6 +202,7 @@ endif
 # ponytail: `sleep 5` после set-app-locales — гасим системный тост IME
 # "Changed the keyboard language..." (LENGTH_LONG ≈3.5 с), иначе он
 # ложится на bottom-tab в скриншоте.
+# При сбое set-app-locales цикл прекращается, локаль восстанавливается гарантированно.
 ## screenshots: Сгенерировать скриншоты для локалей LOCALES (по умолчанию ru-RU en-US) в fastlane/metadata
 screenshots: _ensure_secrets
 	adb root && adb wait-for-device; \
@@ -212,7 +213,7 @@ screenshots: _ensure_secrets
 	status=0; \
 	for locale in $(LOCALES); do \
 		printf "$(YELLOW)Локаль $$locale...$(RESET)\n"; \
-		adb shell cmd locale set-app-locales com.myworkouts --user 0 --locales $$locale || exit 1; \
+		adb shell cmd locale set-app-locales com.myworkouts --user 0 --locales $$locale || { status=1; break; }; \
 		sleep 5; \
 		out=$$(adb shell am instrument -w -e locale $$locale $(SCREENSHOTS_COMPONENT)); \
 		printf '%s\n' "$$out"; \
@@ -220,7 +221,7 @@ screenshots: _ensure_secrets
 		mkdir -p $(META_DIR)/$$locale/images/phoneScreenshots; \
 		adb pull $(DEVICE_PNG_DIR)/$$locale/. $(META_DIR)/$$locale/images/phoneScreenshots/ || status=1; \
 	done; \
-	adb shell cmd locale set-app-locales com.myworkouts --user 0; \
+	adb shell cmd locale set-app-locales com.myworkouts --user 0 || status=1; \
 	exit $$status
 
 ## screenshots-ru: Сгенерировать скриншоты только для ru-RU
