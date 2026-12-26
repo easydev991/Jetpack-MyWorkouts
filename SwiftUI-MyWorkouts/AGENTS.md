@@ -25,10 +25,11 @@ pre-commit-хук `check-swift-standards --files` по staged `*.swift`
 (без my-tools — пропуск с предупреждением, коммит не блокируется) и
 pre-push-хук: `swiftformat --lint .` (мягкий: бинаря нет —
 предупреждение, неформатированный код — push блокируется с подсказкой
-`make format-ios`), `swiftlint` (конфиг `.swiftlint.yml` — канонический
+`make format-ios`), `swiftlint lint --strict` (конфиг `.swiftlint.yml` — канонический
 для pet-репозиториев SwiftUI-*, локальные секции разрешают `_` в
-type_name и якорят `included`; ошибки — push блокируется, отсутствие
-бинаря — предупреждение) и быстрая `check-swift-standards`. Точечный
+type_name и якорят `included`; нарушения и предупреждения — `--strict`,
+как в остальных pet-репо, — блокируют push, отсутствие бинаря —
+предупреждение) и быстрая `check-swift-standards`. Точечный
 гейт Swift-стандартов — `make check-ios`: сборка с логом во временный
 файл + `check-var-let` (var→let по предупреждениям компилятора в логе)
 + `check-swift-standards` (структура/фрагменты/размещение). Правила —
