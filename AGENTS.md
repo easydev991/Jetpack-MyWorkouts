@@ -38,7 +38,7 @@ baseline **только сокращается**. Рост лимита или b
 `make help` — список целей. Перед коммитом:
 `make format && make lint && make test`. `make lint` — ktlint, detekt,
 Android Lint (`:app:lintGithubDebug`) и markdownlint. Pre-push хук по
-диапазону push (`scripts/pushed_files.sh`) при наличии Kotlin/Android-правок
+диапазону push (diff против базы) при наличии Kotlin/Android-правок
 (kt/kts/toml, `app/src/main/res/`, `config/detekt/`, `.editorconfig`)
 запускает `make _check_jdk`, `make lint`, `make guard`; push без таких
 правок гейты пропускает.

@@ -274,12 +274,14 @@ assertEquals("День рождения", workout.title, "Название до�
 
 - Не используй `assertEquals(true, x)` / `assertEquals(false, x)`.
 - Не комментируй то, что уже говорит сообщение assertion:
+
   ```kotlin
   // ПЛОХО
   assertEquals(2, size)  // Должно быть 2
   // ХОРОШО
   assertEquals(2, size, "Должно быть 2 элемента")
   ```
+
 - Не используй `assertTrue(x == null)` — `assertNull(x)` яснее.
 - Не используй `org.junit.Assert.assertEquals` — это JUnit 4.
 - Не глуши исключения в тесте: `try { ... } catch (e: Throwable) {}` —

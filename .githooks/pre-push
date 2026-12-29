@@ -1,93 +1,197 @@
 #!/bin/sh
-export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+# Канонический pre-push хук pet-репозиториев (my-tools). Копируется в
+# <репо>/.githooks/pre-push командой sync-githooks-for-petprojects; правки —
+# только здесь. Пер-репо различия — override-файлы
+# configs/githooks/pre-push-overrides/<Репо>.sh: их секции вставляются sync'ом
+# по якорям «# my-tools:anchor:<имя>» (vars — сразу после строки якоря,
+# eof — в конец файла).
+#
+# Гейты включаются типом файлов диапазона push, а не безусловно:
+# swift-проверки — при *.swift (swiftlint --strict и swiftformat --lint
+# по $swift_root, check-swift-standards --repo), markdownlint — при *.md,
+# make "$scripts_target" — при scripts//Makefile и существовании таргета
+# (проба make -n). Прямые инструменты обязательны: отсутствие — ошибка,
+# push не продолжается; check-swift-standards (my-tools) — с guard:
+# предупреждение и пропуск. PATH дополняется brew-путями: GUI-клиенты
+# (Xcode, Fork) запускают хук с минимальным PATH, где установленный
+# brew-инструмент не виден, и пуши, работавшие со старыми хуками, падали бы
+# с «установи swiftlint». Отсутствие инструмента по-прежнему ошибка,
+# не тихий пропуск.
+set -u
 
-# Точный диапазон push — из stdin pre-push (local_ref local_sha remote_ref
-# remote_sha), а не от upstream: при явном refspec (git push origin
-# HEAD:main) upstream указывает не на ту базу. Пустой stdin (ручной запуск)
-# и новая ветка (remote_sha = нули) — fallback на upstream внутри скрипта.
-# Удаление ветки (local_sha = нули) — гейты не нужны.
-while read -r _local_ref local_sha _remote_ref remote_sha; do
-    if printf '%s\n' "$local_sha" | grep -qv '[^0]'; then
-        exit 0
-    fi
-    if printf '%s\n' "$remote_sha" | grep -q '[^0]'; then
-        export PUSH_FROM="$remote_sha" PUSH_TO="$local_sha"
-    fi
-done
-
-# Проверка форматирования Swift-кода перед push
-if command -v swiftformat >/dev/null 2>&1; then
-  echo "Проверка форматирования Swift-кода..."
-  if ! swiftformat --lint .; then
-    echo "Ошибка: Swift-код не отформатирован. Запустите 'make format-ios' для исправления."
-    exit 1
-  fi
-  echo "Форматирование Swift-кода в порядке."
-else
-  echo "Предупреждение: swiftformat не найден. Установите его с помощью 'brew install swiftformat'."
+# Brew-пути в начало PATH — как в прежних рукописных хуках репо.
+# MY_TOOLS_HOOK_NO_BREW_PATH=1 отключает дополнение: bats-тесты гейтов гоняют
+# хук со стабами на PATH, а brew-пути абсолютны и перекрыли бы стабы
+# (и стаб-кейсы, и guard-тесты «инструмента нет»).
+if [ "${MY_TOOLS_HOOK_NO_BREW_PATH-}" != "1" ]; then
+	export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 fi
 
-# Проверка идиоматики Swift-кода перед push (конфиг .swiftlint.yml).
-# --strict: warnings тоже блокируют push — как в остальных pet-репо
-# (требование аудита check-gates-for-petprojects из my-tools).
-if command -v swiftlint >/dev/null 2>&1; then
-  echo "Проверка идиоматики Swift-кода (swiftlint --strict)..."
-  if ! swiftlint lint --strict --quiet; then
-    echo "Ошибка: swiftlint нашёл нарушения или предупреждения (--strict). Исправьте их; правило меняется только в каноне my-tools."
-    exit 1
-  fi
-  echo "Идиоматика Swift-кода в порядке."
-else
-  echo "Предупреждение: swiftlint не найден. Установите его с помощью 'brew install swiftlint'."
+# Переменные канона. Дефолты ДО якоря: override вставляется сразу после строки
+# якоря и переопределяет их; якорь до дефолтов сделал бы override мёртвым —
+# канон молча переприсвоил бы переменные.
+swift_root=.
+scripts_target=test_scripts
+# my-tools:anchor:vars
+swift_root=SwiftUI-MyWorkouts
+scripts_target=scripts-test
+
+# Резолвер диапазона push. stdin pre-push — строки «local_ref local_sha
+# remote_ref remote_sha»; заданные env PUSH_FROM/PUSH_TO (ручной прогон)
+# заменяют чтение stdin. Удаление ветки (local_sha из нулей) — гейтов нет,
+# exit 0; несколько refs — любой delete даёт exit 0, иначе побеждает
+# последний не-delete ref. Первый push новой ветки (remote_sha из нулей) —
+# PUSH_FROM не задаётся, база ниже по fallback, PUSH_TO — local_sha.
+if [ -z "${PUSH_FROM-}" ]; then
+	while read -r _local_ref local_sha _remote_ref remote_sha; do
+		if printf '%s\n' "$local_sha" | grep -qv '[^0]'; then
+			exit 0
+		fi
+		if printf '%s\n' "$remote_sha" | grep -q '[^0]'; then
+			PUSH_FROM="$remote_sha"
+			PUSH_TO="$local_sha"
+		else
+			PUSH_FROM=
+			PUSH_TO="$local_sha"
+		fi
+	done
 fi
 
-# Проверка стандартов структуры/размещения Swift-кода перед push
-# (my-tools, быстрая часть — без сборки). Полный гейт с let-var по логу
-# сборки — make check-ios (на приёмку этапов и по необходимости).
-if command -v check-swift-standards-for-petprojects >/dev/null 2>&1; then
-  echo "Проверка стандартов Swift-кода (check-swift-standards)..."
-  if ! check-swift-standards-for-petprojects --repo SwiftUI-MyWorkouts; then
-    echo "Ошибка: check-swift-standards нашёл нарушения структуры/размещения (список выше)."
-    echo "Исправьте их или зафиксируйте осознанное исключение в configs/swift-standards/Jetpack-MyWorkouts.json (my-tools)."
-    exit 1
-  fi
-  echo "Стандарты Swift-кода в порядке."
-else
-  echo "Предупреждение: check-swift-standards-for-petprojects не найден (my-tools не установлен) — гейт стандартов Swift пропущен."
+# База диапазона: PUSH_FROM, иначе fallback @{u} → origin/main → main.
+# Базы нет или диапазон пуст — гейтов не нужно, push не роняем.
+base="${PUSH_FROM-}"
+if [ -z "$base" ]; then
+	base=$(git rev-parse --abbrev-ref '@{u}' 2>/dev/null)
+	if [ -z "$base" ]; then
+		if git rev-parse --verify -q origin/main >/dev/null 2>&1; then
+			base=origin/main
+		elif git rev-parse --verify -q main >/dev/null 2>&1; then
+			base=main
+		fi
+	fi
+fi
+head="${PUSH_TO:-HEAD}"
+if [ -z "$base" ]; then
+	echo "pre-push: база диапазона не найдена (@{u}, origin/main, main) — проверки пропущены." >&2
+	exit 0
+fi
+mb=$(git merge-base "$base" "$head" 2>/dev/null) || mb=
+if [ -z "$mb" ]; then
+	echo "pre-push: merge-base для $base..$head не найден — проверки пропущены." >&2
+	exit 0
+fi
+changed_files=$(git diff --name-only "$mb" "$head")
+if [ -z "$changed_files" ]; then
+	echo "pre-push: диапазон $base..$head пуст — проверки пропущены." >&2
+	exit 0
 fi
 
-# Android-гейты по диапазону push (решение 10: CI нет — линтеры на push)
-changed_files=$(bash scripts/pushed_files.sh . 2>/dev/null)
-script_status=$?
+# Swift-гейты: только при *.swift в диапазоне.
+if printf '%s\n' "$changed_files" | grep -q '\.swift$'; then
+	if ! command -v swiftlint >/dev/null 2>&1; then
+		echo "Ошибка: swiftlint не найден — установи его (brew install swiftlint) и повтори push." >&2
+		exit 1
+	fi
+	echo "Проверка идиоматики Swift-кода (swiftlint --strict)..."
+	if ! swiftlint lint --strict --quiet "$swift_root"; then
+		echo "Ошибка: swiftlint --strict нашёл нарушения или предупреждения. Исправь их и закоммить снова." >&2
+		exit 1
+	fi
+	if ! command -v swiftformat >/dev/null 2>&1; then
+		echo "Ошибка: swiftformat не найден — установи его (brew install swiftformat) и повтори push." >&2
+		exit 1
+	fi
+	echo "Проверка форматирования Swift-кода..."
+	if ! swiftformat --lint "$swift_root"; then
+		echo "Ошибка: Swift-код не отформатирован. Запусти форматирование и закоммить снова." >&2
+		exit 1
+	fi
+	# check-swift-standards — не прямой инструмент: без my-tools предупреждение
+	# и пропуск, push продолжается (публичные клоны).
+	if command -v check-swift-standards-for-petprojects >/dev/null 2>&1; then
+		echo "Проверка стандартов Swift-кода (check-swift-standards)..."
+		if ! check-swift-standards-for-petprojects --repo "$swift_root"; then
+			echo "Ошибка: check-swift-standards нашёл нарушения структуры/размещения (список выше)." >&2
+			exit 1
+		fi
+	else
+		echo "Предупреждение: check-swift-standards-for-petprojects не найден (my-tools не установлен) — проверка стандартов пропущена." >&2
+	fi
+fi
 
+# Markdown-гейт: только при *.md в диапазоне.
+if printf '%s\n' "$changed_files" | grep -q '\.md$'; then
+	if ! command -v markdownlint >/dev/null 2>&1; then
+		echo "Ошибка: markdownlint не найден — установи его (npm install -g markdownlint-cli) и повтори push." >&2
+		exit 1
+	fi
+	echo "Проверка Markdown-файлов..."
+	if ! markdownlint --dot '**/*.md'; then
+		echo "Ошибка: markdownlint нашёл нарушения. Исправь их и закоммить снова." >&2
+		exit 1
+	fi
+fi
+
+# Тесты скриптов: при scripts//Makefile в диапазоне и существовании таргета.
+# make обязателен, как остальные прямые инструменты гейтов: без него проба
+# ниже молча превратилась бы в «цели нет». Проба make -n различает «нет
+# цели» (пропуск) от другой ошибки Makefile (ошибка пуша, не тихий пропуск).
+if printf '%s\n' "$changed_files" | grep -Eq '^scripts/|^Makefile$'; then
+	if ! command -v make >/dev/null 2>&1; then
+		echo "Ошибка: make не найден в PATH." >&2
+		exit 1
+	fi
+	if make -n "$scripts_target" >/dev/null 2>&1; then
+		echo "Запуск тестов скриптов (make $scripts_target)..."
+		if ! make "$scripts_target"; then
+			echo "Ошибка: make $scripts_target не прошёл. Запусти make $scripts_target для деталей." >&2
+			exit 1
+		fi
+	elif make -n "$scripts_target" 2>&1 | grep -q "No rule to make target"; then
+		echo "Цели make $scripts_target нет — тесты скриптов пропущены."
+	else
+		echo "Ошибка: make -n $scripts_target упал не на «нет цели» — проверь Makefile." >&2
+		exit 1
+	fi
+fi
+
+# Все range-гейты прошли; eof-секция override дописывается ниже — последний
+# оператор не exit, чтобы она оставалась достижимой.
+:
+# my-tools:anchor:eof
 # Защита настроек контура проверок: диапазон push против
 # .githooks/protected-paths.txt (тот же список, что у PreToolUse-хука).
+# Файл обязателен: пропажа — fail-closed, push блокируется (ALLOW не спасает —
+# он только для осознанного изменения защищённых путей при живом файле).
 # Для .zcode/* заявление не действует: каталог исключён из git и в диапазон
 # push не попадает — его защищают доверие + PreToolUse-хук.
-if [ "$script_status" -eq 0 ] && [ -n "$changed_files" ] && [ "$ALLOW_LINT_CONFIG_CHANGE" != "1" ]; then
-  patfile=$(mktemp)
-  # ^-заякоривание: паттерн матчится от начала пути (иначе подстрока
-  # вроде scripts/ поймала бы .agents/.../scripts/foo.py).
-  grep -vE '^[[:space:]]*(#|$)' .githooks/protected-paths.txt | sed 's|^|^|' > "$patfile"
-  if printf '%s\n' "$changed_files" | grep -E -qf "$patfile"; then
-    echo "Push затрагивает защищённые пути контура проверок:"
-    printf '%s\n' "$changed_files" | grep -Ef "$patfile"
-    echo "Ослабление проверок (конфиги линтеров, baseline, guard-тесты, подавления) — только с явного указания владельца репо."
-    echo "Осознанное изменение: повторите push с ALLOW_LINT_CONFIG_CHANGE=1."
-    rm -f "$patfile"
-    exit 1
-  fi
-  rm -f "$patfile"
+if [ ! -f .githooks/protected-paths.txt ]; then
+	echo "Ошибка: не найден .githooks/protected-paths.txt — восстанови .githooks/protected-paths.txt и повтори push." >&2
+	exit 1
+fi
+if [ "${ALLOW_LINT_CONFIG_CHANGE-}" != "1" ]; then
+	patfile=$(mktemp)
+	# ^-заякоривание: паттерн матчится от начала пути (иначе подстрока
+	# вроде scripts/ поймала бы .agents/.../scripts/foo.py).
+	grep -vE '^[[:space:]]*(#|$)' .githooks/protected-paths.txt | sed 's|^|^|' > "$patfile"
+	if printf '%s\n' "$changed_files" | grep -E -qf "$patfile"; then
+		echo "Push затрагивает защищённые пути контура проверок:"
+		printf '%s\n' "$changed_files" | grep -Ef "$patfile"
+		echo "Ослабление проверок (конфиги линтеров, baseline, guard-тесты, подавления) — только с явного указания владельца репо."
+		echo "Осознанное изменение: повторите push с ALLOW_LINT_CONFIG_CHANGE=1."
+		rm -f "$patfile"
+		exit 1
+	fi
+	rm -f "$patfile"
 fi
 
-if [ "$script_status" -ne 0 ] || [ -z "$changed_files" ]; then
-  # Код 1: база не найдена или список пуст — «гейтов не нужно», push не роняем
-  :
-elif printf '%s\n' "$changed_files" | grep -Eq '(\.(kt|kts|toml)$|app/src/main/res/|config/detekt/|\.editorconfig$)'; then
-  echo "В push есть Android-изменения — запуск make _check_jdk, make lint, make guard..."
-  make _check_jdk || exit 1
-  make lint || exit 1
-  make guard || exit 1
+# Android-гейты по диапазону push (CI нет — линтеры на push): триггер —
+# как в прежнем рукописном хуке репо.
+if printf '%s\n' "$changed_files" | grep -Eq '(\.(kt|kts|toml)$|app/src/main/res/|config/detekt/|\.editorconfig$)'; then
+	echo "В push есть Android-изменения — запуск make _check_jdk, make lint, make guard..."
+	make _check_jdk || exit 1
+	make lint || exit 1
+	make guard || exit 1
 else
-  echo "Android-изменений в push нет — make lint/guard пропущены."
+	echo "Android-изменений в push нет — make lint/guard пропущены."
 fi

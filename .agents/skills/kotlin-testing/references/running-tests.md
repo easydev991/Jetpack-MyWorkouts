@@ -176,7 +176,9 @@ app/build/reports/tests/testDebugUnitTest/classes/    # детали по кла
 
 - Используй `--console=plain` для логов без прогресс-бара.
 - Используй `--no-daemon` для CI (избегает проблем с кэшем демона):
+
   ```bash
   ./gradlew test --no-daemon --console=plain
   ```
+
 - `make test` уже включает нужные флаги для CI.

@@ -89,7 +89,7 @@ private fun heatmapOf(dates: List<LocalDate>): List<HeatmapDayData> =
 возврат»: проверяет, что `WhileSubscribed(5000)` доставляет
 invalidation корректно. Полный код (`setUp`/`tearDown` + `setContent`
 с реальной `ExercisesViewModel.factory(repository)` поверх Room in-memory
-+ полный сценарий) — в `references/EXAMPLE.md` →
+- полный сценарий) — в `references/EXAMPLE.md` →
 «Компонентный тест с реальной ViewModel поверх Room in-memory».
 
 Ключевые точки (без кода):

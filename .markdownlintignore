@@ -16,3 +16,12 @@ fastlane/README.md
 # синтаксис openspec-валидатора, правило MD018 к нему неприменимо
 # (** — покрывает и openspec/changes/archive/<change>/specs/**)
 openspec/changes/**/specs/**
+
+# Навыки openspec поставляются CLI и перезаписываются `openspec update`
+.agents/skills/openspec*/
+
+# Вендорские заметки serena
+.serena/
+
+# План-файлы и артефакты workflow-прогонов, мутируют вне git
+.zcode/

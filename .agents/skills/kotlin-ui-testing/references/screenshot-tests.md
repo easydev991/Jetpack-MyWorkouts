@@ -131,7 +131,7 @@ fun tearDown(): Unit = runBlocking {
   другая причина, другая длина.
 - **IME гасится перед кадром** хелпером `hideIme()`
   (`InputMethodManager.hideSoftInputFromWindow` на windowToken декора
-  + `waitForIdle`): ввод текста поднимает клавиатуру, она перекрывает
+  - `waitForIdle`): ввод текста поднимает клавиатуру, она перекрывает
   низ формы.
 - **Текст в поля — `performTextReplacement`** (идёт через semantics,
   не через adb): кириллица вводится корректно.

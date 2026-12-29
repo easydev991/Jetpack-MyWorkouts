@@ -116,7 +116,7 @@ class ProtectLintConfigTest(unittest.TestCase):
     def test_bash_python_over_protected_script_then_pass(self):
         self.expect_pass({
             "tool_name": "Bash",
-            "tool_input": {"command": "python scripts/pushed_files.sh ."},
+            "tool_input": {"command": "python scripts/run_test.py --class Foo"},
             "cwd": str(self.repo),
         })
 

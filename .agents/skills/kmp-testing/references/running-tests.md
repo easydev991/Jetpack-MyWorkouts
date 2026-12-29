@@ -27,10 +27,12 @@
 - XML commonTest: `shared/build/test-results/`.
 - С задачи 1.3 change'а `move-domain-to-common-main` Makefile-цель
   `test` делает **два** прогона отчёта:
+
   ```bash
   python3 scripts/test_report.py app/build/test-results
   python3 scripts/test_report.py shared/build/test-results
   ```
+
 - Повторный `make test`/`find` ради сводки запрещён — отчёт уже напечатан.
 - Свежесть XML сверять по mtime: старые XML прошлых прогонов сбивают
   сводку.

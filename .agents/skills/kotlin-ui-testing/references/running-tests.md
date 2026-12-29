@@ -78,7 +78,7 @@ make android-test   # androidTest на подключённом устройст
 Результаты:
 - Unit: `app/build/test-results/`
 - Интеграционные: `app/build/outputs/androidTest-results/connected/debug/`
-  + `app/build/reports/androidTests/connected/debug/flavors/<flavor>/index.html`
+  - `app/build/reports/androidTests/connected/debug/flavors/<flavor>/index.html`
 
 ## Один класс
 
