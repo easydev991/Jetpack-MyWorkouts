@@ -82,6 +82,9 @@ if [ -z "$changed_files" ]; then
 	echo "pre-push: диапазон $base..$head пуст — проверки пропущены." >&2
 	exit 0
 fi
+# То же без удалений: гейт тестов скриптов смотрит на него — удаление файла
+# не меняет логику оставшихся.
+changed_files_kept=$(git diff --name-only --diff-filter=d "$mb" "$head")
 
 # Swift-гейты: только при *.swift в диапазоне.
 if printf '%s\n' "$changed_files" | grep -q '\.swift$'; then
@@ -169,21 +172,25 @@ fi
 unset -f _git_has_subtree
 unset _git_cur _git_bin
 if printf '%s\n' "$changed_files" | grep -Eq '^scripts/|^Makefile$'; then
-	if ! command -v make >/dev/null 2>&1; then
-		echo "Ошибка: make не найден в PATH." >&2
-		exit 1
-	fi
-	if $script_env make -n "$scripts_target" >/dev/null 2>&1; then
-		echo "Запуск тестов скриптов (make $scripts_target)..."
-		if ! $script_env make "$scripts_target"; then
-			echo "Ошибка: make $scripts_target не прошёл. Запусти make $scripts_target для деталей." >&2
+	if ! printf '%s\n' "$changed_files_kept" | grep -Eq '^scripts/|^Makefile$'; then
+		echo "В push только удаления в scripts/ — тесты скриптов пропущены."
+	else
+		if ! command -v make >/dev/null 2>&1; then
+			echo "Ошибка: make не найден в PATH." >&2
 			exit 1
 		fi
-	elif $script_env make -n "$scripts_target" 2>&1 | grep -q "No rule to make target"; then
-		echo "Цели make $scripts_target нет — тесты скриптов пропущены."
-	else
-		echo "Ошибка: make -n $scripts_target упал не на «нет цели» — проверь Makefile." >&2
-		exit 1
+		if $script_env make -n "$scripts_target" >/dev/null 2>&1; then
+			echo "Запуск тестов скриптов (make $scripts_target)..."
+			if ! $script_env make "$scripts_target"; then
+				echo "Ошибка: make $scripts_target не прошёл. Запусти make $scripts_target для деталей." >&2
+				exit 1
+			fi
+		elif $script_env make -n "$scripts_target" 2>&1 | grep -q "No rule to make target"; then
+			echo "Цели make $scripts_target нет — тесты скриптов пропущены."
+		else
+			echo "Ошибка: make -n $scripts_target упал не на «нет цели» — проверь Makefile." >&2
+			exit 1
+		fi
 	fi
 fi
 

@@ -350,12 +350,21 @@ update_fastlane:
 		printf "$(GREEN)Обновлений нет, fastlane %s$(RESET)\n" "$$(grep '^ *fastlane (' Gemfile.lock | head -1 | awk -F'[()]' '{print $$2}')"; \
 	fi
 
-## scripts-test: Запуск unit-тестов Python-скриптов
+## scripts-test: Запуск unit-тестов Python-скриптов (каталоги — параллельно)
+# Каталоги независимы (каждый тест работает в своём tmpdir), поэтому гоняются
+# параллельно рекурсивным make -j; падение любого каталога валит цель. Один
+# каталог — одна явная под-цель: шаблонные правила для phony-целей Make 3.81
+# не строит.
+UNITTEST_DIRS := scripts tools/release/scripts .agents/skills/ios-localization/scripts
+define unittest_dir_target
+unittest-$(subst /,_,$1):
+	python3 -m unittest discover -s $1 -p "*_test.py"
+endef
+$(foreach d,$(UNITTEST_DIRS),$(eval $(call unittest_dir_target,$(d))))
 scripts-test:
-	python3 -m unittest discover -s scripts -p "*_test.py"
-	python3 -m unittest discover -s tools/release/scripts -p "*_test.py"
-	python3 -m unittest discover -s .agents/skills/ios-localization/scripts -p "*_test.py"
+	@$(MAKE) --no-print-directory -j4 $(foreach d,$(UNITTEST_DIRS),unittest-$(subst /,_,$(d)))
 	@if [ -d .zcode/hooks ]; then python3 -m unittest discover -s .zcode/hooks -p "*_test.py"; fi
+.PHONY: $(foreach d,$(UNITTEST_DIRS),unittest-$(subst /,_,$(d)))
 
 # Анализ кода
 ## lint: Запуск ktlint, detekt, Android Lint и markdownlint (проверка)
