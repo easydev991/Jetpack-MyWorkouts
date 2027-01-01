@@ -12,14 +12,11 @@
 # make "$scripts_target" — при scripts//Makefile и существовании таргета
 # (проба make -n). Прямые инструменты обязательны: отсутствие — ошибка,
 # push не продолжается; check-swift-standards (my-tools) — с guard:
-# предупреждение и пропуск. PATH дополняется brew-путями: GUI-клиенты
-# (Xcode, Fork) запускают хук с минимальным PATH, где установленный
-# brew-инструмент не виден, и пуши, работавшие со старыми хуками, падали бы
-# с «установи swiftlint». Отсутствие инструмента по-прежнему ошибка,
-# не тихий пропуск.
+# предупреждение и пропуск. PATH дополняется brew-путями: GUI-клиент
+# запускает хук со своим PATH, где brew-инструмент может быть не виден.
 set -u
 
-# Brew-пути в начало PATH — как в прежних рукописных хуках репо.
+# Brew-пути в начало PATH.
 # MY_TOOLS_HOOK_NO_BREW_PATH=1 отключает дополнение: bats-тесты гейтов гоняют
 # хук со стабами на PATH, а brew-пути абсолютны и перекрыли бы стабы
 # (и стаб-кейсы, и guard-тесты «инструмента нет»).
@@ -136,18 +133,53 @@ fi
 # make обязателен, как остальные прямые инструменты гейтов: без него проба
 # ниже молча превратилась бы в «цели нет». Проба make -n различает «нет
 # цели» (пропуск) от другой ошибки Makefile (ошибка пуша, не тихий пропуск).
+#
+# Тесты создают собственные репо во временных каталогах, поэтому состояние
+# git клиента пуша им чужое — и не передаётся в make:
+# - всё GIT_* снимается, кроме GIT_AUTHOR_*/GIT_COMMITTER_* (их тесты
+#   задают сами); состав переменных зависит от клиента, поэтому белый список;
+# - git берётся полный: у клиентского может не быть нужных субкоманд
+#   (у бандла GitHub Desktop нет git-subtree). Если текущий git в PATH без
+#   subtree, первым ставится exec-path полного (/usr/bin, затем brew) — в нём
+#   только git и субкоманды, остальные инструменты не перекрываются.
+# git --exec-path читает GIT_EXEC_PATH из окружения, поэтому проверки и
+# подстановка идут с ним снятым. Подстановка — после резолвера диапазона,
+# на git-вызовы самого хука не влияет.
+script_env="env"
+for _git_var in $(env | sed -n 's/^\(GIT_[A-Za-z0-9_]*\)=.*/\1/p'); do
+	case "$_git_var" in
+		GIT_AUTHOR_* | GIT_COMMITTER_*) ;;
+		*) script_env="$script_env -u $_git_var" ;;
+	esac
+done
+unset _git_var
+_git_cur="$(command -v git 2>/dev/null)"
+_git_has_subtree() {
+	[ -n "${1:-}" ] && [ -x "$1" ] && [ -e "$(env -u GIT_EXEC_PATH "$1" --exec-path 2>/dev/null)/git-subtree" ]
+}
+if ! _git_has_subtree "$_git_cur"; then
+	for _git_bin in /usr/bin/git /opt/homebrew/bin/git /usr/local/bin/git; do
+		if _git_has_subtree "$_git_bin"; then
+			PATH="$(env -u GIT_EXEC_PATH "$_git_bin" --exec-path):$PATH"
+			export PATH
+			break
+		fi
+	done
+fi
+unset -f _git_has_subtree
+unset _git_cur _git_bin
 if printf '%s\n' "$changed_files" | grep -Eq '^scripts/|^Makefile$'; then
 	if ! command -v make >/dev/null 2>&1; then
 		echo "Ошибка: make не найден в PATH." >&2
 		exit 1
 	fi
-	if make -n "$scripts_target" >/dev/null 2>&1; then
+	if $script_env make -n "$scripts_target" >/dev/null 2>&1; then
 		echo "Запуск тестов скриптов (make $scripts_target)..."
-		if ! make "$scripts_target"; then
+		if ! $script_env make "$scripts_target"; then
 			echo "Ошибка: make $scripts_target не прошёл. Запусти make $scripts_target для деталей." >&2
 			exit 1
 		fi
-	elif make -n "$scripts_target" 2>&1 | grep -q "No rule to make target"; then
+	elif $script_env make -n "$scripts_target" 2>&1 | grep -q "No rule to make target"; then
 		echo "Цели make $scripts_target нет — тесты скриптов пропущены."
 	else
 		echo "Ошибка: make -n $scripts_target упал не на «нет цели» — проверь Makefile." >&2
@@ -185,8 +217,7 @@ if [ "${ALLOW_LINT_CONFIG_CHANGE-}" != "1" ]; then
 	rm -f "$patfile"
 fi
 
-# Android-гейты по диапазону push (CI нет — линтеры на push): триггер —
-# как в прежнем рукописном хуке репо.
+# Android-гейты по диапазону push (CI нет — линтеры на push).
 if printf '%s\n' "$changed_files" | grep -Eq '(\.(kt|kts|toml)$|app/src/main/res/|config/detekt/|\.editorconfig$)'; then
 	echo "В push есть Android-изменения — запуск make _check_jdk, make lint, make guard..."
 	make _check_jdk || exit 1
